@@ -18,7 +18,7 @@ async function subscriptionAction(stripe: Stripe, subscriptionId: string): Promi
 }
 export async function POST(req: Request) {
   if (!process.env.STRIPE_SECRET_KEY || !process.env.STRIPE_WEBHOOK_SECRET) return NextResponse.json({ error: "Billing webhook is not configured" }, { status: 503 });
-  const stripe = new Stripe(process.env.STRIPE_SECRET_KEY), signature = req.headers.get("stripe-signature");
+  const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, { apiVersion: "2025-02-24.acacia" }), signature = req.headers.get("stripe-signature");
   if (!signature) return NextResponse.json({ error: "Missing signature" }, { status: 400 });
   let event: Stripe.Event;
   try { event = stripe.webhooks.constructEvent(await req.text(), signature, process.env.STRIPE_WEBHOOK_SECRET); }
@@ -30,7 +30,12 @@ export async function POST(req: Request) {
     if (["customer.subscription.created", "customer.subscription.updated", "customer.subscription.deleted"].includes(event.type)) {
       action = await subscriptionAction(stripe, (event.data.object as Stripe.Subscription).id);
     } else if (event.type === "invoice.paid") {
-      const invoice = event.data.object as Stripe.Invoice, subscriptionId = idOf(invoice.subscription);
+      const invoiceId = (event.data.object as Stripe.Invoice).id;
+      if (!invoiceId) throw new Error("Paid invoice event is missing the invoice ID");
+      // Webhook destinations can use a newer API version. Retrieve the
+      // invoice with the version this handler and its types expect.
+      const invoice = await stripe.invoices.retrieve(invoiceId);
+      const subscriptionId = idOf(invoice.subscription);
       if (subscriptionId) {
         action = await subscriptionAction(stripe, subscriptionId);
         // Full monthly grants apply to paid initial/renewal invoices, not prorations.
