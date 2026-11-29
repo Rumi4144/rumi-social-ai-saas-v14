@@ -2,6 +2,22 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { load } = require('./helpers/weekly-load.cjs');
 const catalog = load('lib/billing/packages.ts');
+const { billingBaseUrl } = load('lib/billing/access.ts');
+
+test('Stripe preview return URLs stay on the preview even with a production app URL', () => {
+  const env = {
+    VERCEL_ENV: 'preview',
+    VERCEL_BRANCH_URL: 'branch.vercel.app',
+    VERCEL_URL: 'deployment.vercel.app',
+    NEXT_PUBLIC_APP_URL: 'https://rumisocialai.com',
+  };
+
+  assert.equal(billingBaseUrl(env), 'https://branch.vercel.app');
+  assert.equal(billingBaseUrl({ ...env, VERCEL_BRANCH_URL: '' }), 'https://deployment.vercel.app');
+  assert.throws(() => billingBaseUrl({ ...env, VERCEL_BRANCH_URL: '', VERCEL_URL: '' }), /preview return address/);
+  assert.equal(billingBaseUrl({ ...env, VERCEL_ENV: 'production' }), 'https://rumisocialai.com');
+});
+
 test('paid package balances cover five complete weekly packs; trial is one pack', () => {
   for (const key of catalog.PACKAGE_KEYS) {
     const spec = catalog.weeklyPackageSpec(key, 'active');
