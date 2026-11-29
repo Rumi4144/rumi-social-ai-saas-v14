@@ -90,7 +90,10 @@ test('checkout rejects arbitrary prices and non-billing roles before Stripe acce
   assert.equal((await api.POST(req({ priceId: 'price_attack' }))).status, 400);
 });
 test('checkout allows an ended subscription to restart but refuses another active subscription', async () => {
-  const previous = process.env.STRIPE_SECRET_KEY; process.env.STRIPE_SECRET_KEY = 'browser-test-only';
+  const previous = process.env.STRIPE_SECRET_KEY;
+  const previousWebhook = process.env.STRIPE_WEBHOOK_SECRET;
+  process.env.STRIPE_SECRET_KEY = 'browser-test-only';
+  delete process.env.STRIPE_WEBHOOK_SECRET;
   try {
     const sub = { organizationId: 'org', status: 'canceled', stripeSubscriptionId: 'old-sub', stripeCustomerId: 'cus' };
     let remote = [], created = 0;
@@ -109,8 +112,59 @@ test('checkout allows an ended subscription to restart but refuses another activ
       '@/lib/billing/access': { canManageBilling: () => true, billingBaseUrl: () => 'https://rumi.test' },
     });
     const req = () => new Request('https://rumi.test', { method: 'POST', body: JSON.stringify({ plan: 'starter' }) });
+    assert.equal((await api.POST(req())).status, 503); assert.equal(created, 0);
+    process.env.STRIPE_WEBHOOK_SECRET = 'webhook-test-only';
     assert.equal((await api.POST(req())).status, 200); assert.equal(created, 1);
     remote = [{ status: 'active' }]; assert.equal((await api.POST(req())).status, 409); assert.equal(created, 1);
     remote = []; sub.status = 'active'; assert.equal((await api.POST(req())).status, 409); assert.equal(created, 1);
-  } finally { if (previous === undefined) delete process.env.STRIPE_SECRET_KEY; else process.env.STRIPE_SECRET_KEY = previous; }
+  } finally {
+    if (previous === undefined) delete process.env.STRIPE_SECRET_KEY; else process.env.STRIPE_SECRET_KEY = previous;
+    if (previousWebhook === undefined) delete process.env.STRIPE_WEBHOOK_SECRET; else process.env.STRIPE_WEBHOOK_SECRET = previousWebhook;
+  }
+});
+
+test('paid invoices use the supported Stripe API shape for recurring grants', async () => {
+  const previousKey = process.env.STRIPE_SECRET_KEY;
+  const previousWebhook = process.env.STRIPE_WEBHOOK_SECRET;
+  process.env.STRIPE_SECRET_KEY = 'browser-test-only';
+  process.env.STRIPE_WEBHOOK_SECRET = 'webhook-test-only';
+  try {
+    let applied;
+    class StripeMock {
+      constructor(key, options) { assert.equal(options.apiVersion, '2025-02-24.acacia'); }
+      webhooks = { constructEvent: () => ({
+        id: 'evt_paid',
+        type: 'invoice.paid',
+        data: { object: { id: 'in_paid', parent: { subscription_details: { subscription: 'sub' } } } },
+      }) };
+      invoices = { retrieve: async id => {
+        assert.equal(id, 'in_paid');
+        return { id, subscription: 'sub', billing_reason: 'subscription_cycle', lines: { data: [{ type: 'subscription', proration: false, price: { id: 'price-intro' } }] } };
+      } };
+      subscriptions = { retrieve: async id => ({ id, customer: 'cus', metadata: { organizationId: 'org' }, items: { data: [{ price: { id: 'price-intro' } }] }, status: 'active' }) };
+    }
+    const api = load('app/api/billing/webhook/route.ts', {
+      stripe: StripeMock,
+      'next/server': { NextResponse: { json: (body, init) => new Response(JSON.stringify(body), init) } },
+      '@/lib/prisma': { prisma: {
+        billingEvent: { findUnique: async () => null },
+        subscription: { findUnique: async () => ({ organizationId: 'org', stripeCustomerId: 'cus' }) },
+        $transaction: fn => fn({}),
+      } },
+      '@/lib/billing/packages': { planFromPrice: id => id === 'price-intro' ? 'starter' : null },
+      '@/lib/billing/events': { applyBillingEvent: async (_tx, _event, action) => { applied = action; return { duplicate: false }; } },
+      '@/lib/billing/plans': { TOPUPS: {} },
+    });
+    const response = await api.POST(new Request('https://rumi.test', {
+      method: 'POST', headers: { 'stripe-signature': 'test-signature' }, body: '{}',
+    }));
+    assert.equal(response.status, 200);
+    assert.equal(applied?.organizationId, 'org');
+    assert.equal(applied?.grant?.source, 'subscription');
+    assert.equal(applied?.grant?.reference, 'invoice:in_paid');
+    assert.equal(applied?.grant?.plan, 'starter');
+  } finally {
+    if (previousKey === undefined) delete process.env.STRIPE_SECRET_KEY; else process.env.STRIPE_SECRET_KEY = previousKey;
+    if (previousWebhook === undefined) delete process.env.STRIPE_WEBHOOK_SECRET; else process.env.STRIPE_WEBHOOK_SECRET = previousWebhook;
+  }
 });
