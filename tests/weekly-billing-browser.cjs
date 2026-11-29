@@ -9,7 +9,7 @@ let server, browser;
     '@/lib/prisma': `export const prisma={subscription:{findUnique:async()=>({plan:'starter',status:'trialing',credits:100})}}`,
     'next/link': `import React from 'react';export default function Link(props){return <a {...props}/>}`,
   };
-  await esbuild.build({ entryPoints: [path.join(out, 'entry.tsx')], bundle: true, outfile: path.join(out, 'app.js'), nodePaths: [root + '/node_modules'], jsx: 'automatic', define: { 'process.env.NODE_ENV': '"production"', 'process.env.STRIPE_SECRET_KEY': '"test-browser-only"', 'process.env': JSON.stringify({ STRIPE_STARTER_PRICE_ID: 'price-intro', STRIPE_CREATOR_PRICE_ID: 'price-growth', STRIPE_BUSINESS_PRICE_ID: 'price-business', STRIPE_AGENCY_PRICE_ID: 'price-agency' }) }, plugins: [{ name: 'fixtures', setup(b) {
+  await esbuild.build({ entryPoints: [path.join(out, 'entry.tsx')], bundle: true, outfile: path.join(out, 'app.js'), nodePaths: [root + '/node_modules'], jsx: 'automatic', define: { 'process.env.NODE_ENV': '"production"', 'process.env.STRIPE_SECRET_KEY': '"test-browser-only"', 'process.env.STRIPE_WEBHOOK_SECRET': '"test-browser-only-signing-secret"', 'process.env': JSON.stringify({ STRIPE_STARTER_PRICE_ID: 'price-intro', STRIPE_CREATOR_PRICE_ID: 'price-growth', STRIPE_BUSINESS_PRICE_ID: 'price-business', STRIPE_AGENCY_PRICE_ID: 'price-agency' }) }, plugins: [{ name: 'fixtures', setup(b) {
     b.onResolve({ filter: /.*/ }, a => {
       if (mocks[a.path]) return { path: a.path, namespace: 'fixture' };
       if (a.path.startsWith('@/')) { const base = path.join(root, a.path.slice(2)); return { path: ['.ts', '.tsx'].map(ext => base + ext).find(fs.existsSync) }; }
