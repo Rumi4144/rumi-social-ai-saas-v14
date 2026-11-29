@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { publishToProvider } from "@/lib/publishing/providers";
+import { providerCreativeMediaUrl } from "@/lib/publishing/creative-media-url";
 import { approvedContentStatuses } from "@/lib/publishing/eligibility";
 import { requiresVideo } from "@/lib/campaign/content-plan";
 
@@ -73,29 +74,15 @@ export async function processDuePublishJob() {
     return {status:"failed" as const,jobId:job.id,error};
   }
 
-  let publishMediaUrl = item.mediaUrl;
-
-  // Facebook's photo endpoint cannot consume our SVG social creative.
-  // Use the rasterized PNG publishing endpoint instead.
-  if (
-    job.platform.toLowerCase() === "facebook" &&
-    publishMediaUrl
-  ) {
-    publishMediaUrl = publishMediaUrl.replace(
-      /\/api\/media\/([^/?#]+)(?:\/publish)?(\?.*)?$/,
-      (_match, assetId, query = "") =>
-        `/api/media/${assetId}/publish${query}`
-    );
-  }
-
   let result: Awaited<ReturnType<typeof publishToProvider>>;
   try {
-  result = await publishToProvider({
+  const mediaUrl = providerCreativeMediaUrl(job.platform, item.mediaUrl, job.organizationId);
+    result = await publishToProvider({
     platform: job.platform,
     token: connection.encryptedToken || "",
     externalAccountId: connection.externalId || "",
     caption: item.caption || "",
-    mediaUrl: publishMediaUrl,
+    mediaUrl,
     organizationId: job.organizationId,
     contentItemId: item.id,
     publishJobId: job.id,

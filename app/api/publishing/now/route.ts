@@ -9,6 +9,7 @@ import { tenantContext } from "@/lib/auth/context";
 import { requiresVideo } from "@/lib/campaign/content-plan";
 import { publishKey } from "@/lib/publishing/idempotency";
 import { publishToProvider } from "@/lib/publishing/providers";
+import { providerCreativeMediaUrl } from "@/lib/publishing/creative-media-url";
 import { approvedContentStatuses, reservedDeliveryStatuses, deliveryMessage } from "@/lib/publishing/eligibility";
 import { z } from "zod";
 
@@ -130,12 +131,13 @@ export async function POST(req: Request) {
 
     let result: Awaited<ReturnType<typeof publishToProvider>>;
     try {
+    const mediaUrl = providerCreativeMediaUrl(connection.provider, item.mediaUrl, ctx.organizationId);
     result = await publishToProvider({
       platform: connection.provider,
       token: connection.encryptedToken || "",
       externalAccountId: connection.externalId || "",
       caption: item.caption || item.headline || "",
-      mediaUrl: item.mediaUrl,
+      mediaUrl,
       organizationId: ctx.organizationId,
       contentItemId: item.id,
       publishJobId: job.id,
