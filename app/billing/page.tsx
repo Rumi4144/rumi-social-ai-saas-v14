@@ -20,7 +20,7 @@ export default async function Billing() {
     </section>
     <div className="plans">
       <section className="card"><h2>Trial</h2><div className="price">Free</div><p>{TRIAL_PACKAGE.monthlyCredits} one-time credits</p><p>One seven-day pack: 6 image posts + 1 photo-motion reel, or 7 images.</p><p>Review, download and post individually. No automatic subscription.</p><p>{costForWeeklyMix(TRIAL_PACKAGE.mix)} credits for the complete suggested pack.</p></section>
-      {PACKAGE_KEYS.map(key => { const pack = PACKAGE_CATALOG[key], configured = Boolean(process.env.STRIPE_SECRET_KEY && configuredPlanPrice(key)); return <section className="card" key={key}>
+      {PACKAGE_KEYS.map(key => { const pack = PACKAGE_CATALOG[key], configured = Boolean(process.env.STRIPE_SECRET_KEY?.trim() && process.env.STRIPE_WEBHOOK_SECRET?.trim() && configuredPlanPrice(key)); return <section className="card" key={key}>
         <h2>{pack.label}</h2><div className="price">${pack.priceUsd}<small>/month</small></div>
         <p><strong>{pack.weeklyPosts} posts / week</strong><br/>{pack.monthlyCredits.toLocaleString()} Rumi credits / month</p>
         <p>{pack.mix.images} image posts + {pack.mix.motionReels} photo-motion {pack.mix.motionReels === 1 ? "reel" : "reels"}{pack.mix.aiVideos ? ` + ${pack.mix.aiVideos} AI video` : ""}</p>
