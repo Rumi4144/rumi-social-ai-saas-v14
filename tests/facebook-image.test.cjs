@@ -107,6 +107,52 @@ test('Facebook lost public-write responses require review rather than automatic 
  const result=await api.publishToProvider({platform:'facebook',token:'encrypted',externalAccountId:'page',caption:'Approved'});
  assert.equal(result.needsReview,true);assert.equal(result.retryable,false);assert.match(result.error,/avoid a duplicate/);
 });
+test('Facebook public feed timeouts and server errors preserve receipts and require review', async () => {
+  for (const status of [408, 500, 503, 504]) {
+    for (const mediaUrl of [undefined, '/api/media/saved']) {
+      const calls = [];
+      const { publishToProvider } = provider(async (url, init = {}) => {
+        url = String(url);
+        calls.push({ url, method: init.method || 'GET' });
+        if (url.includes('/me?')) return Response.json({ id: 'page' });
+        if (url.includes('/api/media/')) {
+          return new Response(new Uint8Array([255, 216, 255, 1]), { headers: { 'content-type': 'image/jpeg' } });
+        }
+        if (url.endsWith('/photos')) return Response.json({ id: 'staged-photo' });
+        if (url.endsWith('/feed')) return Response.json({ id: 'possible-post' }, { status });
+        throw Error('Unexpected request: ' + url);
+      });
+      const result = await publishToProvider({ platform: 'facebook', token: 'encrypted', externalAccountId: 'page', caption: 'Approved', mediaUrl });
+      assert.equal(result.ok, false);
+      assert.equal(result.needsReview, true);
+      assert.equal(result.retryable, false);
+      assert.equal(result.externalId, 'possible-post');
+      assert.equal(result.code, status);
+      assert.equal(calls.filter(call => call.url.endsWith('/feed')).length, 1);
+      assert.equal(calls.some(call => call.method === 'DELETE'), false);
+    }
+  }
+});
+
+test('Facebook still surfaces a definitive feed rejection and cleans up the staged photo', async () => {
+  const methods = [];
+  const { publishToProvider } = provider(async (url, init = {}) => {
+    url = String(url);
+    methods.push(init.method || 'GET');
+    if (url.includes('/me?')) return Response.json({ id: 'page' });
+    if (url.includes('/api/media/')) return new Response(new Uint8Array([255, 216, 255, 1]));
+    if (url.endsWith('/photos')) return Response.json({ id: 'staged-photo' });
+    if (url.endsWith('/feed')) return Response.json({ error: { message: 'Invalid photo' } }, { status: 400 });
+    if (url.includes('/staged-photo?')) return Response.json({ success: true });
+    throw Error('Unexpected request: ' + url);
+  });
+  const result = await publishToProvider({ platform: 'facebook', token: 'encrypted', externalAccountId: 'page', caption: 'Approved', mediaUrl: '/api/media/saved' });
+  assert.equal(result.ok, false);
+  assert.equal(result.needsReview, undefined);
+  assert.equal(result.error, 'Invalid photo');
+  assert.equal(methods.filter(method => method === 'DELETE').length, 1);
+});
+
 test('Instagram lost image-publish response requires review rather than creating another post',async()=>{
  let writes=0;
  const api=load('lib/publishing/instagram.ts',{}, {AbortSignal,fetch:async(url)=>{
