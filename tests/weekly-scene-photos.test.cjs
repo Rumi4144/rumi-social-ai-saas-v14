@@ -56,6 +56,10 @@ function workerFixture(extra = false, illustrativeImage = false) {
   class ImageRejectedError extends Error{}; class PhotoReviewPendingError extends Error{};
   const mocks={
     'next/server':{NextResponse:{json:(body,options={})=>({body,status:options.status||200})}},'@/lib/prisma':{prisma:db},
+    '@/lib/weekly/queue':{claimWeeklyJob:async(organizationId,id)=>{
+      const claimed=await db.job.updateMany({where:{id,organizationId,status:'queued'},data:{status:'running',progress:10,attempts:{increment:1}}});
+      return claimed.count===1;
+    }},
     '@/lib/ai/image-provider':{ImageRejectedError,generateImage:async p=>{state.calls.push(p);return{base64:Buffer.from(p.requestId).toString('base64'),provider:'openai',model:'medium'};}},
     '@/lib/ai/photo-review':{PhotoReviewPendingError,reviewPhoto:async p=>{state.reviews.push(p);if(state.interrupted){state.interrupted=false;throw new PhotoReviewPendingError();}return{status:state.decision,issues:state.decision==='passed'?[]:['Needs review'],replacementDirection:'Try a different setting',comparedAssetIds:[]};}},
     '@/lib/ai/campaign':{generateCampaign:async()=>{state.copies++;return{title:'Music every day',posts:[{planKey:'slot',day:1,type:illustrativeImage?'post':'reel_post',headline:input.headline,caption:input.caption,visualDirection:input.direction}],stories:[]};}},

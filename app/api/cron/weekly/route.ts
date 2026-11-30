@@ -2,10 +2,11 @@ import { NextResponse } from "next/server";
 import { POST as runJob } from "@/app/api/jobs/run/route";
 import { prisma } from "@/lib/prisma";
 import { weeklyImageAttemptLimit, weeklyJobTypes } from "@/lib/weekly/preparation";
+import { dispatchWeeklyJobs, weeklyStaleJobMs } from "@/lib/weekly/queue";
 import { providerImageJobId, weeklyRetryReason } from "@/lib/weekly/recovery";
 
 export const runtime = "nodejs";
-export const maxDuration = 180;
+export const maxDuration = 300;
 
 export async function GET(request: Request) {
   const { CRON_SECRET, WORKER_SECRET } = process.env;
@@ -14,14 +15,15 @@ export async function GET(request: Request) {
   }
   if (!WORKER_SECRET) return NextResponse.json({ error: "Worker unavailable" }, { status: 503 });
 
+  const startedAt = Date.now();
   const weeklyJobs = {
     type: { in: weeklyJobTypes },
     payload: { path: ["weeklyPackId"], string_starts_with: "" },
   };
-  // The worker has a three-minute execution limit. Give interrupted jobs ten
-  // minutes before examining saved work. Never resubmit an uncertain paid request.
+  // Give interrupted jobs ten minutes before examining saved work.
+  // Never resubmit an uncertain paid request.
   const expired = await prisma.job.updateMany({
-    where: { ...weeklyJobs, status: "running", updatedAt: { lt: new Date(Date.now() - 600_000) } },
+    where: { ...weeklyJobs, status: "running", updatedAt: { lt: new Date(startedAt - weeklyStaleJobMs) } },
     data: { status: "failed", progress: 100, error: "Preparation was interrupted. Review the saved provider request before retrying." },
   });
   // A terminated worker can leave a purchased image or completed copy response
@@ -57,23 +59,11 @@ export async function GET(request: Request) {
     });
     resumed += claim.count;
   }
-  const jobs = await prisma.job.findMany({
-    where: {
-      ...weeklyJobs,
-      status: "queued",
-      OR: [{ attempts: 0 }, { updatedAt: { lt: new Date(Date.now() - 60_000) } }],
-    },
-    orderBy: [{ updatedAt: "asc" }, { id: "asc" }],
-    distinct: ["organizationId"],
-    take: 4,
-    select: { id: true, organizationId: true },
+  // Leave time for the final wave to finish before the invocation deadline.
+  const dispatch = await dispatchWeeklyJobs(request.url, WORKER_SECRET, runJob, {
+    deadlineMs: startedAt + 105_000,
   });
-
-  const results = await Promise.allSettled(jobs.map(({ id, organizationId }) => runJob(new Request(request.url, {
-    method: "POST",
-    headers: { "content-type": "application/json", "x-worker-secret": WORKER_SECRET },
-    body: JSON.stringify({ jobId: id, organizationId, exact: true }),
-  }))));
-  const errors = results.filter(result => result.status === "rejected" || !result.value.ok).length;
-  return NextResponse.json({ attempted: jobs.length, errors, expired: expired.count, resumed });
+  const summary = { ...dispatch, expired: expired.count, resumed };
+  console.info("CRON_WEEKLY_RESULT", JSON.stringify(summary));
+  return NextResponse.json(summary);
 }

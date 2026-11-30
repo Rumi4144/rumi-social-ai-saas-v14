@@ -10,7 +10,9 @@ import styles from "./weekly.module.css";
 export default function WeeklyWorkspace({ isAdmin = false }: { isAdmin?: boolean }) {
   const [data, setData] = useState<WeeklyResponse | null>(null), [error, setError] = useState("");
   const [brandId, setBrandId] = useState(""), [weekStart, setWeekStart] = useState("");
-  const [imagesOnly, setImagesOnly] = useState(false), [busy, setBusy] = useState(false);
+  const [imagesOnly, setImagesOnly] = useState(false);
+  const [starting, setStarting] = useState(false), [finishingReels, setFinishingReels] = useState(false);
+  const busy = starting || finishingReels;
   const [message, setMessage] = useState(""), [progress, setProgress] = useState(0);
   const [reelFeedback, setReelFeedback] = useState<Record<string, ReelFeedback>>({});
   const controller = useRef<AbortController | null>(null), mounted = useRef(true);
@@ -19,14 +21,18 @@ export default function WeeklyWorkspace({ isAdmin = false }: { isAdmin?: boolean
   const query = new URLSearchParams(); if (brandId) query.set("brandId", brandId); if (weekStart) query.set("weekStart", weekStart);
   const queryText = query.toString();
   const activeQuery = useRef(queryText); activeQuery.current = queryText;
+  const appliedRefresh = useRef(0), nextRefresh = useRef(0);
   const refresh = useCallback(async (signal?: AbortSignal) => {
+    const version = ++nextRefresh.current;
     const response = await fetch(`/api/weekly${queryText ? `?${queryText}` : ""}`, { cache: "no-store", signal });
-    const result = await response.json(); if (!response.ok) throw new Error(result.error || "Could not load your week.");
-    if (mounted.current && !signal?.aborted && activeQuery.current === queryText) {
+    const result: WeeklyResponse & { error?: string } = await response.json();
+    if (!response.ok) throw new Error(result.error || "Could not load your week.");
+    if (mounted.current && !signal?.aborted && activeQuery.current === queryText && version > appliedRefresh.current) {
+      appliedRefresh.current = version;
       setData(result);
       // Pin the resolved pack so refreshes and approvals keep its original week.
       if (!weekStart) setWeekStart(result.weekStart);
-    } return result as WeeklyResponse;
+    }
   }, [queryText, weekStart]);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; controller.current?.abort(); }; }, []);
   useEffect(() => {
@@ -34,68 +40,80 @@ export default function WeeklyWorkspace({ isAdmin = false }: { isAdmin?: boolean
     void refresh(active.signal).catch(err => { if (!active.signal.aborted) setError(err.message); });
     return () => active.abort();
   }, [refresh]);
+  const hasPendingPreparation = (data?.pack?.pendingJobs ?? 0) > 0;
   useEffect(() => {
-    if (busy) return;
-    const timer = setInterval(() => { if (!document.hidden) void refresh().catch(() => {}); }, 30_000);
-    return () => clearInterval(timer);
-  }, [busy, refresh]);
+    const active = new AbortController();
+    const delay = hasPendingPreparation ? 5000 : 30000;
+    let timer: ReturnType<typeof setTimeout>;
+    let polling = false;
+    async function poll() {
+      if (polling || active.signal.aborted || document.hidden) return;
+      clearTimeout(timer);
+      polling = true;
+      try {
+        await refresh(active.signal);
+      } catch {
+        // Leave the latest drafts visible and retry after a transient failure.
+      } finally {
+        polling = false;
+        if (!active.signal.aborted) timer = setTimeout(poll, delay);
+      }
+    }
+    timer = setTimeout(poll, delay);
+    document.addEventListener("visibilitychange", poll);
+    return () => {
+      active.abort();
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", poll);
+    };
+  }, [hasPendingPreparation, refresh]);
   const changed = () => { void refresh().catch(err => setError(err.message)); };
   const mix = data ? imagesOnly ? { images: data.plan.weeklyPosts, motionReels: 0, aiVideos: 0 } : data.prepare.mix : null;
   const quote = mix ? weeklyMixQuote(mix) : null;
   const weekItems = data?.pack ? data.items : [];
+  const imageCount = data?.pack?.mix?.images ?? 0;
+  const preparedImages = weekItems.filter(item => item.kind === "image" && item.mediaKind === "image" && item.assetId).length;
+  const unfinishedReels = weekItems.filter(item => ["finish_motion_reel", "finish_ai_video"].includes(item.nextAction) && !item.changeRequest);
   const updateReel = (id: string, feedback: ReelFeedback) => { if (mounted.current) setReelFeedback(previous => ({ ...previous, [id]: feedback })); };
 
-  async function run(prepareNew: boolean, single?: WeeklyItem) {
-    if (!data || controller.current || !data.canManage || !mix || !quote || (!prepareNew && !data.pack)) return;
-    const active = new AbortController(); controller.current = active; setBusy(true); setError(""); setProgress(0);
+  async function prepare() {
+    if (!data?.brand || data.pack || controller.current || !data.canManage || !mix || !quote) return;
+    const active = new AbortController(); controller.current = active; setStarting(true); setError(""); setMessage("");
+    try {
+      const storageKey = `rumi-weekly-pack:${data.organizationId}:${data.brand.id}:${data.weekStart}`;
+      const requestId = localStorage.getItem(storageKey) || crypto.randomUUID(); localStorage.setItem(storageKey, requestId);
+      const response = await fetch("/api/weekly", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "prepare", requestId, brandId: data.brand.id, weekStart: data.weekStart, expectedCredits: quote.preparationCredits, mix }), signal: active.signal });
+      const result = await response.json(); if (!response.ok) throw new Error(result.error || "Could not prepare this week.");
+      await refresh(active.signal);
+    } catch (failure) {
+      if (mounted.current && !active.signal.aborted) setError(failure instanceof Error ? failure.message : "Could not prepare this week.");
+    } finally {
+      controller.current = null;
+      if (mounted.current) setStarting(false);
+    }
+  }
+
+  async function finishReels(single?: WeeklyItem) {
+    const reels = single ? [single] : unfinishedReels;
+    if (!data?.pack || !data.canManage || controller.current || !reels.length) return;
+    const active = new AbortController(); controller.current = active; setFinishingReels(true); setError(""); setProgress(0);
     const key = selection;
     let activeReelId = single?.id;
-    setMessage(single ? "Starting your reel. Keep this tab visible." : "Starting preparation…");
+    setMessage("Starting your reel. Keep this tab visible.");
     if (single) updateReel(single.id, { running: true, message: "Starting your reel. Keep this tab visible.", progress: 0 });
     let audio: AudioContext | undefined;
     const pauseHidden = () => { if (document.hidden) active.abort(); };
     document.addEventListener("visibilitychange", pauseHidden);
     try {
-      if (single || ((prepareNew || data.pack?.pendingJobs) && mix.motionReels + mix.aiVideos > 0) || weekItems.some(item => ["finish_motion_reel", "finish_ai_video"].includes(item.nextAction) && !item.changeRequest)) {
-        if (typeof AudioContext === "undefined") throw new Error("Use a recent Chrome or Safari browser to finish your reels.");
-        audio = new AudioContext();
-        await resumeReelAudio(audio, active.signal);
-      }
-      let latest = data;
-      if (prepareNew) {
-        const storageKey = `rumi-weekly-pack:${data.organizationId}:${data.brand?.id}:${data.weekStart}`;
-        const requestId = localStorage.getItem(storageKey) || crypto.randomUUID(); localStorage.setItem(storageKey, requestId);
-        setMessage("Preparing your week's captions and designs…");
-        const response = await fetch("/api/weekly", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "prepare", requestId, brandId: data.brand?.id, weekStart: data.weekStart, expectedCredits: quote.preparationCredits, mix }), signal: active.signal });
-        const result = await response.json(); if (!response.ok) throw new Error(result.error || "Could not prepare this week.");
-        latest = await refresh(active.signal);
-      }
-      if (!latest.pack) throw new Error("Your weekly pack could not be loaded. Refresh before continuing; your saved work is preserved.");
-      if (!single) {
-        let stalled = 0;
-        while (latest.pack?.nextJobId || latest.pack?.pendingJobs) {
-          if (active.signal.aborted) throw new Error("Paused. Finished posts are saved; resume whenever you’re ready.");
-          if (latest.pack.nextJobId) {
-            const response = await fetch("/api/campaigns/process", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ jobId: latest.pack.nextJobId }), signal: active.signal });
-            const result = await response.json(); if (!response.ok) throw new Error(result.error || "Some posts need attention. Your completed work is saved.");
-            stalled = 0;
-          } else {
-            if (++stalled > 20) throw new Error("Your preparation is still running. Completed posts are saved; refresh or resume shortly.");
-            await new Promise(resolve => setTimeout(resolve, 2000));
-          }
-          latest = await refresh(active.signal);
-          const ready = latest.items.filter(item => item.isReady).length;
-          setProgress(Math.round(ready / Math.max(latest.plan.weeklyPosts, 1) * 80)); setMessage(`Preparing your week · ${ready} finished posts saved.`);
-        }
-      }
-      const reels = single ? [single] : latest.items.filter(item => ["finish_motion_reel", "finish_ai_video"].includes(item.nextAction) && !item.changeRequest);
+      if (typeof AudioContext === "undefined") throw new Error("Use a recent Chrome or Safari browser to finish your reels.");
+      audio = new AudioContext();
+      await resumeReelAudio(audio, active.signal);
       const issues: string[] = [];
       for (const reel of reels) {
         activeReelId = reel.id;
         if (active.signal.aborted || currentSelection.current !== key) throw new Error("Paused. Completed posts are saved.");
         updateReel(reel.id, { running: true, message: "Starting your reel. Keep this tab visible.", progress: 0 });
         try {
-          if (!audio) throw new Error("Use a recent Chrome or Safari browser to finish your reels.");
           await (reel.kind === "ai_video" ? finishWeeklyAIReel : finishWeeklyReel)({ item: reel, organizationId: data.organizationId, audio, signal: active.signal, progress: (value, text) => { setProgress(value); setMessage(text); updateReel(reel.id, { running: true, message: text, progress: value }); } });
           updateReel(reel.id, { running: false, message: "Reel saved. Review it before approving.", progress: 100 });
         }
@@ -106,20 +124,19 @@ export default function WeeklyWorkspace({ isAdmin = false }: { isAdmin?: boolean
           updateReel(reel.id, { running: false, message: "", progress: 0, error: reason });
         }
         activeReelId = undefined;
-        latest = await refresh(active.signal);
+        await refresh(active.signal);
       }
-      latest = await refresh(active.signal);
       if (issues.length) setError(issues.join(" "));
       if (!issues.length) setProgress(100);
-      setMessage(issues.length ? "Some reels could not finish. See the message on each reel below." : latest.items.some(item => !item.isReady) ? "Your finished posts are ready to review. The remaining items show what they need below." : "Your week is ready to review. Approve each post, then download, schedule or post it.");
+      setMessage(issues.length ? "Some reels could not finish. See the message on each reel below." : "Your finished reels are ready to review.");
     } catch (failure) {
       if (mounted.current) {
-        const reason = active.signal.aborted ? "Paused. Your completed posts are saved. Resume to finish the remaining items." : failure instanceof Error ? failure.message : "Could not finish preparation.";
+        const reason = active.signal.aborted ? "Reel preparation paused. Resume to finish the remaining reels." : failure instanceof Error ? failure.message : "Could not finish preparation.";
         setError(reason); setMessage("");
         if (activeReelId) updateReel(activeReelId, { running: false, message: "", progress: 0, error: reason });
       }
     }
-    finally { document.removeEventListener("visibilitychange", pauseHidden); void audio?.close().catch(() => {}); controller.current = null; if (mounted.current) { setBusy(false); void refresh().catch(() => {}); } }
+    finally { document.removeEventListener("visibilitychange", pauseHidden); void audio?.close().catch(() => {}); controller.current = null; if (mounted.current) { setFinishingReels(false); void refresh().catch(() => {}); } }
   }
 
   function moveWeek(direction: number) {
@@ -137,12 +154,24 @@ export default function WeeklyWorkspace({ isAdmin = false }: { isAdmin?: boolean
       {!!data.savedWeeks?.length && <label>Saved week <select aria-label="Saved week" value={data.savedWeeks.includes(data.weekStart) ? data.weekStart : ""} disabled={busy} onChange={event => setWeekStart(event.target.value)}>{!data.savedWeeks.includes(data.weekStart) && <option value="">Choose a saved week</option>}{data.savedWeeks.map(week => <option key={week} value={week}>{new Date(`${week}T12:00:00Z`).toLocaleDateString(undefined, { month: "short", day: "numeric", timeZone: "UTC" })} – {new Date(new Date(`${week}T12:00:00Z`).getTime() + 6 * 86400000).toLocaleDateString(undefined, { month: "short", day: "numeric", timeZone: "UTC" })}</option>)}</select></label>}
       <div className={styles.summary}><div><strong>{data.plan.label}</strong><span>{data.plan.oneTime ? "One seven-day trial pack" : `Up to ${data.plan.weeklyPosts} posts each week`}</span></div><div><strong>{weekItems.filter(item => item.isReady && !["approved", "scheduled", "published"].includes(item.status)).length}</strong><span>Ready for approval</span></div><div><strong>{weekItems.filter(item => item.needsAttention).length}</strong><span>Need attention</span></div><div><strong>{data.prepare.availableCredits}</strong><span>Rumi credits available</span></div></div>
       {!data.canManage && <p className={styles.notice}>You have read-only access. You can view posts, copy captions and download approved items. Your workspace owner can approve and post.</p>}
-      {!data.pack && <section className={styles.empty}><h2>Your next seven days, prepared for you</h2><p>We use your business details, approved designs, website photos and AI scene photos to prepare a varied week. You review everything before it goes live.</p>{data.canManage && data.brand && <><label>Post combination <select value={imagesOnly ? "images" : "recommended"} disabled={busy} onChange={event => setImagesOnly(event.target.value === "images")}><option value="recommended">Recommended for this business</option><option value="images">Images only</option></select></label><p><strong>{quote?.posts} posts total across seven days{quote?.posts === 7 ? " · one per day" : ""}.</strong></p><p><strong>{mix?.images} image posts{mix?.motionReels ? ` · ${mix.motionReels} motion ${mix.motionReels === 1 ? "reel" : "reels"}` : ""}{mix?.aiVideos ? ` · ${mix.aiVideos} AI ${mix.aiVideos === 1 ? "video" : "videos"}` : ""}</strong></p><p>{quote?.preparationCredits} credits to prepare{quote?.completionCredits ? ` + ${quote.completionCredits} to finish included videos` : ""}. <strong>{quote?.packCredits} credits total.</strong> Downloads and posting use no extra Rumi credits.</p>{mix?.aiVideos ? <p>AI-generated scenes use verified product photos. Check the product details in each finished video before approving.</p> : null}{data.prepare.warnings.map(warning => <p key={warning} className={styles.notice}>{warning}</p>)}<button className={styles.primary} disabled={busy || !data.prepare.allowed || (quote?.packCredits || 0) > data.prepare.availableCredits} onClick={() => void run(true)}>Prepare my week · {quote?.packCredits} credits</button>{!data.prepare.allowed && <p>{data.prepare.reason}{data.plan.oneTime && !!data.savedWeeks?.length && <> <button disabled={busy} onClick={() => setWeekStart(data.savedWeeks![0])}>Open my existing week</button> <a href="/billing">View plans</a></>}</p>}</>}{!data.brand && <a href="/onboarding">Finish your business setup →</a>}</section>}
-      {data.pack && data.canManage && !busy && (data.pack.pendingJobs > 0 || weekItems.some(item => ["finish_motion_reel", "finish_ai_video"].includes(item.nextAction))) && <section className={styles.progress}><h2>Finish your week</h2><p>Completed posts are saved. Remaining motion reels cost 4 credits each; new AI videos cost 120 credits each. Existing paid requests are resumed without another charge. Keep this tab visible while videos are created.</p><button className={styles.primary} onClick={() => void run(false)}>Resume remaining posts</button></section>}
-      {(busy || message) && <section className={styles.progress} aria-live="polite"><p>{message}</p>{busy && <><progress value={progress} max={100} aria-label="Weekly preparation progress" /><button onClick={() => controller.current?.abort()}>Pause preparation</button></>}</section>}
+      {!data.pack && <section className={styles.empty}><h2>Your next seven days, prepared for you</h2><p>We use your business details, approved designs, website photos and AI scene photos to prepare a varied week. You review everything before it goes live.</p>{data.canManage && data.brand && <><label>Post combination <select value={imagesOnly ? "images" : "recommended"} disabled={busy} onChange={event => setImagesOnly(event.target.value === "images")}><option value="recommended">Recommended for this business</option><option value="images">Images only</option></select></label><p><strong>{quote?.posts} posts total across seven days{quote?.posts === 7 ? " · one per day" : ""}.</strong></p><p><strong>{mix?.images} image posts{mix?.motionReels ? ` · ${mix.motionReels} motion ${mix.motionReels === 1 ? "reel" : "reels"}` : ""}{mix?.aiVideos ? ` · ${mix.aiVideos} AI ${mix.aiVideos === 1 ? "video" : "videos"}` : ""}</strong></p><p>{quote?.preparationCredits} credits to prepare{quote?.completionCredits ? ` + ${quote.completionCredits} to finish included videos` : ""}. <strong>{quote?.packCredits} credits total.</strong> Downloads and posting use no extra Rumi credits.</p>{mix?.aiVideos ? <p>AI-generated scenes use verified product photos. Check the product details in each finished video before approving.</p> : null}{data.prepare.warnings.map(warning => <p key={warning} className={styles.notice}>{warning}</p>)}<button className={styles.primary} disabled={busy || !data.prepare.allowed || (quote?.packCredits || 0) > data.prepare.availableCredits} onClick={() => void prepare()}>{starting ? "Starting preparation…" : `Prepare my week · ${quote?.packCredits} credits`}</button>{!data.prepare.allowed && <p>{data.prepare.reason}{data.plan.oneTime && !!data.savedWeeks?.length && <> <button disabled={busy} onClick={() => setWeekStart(data.savedWeeks![0])}>Open my existing week</button> <a href="/billing">View plans</a></>}</p>}</>}{!data.brand && <a href="/onboarding">Finish your business setup →</a>}</section>}
+      {hasPendingPreparation && <section className={styles.progress}>
+        <h2>Preparing your posts</h2>
+        <p role="status">{imageCount > 0 ? `${preparedImages} of ${imageCount} image drafts ready.` : "Preparing captions and source photos."} Drafts appear below as they finish. You can leave this page while they’re prepared.</p>
+        {imageCount > 0 && <progress value={preparedImages} max={imageCount} aria-label="Image drafts prepared" />}
+      </section>}
+      {data.pack && data.canManage && !busy && unfinishedReels.length > 0 && <section className={styles.progress}>
+        <h2>Finish your videos</h2>
+        <p>Motion reels cost 4 credits each. New AI videos cost up to 120 credits each. Already paid requests resume without another charge. Keep this tab visible while videos finish.</p>
+        <button className={styles.primary} onClick={() => void finishReels()}>Resume remaining posts</button>
+      </section>}
+      {(finishingReels || message) && <section className={styles.progress} aria-live="polite"><p>{message}</p>{finishingReels && <><progress value={progress} max={100} aria-label="Reel preparation progress" /><button onClick={() => controller.current?.abort()}>Pause preparation</button></>}</section>}
       {isAdmin && <p><a href="/campaigns">View older drafts and campaigns in Admin →</a></p>}
-      <div className={styles.grid}>{weekItems.map(item => <WeeklyCard key={item.id} isAdmin={isAdmin} item={item} canManage={data.canManage} busy={busy} onChanged={changed} onFinish={item => void run(false, item)} reelFeedback={reelFeedback[item.id]} onPauseReel={() => controller.current?.abort()} />)}</div>
-      {data.pack && !weekItems.length && <section className={styles.empty}><h2>{data.pack.status === "complete" ? "All done for this week" : "Your week is being prepared"}</h2><p>{data.pack.status === "complete" ? "Your published posts stay in this week. Refresh to load their previews." : data.pack.error || "Your post previews will appear here as they finish."}</p></section>}
+      <div className={styles.grid}>{weekItems.map(item => <WeeklyCard key={item.id} isAdmin={isAdmin} item={item} canManage={data.canManage} busy={busy} onChanged={changed} onFinish={item => void finishReels(item)} reelFeedback={reelFeedback[item.id]} onPauseReel={() => controller.current?.abort()} />)}</div>
+      {data.pack && !hasPendingPreparation && !weekItems.length && <section className={styles.empty}>
+        <h2>{data.pack.status === "complete" ? "All done for this week" : data.pack.error ? "This week needs attention" : "Your week is being prepared"}</h2>
+        <p>{data.pack.status === "complete" ? "Your published posts stay in this week. Refresh to load their previews." : data.pack.error || "Your post previews will appear here as they finish."}</p>
+      </section>}
       <footer className={styles.plan}><strong>Your saved weeks</strong> · {data.annualPlan.preparedWeeks} prepared.<br />New posts are prepared one week at a time under your current plan; approved and published posts stay in their original week. Use the week arrows to revisit them.</footer>
     </>}
   </div>;
