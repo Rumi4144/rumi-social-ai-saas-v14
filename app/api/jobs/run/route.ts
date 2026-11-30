@@ -142,15 +142,21 @@ export async function POST(req: Request) {
     return NextResponse.json({ status: "idle" });
   }
 
-  const claimed = await prisma.job.updateMany({
-    where: { id: job.id, organizationId, status: job.status },
-    data: {
-      status: "running",
-      progress: 10,
-      attempts: { increment: 1 },
-    },
-  });
-  if (claimed.count !== 1) return NextResponse.json({ status: "idle" });
+  const weekly = weeklyJobTypes.includes(job.type) && typeof (job.payload as { weeklyPackId?: unknown })?.weeklyPackId === "string";
+  if (weekly) {
+    const { claimWeeklyJob } = await import("@/lib/weekly/queue");
+    if (!await claimWeeklyJob(organizationId, job.id)) return NextResponse.json({ status: "idle" });
+  } else {
+    const claimed = await prisma.job.updateMany({
+      where: { id: job.id, organizationId, status: job.status },
+      data: {
+        status: "running",
+        progress: 10,
+        attempts: { increment: 1 },
+      },
+    });
+    if (claimed.count !== 1) return NextResponse.json({ status: "idle" });
+  }
 
   let imageRequested=false;
   try {
@@ -760,7 +766,6 @@ Leave intentional negative space for Rumi Social AI typography.`,
 
     // Resume the same frozen image task after polling, download or layout storage errors.
     // Definitive provider rejection stops; uncertain paid submissions never auto-resubmit.
-    const weekly = typeof (job.payload as { weeklyPackId?: unknown })?.weeklyPackId === "string";
     const retryImage = job.type === "GENERATE_IMAGE" && imageRequested && !(e instanceof ImageRejectedError)
       && (!weekly || job.attempts + 1 < weeklyImageAttemptLimit);
     await prisma.job.update({

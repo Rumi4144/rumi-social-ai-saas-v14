@@ -49,3 +49,56 @@ test('Postgres serializes concurrent invoice grants and prevents credit overdraf
     ]).finally(() => prisma.$disconnect());
   }
 });
+
+test('Postgres enforces weekly worker limits across overlapping dispatches', {
+  skip: !process.env.TEST_DATABASE_URL,
+  timeout: 30000,
+}, async () => {
+  const { PrismaClient } = require('@prisma/client');
+  const prisma = new PrismaClient({ datasourceUrl: process.env.TEST_DATABASE_URL });
+  const prefix = `weekly-integration-${randomUUID()}`;
+  const jobs = Array.from({ length: 20 }, (_, workspace) =>
+    Array.from({ length: 3 }, (_, step) => ({
+      id: `${prefix}-${workspace}-${step}`,
+      organizationId: `${prefix}-${workspace}`,
+      type: 'GENERATE_IMAGE',
+      payload: { weeklyPackId: `${prefix}-${workspace}` },
+    })),
+  ).flat();
+  const { claimWeeklyJob, dispatchWeeklyJobs } = load('lib/weekly/queue.ts', {
+    '@/lib/prisma': { prisma },
+  });
+  const { id, organizationId } = jobs[0];
+  const fixture = { organizationId: { startsWith: prefix } };
+
+  try {
+    await prisma.job.createMany({ data: jobs });
+    assert.equal(await claimWeeklyJob(jobs[3].organizationId, id), false);
+    const duplicate = await Promise.all([claimWeeklyJob(organizationId, id), claimWeeklyJob(organizationId, id)]);
+    assert.equal(duplicate.filter(Boolean).length, 1);
+    const ownWorkspace = await Promise.all(jobs.slice(1, 3).map(job => claimWeeklyJob(organizationId, job.id)));
+    assert.equal(ownWorkspace.filter(Boolean).length, 1);
+
+    async function runJob(request) {
+      const { organizationId: candidateWorkspace, jobId } = await request.json();
+      const claimed = await claimWeeklyJob(candidateWorkspace, jobId);
+      return Response.json({ status: claimed ? 'succeeded' : 'idle' });
+    }
+    const dispatch = () => dispatchWeeklyJobs('https://test.invalid/api/cron/weekly', 'test-secret', runJob, { maxBatches: 1 });
+    const results = await Promise.all([dispatch(), dispatch()]);
+    assert.equal(results.reduce((total, result) => total + result.completed, 0), 6);
+    const running = await prisma.job.findMany({ where: { ...fixture, status: 'running' } });
+    assert.equal(running.length, 8);
+    assert.equal(new Set(running.map(job => job.organizationId)).size, 7, 'first slots for distinct workspaces take priority');
+    assert.ok(running.every(job => job.attempts === 1));
+    assert.equal((await dispatch()).attempted, 0);
+
+    await prisma.job.updateMany({ where: { ...fixture, status: 'running' }, data: { status: 'succeeded' } });
+    assert.equal((await dispatch()).completed, 8);
+    const served = new Set(running.map(job => job.organizationId));
+    const nextWave = await prisma.job.findMany({ where: { ...fixture, status: 'running' }, select: { organizationId: true } });
+    assert.ok(nextWave.every(job => !served.has(job.organizationId)), 'workspaces getting their first draft go ahead of recently served workspaces');
+  } finally {
+    await prisma.job.deleteMany({ where: fixture }).finally(() => prisma.$disconnect());
+  }
+});
