@@ -1,11 +1,18 @@
 import { createHash } from "node:crypto";
-type RecoveryJob = { organizationId: string; id: string; type: string; status: string; attempts: number; payload: unknown; result: unknown };
+type RecoveryJob = { organizationId: string; id: string; type: string; status: string; attempts: number; payload: unknown; result: unknown; error?: string | null };
 const object = (value: unknown): Record<string, any> => value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, any> : {};
+export const weeklyPhotoUnavailable = "WEEKLY_SOURCE_PHOTO_UNAVAILABLE";
+export const weeklyPhotoAction = "The source photo is unavailable. Choose or upload a matching picture to finish this ad.";
+export function unavailableSourcePhoto(error: unknown) {
+  const message = error && typeof error === "object" && "message" in error ? error.message : error;
+  return message === weeklyPhotoUnavailable || (typeof message === "string" && /^SOURCE_IMAGE_FETCH_FAILED_(401|403|404|410)$/.test(message));
+}
 export function providerImageJobId(organizationId: string, imageJobId: string) { return `image-provider-${createHash("sha256").update(JSON.stringify([organizationId, `worker:${imageJobId}`])).digest("hex").slice(0, 40)}`; }
 /** A retry may reuse purchased results or re-fetch an original website photo.
  * Unknown/failed provider submissions are never turned into new purchases. */
 export function weeklyRetryReason(job: RecoveryJob, providerTask?: { organizationId: string; status: string; result: unknown } | null) {
   if (job.status !== "failed") return "Only a failed preparation step can be retried here.";
+  if (job.type === "GENERATE_IMAGE" && typeof object(job.payload).sourceImageUrl === "string" && unavailableSourcePhoto(job.error)) return weeklyPhotoAction;
   if (job.attempts >= 3) return "This step has reached its retry limit. Review the source or request a corrected design.";
   if (job.type === "CREATE_EVERYTHING") return object(job.result).generatedPack ? null : "There is no saved copy response to resume. Review this failure before starting any new model request.";
   if (job.type !== "GENERATE_IMAGE") return "This is not a weekly preparation step.";
