@@ -256,11 +256,33 @@ export async function POST(req: Request) {
       let imageModel: string = "website";
       let generatedSize: string | undefined;
       let reviewedPhoto: Awaited<ReturnType<typeof import('@/lib/ai/reviewed-photo').selectReviewedPhoto>> | undefined;
+      let sourceEvidence = p.sourceEvidence;
+      let websiteJpeg: string | undefined;
 
       if (p.sourceImageUrl) {
         // Use the real product photograph selected from the website.
         dataUrl = p.sourceImageUrl;
         imageProvider = "website";
+        if (weekly) {
+          const { resolveWeeklySourcePhoto } = await import("@/lib/weekly/source-photo");
+          const resolved = await resolveWeeklySourcePhoto(
+            { sourceUrl: sourceEvidence?.sourceUrl || "", title: sourceEvidence?.title || "", imageUrl: p.sourceImageUrl },
+            async () => {
+              const copy = await prisma.job.findFirst({ where: {
+                organizationId: job.organizationId, type: "CREATE_EVERYTHING",
+                AND: [
+                  { payload: { path: ["campaignId"], equals: p.campaignId } },
+                  { payload: { path: ["weeklyPackId"], equals: (job.payload as { weeklyPackId: string }).weeklyPackId } },
+                ],
+              }, select: { payload: true } });
+              return (copy?.payload as { weeklySources?: WeeklyPhoto[] } | null)?.weeklySources || [];
+            },
+            url => imageToJpegDataUrl(url, AbortSignal.timeout(12_000)),
+          );
+          sourceEvidence = resolved.evidence;
+          dataUrl = resolved.evidence.imageUrl;
+          websiteJpeg = resolved.jpeg;
+        }
       } else {
         const frozenPrompt=p.frozenImagePrompt || visualDirectorPrompt;
         if(!p.frozenImagePrompt)await prisma.job.update({where:{id:job.id},data:{payload:{...p,frozenImagePrompt:frozenPrompt}}});
@@ -300,7 +322,7 @@ export async function POST(req: Request) {
           ...(generatedSize ? {size:generatedSize} : {}),
           subjectCategory: p.visualConcept?.subjectCategory || "unrecorded",
           occasion: occasion || null,
-          sourceEvidence: p.sourceEvidence || null,
+          sourceEvidence: sourceEvidence || null,
         },
       };
 
@@ -322,10 +344,7 @@ export async function POST(req: Request) {
       if (contentItem && campaign?.brand) {
         const brand = campaign.brand;
 
-        let renderImageUrl: string | undefined = asset.url || undefined;
-        if (renderImageUrl) {
-          renderImageUrl = await imageToJpegDataUrl(renderImageUrl);
-        }
+        const renderImageUrl = websiteJpeg || (asset.url ? await imageToJpegDataUrl(asset.url) : undefined);
 
         const designStyle = p.designStyle || automaticShowcaseStyle(contentItem.id, brand.designStyle);
         const logoUrl = await logoToPngDataUrl(brand.logoUrl, brand.websiteUrl);

@@ -13,7 +13,7 @@ export function weeklyDesignFonts() {
   ]).then(([display, editorial, body]) => ({ display: `data:font/woff2;base64,${display.toString("base64")}`, editorial: `data:font/woff2;base64,${editorial.toString("base64")}`, body: `data:font/woff;base64,${body.toString("base64")}` }));
 }
 
-async function imageBytes(url: string): Promise<Buffer> {
+async function imageBytes(url: string, signal?: AbortSignal): Promise<Buffer> {
   let bytes: Buffer;
   if (url.startsWith("data:")) {
     const match = url.match(/^data:([^;,]+)(?:;charset=[^;,]+)?;base64,(.+)$/s);
@@ -22,6 +22,7 @@ async function imageBytes(url: string): Promise<Buffer> {
   } else {
     const response = await fetch(url, {
       cache: "no-store",
+      signal,
       headers: { "User-Agent": "Mozilla/5.0 RumiSocialAI/3.0", Accept: "image/*" },
     });
     if (!response.ok) throw new Error(`SOURCE_IMAGE_FETCH_FAILED_${response.status}`);
@@ -51,8 +52,8 @@ export async function logoToPngDataUrl(url?: string | null, website?: string | n
   }
 }
 
-export async function imageToJpegDataUrl(url: string): Promise<string> {
-  const jpeg = await sharp(await imageBytes(url))
+export async function imageToJpegDataUrl(url: string, signal?: AbortSignal): Promise<string> {
+  const jpeg = await sharp(await imageBytes(url, signal))
     .rotate()
     .jpeg({ quality: 92, mozjpeg: true })
     .toBuffer();

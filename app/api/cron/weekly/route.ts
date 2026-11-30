@@ -3,7 +3,7 @@ import { POST as runJob } from "@/app/api/jobs/run/route";
 import { prisma } from "@/lib/prisma";
 import { weeklyImageAttemptLimit, weeklyJobTypes } from "@/lib/weekly/preparation";
 import { dispatchWeeklyJobs, weeklyStaleJobMs } from "@/lib/weekly/queue";
-import { providerImageJobId, weeklyRetryReason } from "@/lib/weekly/recovery";
+import { providerImageJobId, weeklyPhotoUnavailable, weeklyRetryReason } from "@/lib/weekly/recovery";
 
 export const runtime = "nodejs";
 export const maxDuration = 300;
@@ -31,7 +31,7 @@ export async function GET(request: Request) {
   // requiring the customer to keep a browser open or an admin to click retry.
   // Reuse the same policy as admin recovery, including the three-attempt limit.
   const interrupted = await prisma.job.findMany({
-    where: { ...weeklyJobs, status: "failed", attempts: { lt: weeklyImageAttemptLimit } },
+    where: { ...weeklyJobs, status: "failed", attempts: { lt: weeklyImageAttemptLimit }, OR: [{ error: null }, { error: { not: weeklyPhotoUnavailable } }] },
     orderBy: [{ updatedAt: "asc" }, { id: "asc" }],
     take: 20,
   });
