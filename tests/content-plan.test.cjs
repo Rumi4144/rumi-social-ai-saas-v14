@@ -122,6 +122,7 @@ for(const route of ['schedule','now']) test(`${route} refuses unfinished reel an
   '@/lib/publishing/eligibility':load('lib/publishing/eligibility.ts'),
   '@/lib/campaign/photo-matching':{verifyPhotoEvidence:()=>[]},'@/lib/x/publishing':{prepareXPost:()=>{throw Error('must not prepare X');}},'@/lib/publishing/google-business':{},'@/lib/publishing/idempotency':{},'@/lib/publishing/providers':{},
   '@/lib/publishing/facebook-video':{campaignVideoId:()=>null},
+  '@/lib/publishing/creative-media-url':{providerCreativeMediaUrl:()=>{throw Error('must not prepare a provider media URL');}},
   '@/lib/tiktok/options':load('lib/tiktok/options.ts'),'@/lib/tiktok/prepare':{prepareTikTokSettings:()=>{throw Error('must not prepare TikTok');}},
  });
  const req={json:async()=>({contentItemId:'draft',socialConnectionId:'account',socialConnectionIds:['account'],scheduledFor:'2027-01-01T12:00:00Z'})};

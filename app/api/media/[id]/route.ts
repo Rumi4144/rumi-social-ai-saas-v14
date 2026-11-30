@@ -1,15 +1,21 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { tenantContext } from "@/lib/auth/context";
+import { signedCreativeOrganization } from "@/lib/publishing/creative-media-url";
 
 export async function GET(
-  _req: Request,
+  req: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const { id } = await params;
 
-    const asset = await prisma.mediaAsset.findUnique({
-      where: { id },
+    const organizationId = signedCreativeOrganization(new URL(req.url)) ||
+      (await tenantContext().catch(() => null))?.organizationId;
+    if (!organizationId) return new NextResponse("Not found", { status: 404 });
+
+    const asset = await prisma.mediaAsset.findFirst({
+      where: { id, organizationId },
     });
 
     if (
@@ -24,7 +30,7 @@ export async function GET(
     }
 
     if (!asset.url.startsWith("data:")) {
-      return NextResponse.redirect(asset.url);
+      return NextResponse.redirect(asset.url, { headers: { "Cache-Control": "private, no-store" } });
     }
 
     const match = asset.url.match(
@@ -45,7 +51,8 @@ export async function GET(
       headers: {
         "Content-Type": contentType,
         "Cache-Control":
-          "public, max-age=31536000, immutable",
+          "private, no-store",
+        "X-Robots-Tag": "noindex",
       },
     });
   } catch (error) {

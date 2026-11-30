@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { tenantContext } from "@/lib/auth/context";
+import { signedCreativeOrganization } from "@/lib/publishing/creative-media-url";
 import { Resvg } from "@resvg/resvg-js";
 import sharp from "sharp";
 import { readFile } from "fs/promises";
@@ -9,14 +11,18 @@ export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
 export async function GET(
-  _req: Request,
+  req: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const { id } = await params;
 
-    const asset = await prisma.mediaAsset.findUnique({
-      where: { id },
+    const organizationId = signedCreativeOrganization(new URL(req.url)) ||
+      (await tenantContext().catch(() => null))?.organizationId;
+    if (!organizationId) return new NextResponse("Not found", { status: 404 });
+
+    const asset = await prisma.mediaAsset.findFirst({
+      where: { id, organizationId },
     });
 
     if (
@@ -68,6 +74,7 @@ export async function GET(
     ) {
       const candidateImages = await prisma.mediaAsset.findMany({
         where: {
+          organizationId,
           campaignId: asset.campaignId,
           contentItemId: asset.contentItemId,
           status: "ready",
@@ -260,7 +267,8 @@ export async function GET(
         "Content-Type": "image/jpeg",
         "Content-Length": String(jpeg.length),
         "Cache-Control":
-          "public, max-age=31536000, immutable",
+          "private, no-store",
+        "X-Robots-Tag": "noindex",
       },
     });
   } catch (error) {
