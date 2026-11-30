@@ -153,3 +153,32 @@ request to `/api/publishing/retry` returned HTTP 401 UNAUTHENTICATED; it did not
 create or retry a social post. The public signed-out homepage showed only public
 navigation. The subsequent email-verification and migration-baseline changes
 require their own green CI and deployment verification.
+
+## Production and CI verification — 2026-11-28
+
+PR #12 merged as `5f4f4d9`. The [GitHub CI run](https://github.com/Rumi4144/rumi-social-ai-saas-v14/actions/runs/46106020283)
+passed the regression and Chromium browser suites. Its validation job applied
+the baseline to disposable PostgreSQL, found no schema differences, passed the
+real PostgreSQL credit integration test, and passed TypeScript and the production
+build. Vercel reported successful deploy checks for
+[rumi-social-ai-saas-v14](https://vercel.com/rumi23/rumi-social-ai-saas-v14/6gVGHLbinKDd7UzT7yxPueFjT2t9)
+and [social-ai-release](https://vercel.com/rumi23/social-ai-release/CueawaL5Sf8LfL1F96TVofAJvzvU).
+
+The [custom-domain health endpoint](https://rumisocialai.com/api/health) and the
+Vercel alias both reported operational status with all core and required-table
+checks passing. The [public signup page](https://rumisocialai.com/signup) showed
+the email confirmation flow, and its read-only registration endpoint reported
+protected mode.
+
+Production evidence still needed before opening commercial signup:
+
+- A controlled real-inbox run for signup confirmation and password reset, and
+  a successful preflight using the deployed signup configuration.
+- An identified, recoverable Neon backup and a reviewed schema comparison before
+  recording the existing production baseline as applied.
+- Evidence of successful scheduled Vercel cron executions and an alert test.
+- Stripe sandbox checkout and webhook evidence, published plan and billing
+  terms, and a successful paid-service preflight before enabling live payment.
+- Tenant isolation checks using two independent staging accounts, and real
+  provider publishing results for each advertised destination. Record TikTok's
+  audit status separately from any existing account reconnect.
