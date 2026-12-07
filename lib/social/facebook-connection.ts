@@ -49,14 +49,14 @@ export async function saveFacebookPage(tx: Prisma.TransactionClient, organizatio
 
 export function facebookMessage(reason?: string) {
   const messages: Record<string, string> = {
-    setup: "Facebook connection setup is incomplete. Ask the administrator to check the app settings.",
+    setup: "Facebook connection setup is incomplete. Contact support if this continues.",
     session: "This Facebook sign-in expired or was cancelled. Start again from Settings.",
     workspace: "You do not have permission to change Facebook connections for this business.",
     token_exchange: "Facebook did not accept the sign-in. Try Reconnect Facebook and allow the requested access.",
     pages: "Rumi could not read your Facebook Pages. Reconnect with a Facebook account that can manage the Page and allow the requested access.",
     no_pages: "Facebook returned no available Pages. Check your Page access and allow Rumi to access the Page when reconnecting.",
     account_mismatch: "The saved Facebook Page was not available. Reconnect with an account that manages that same Page and select it in Facebook's permission screen. To use a different Page, disconnect first.",
-    encryption_key_missing: "Rumi could not securely save the connection. Ask the administrator to check the app settings.",
+    encryption_key_missing: "Rumi could not securely save the connection. Contact support if this continues.",
     disconnected: "Facebook access has expired or was removed. Choose Reconnect Facebook.",
     temporarily_unavailable: "Facebook could not be checked right now. Try Check connection again shortly.",
   };
