@@ -1,5 +1,11 @@
 import Link from "next/link";
 
+export const metadata = {
+  title: "Terms of Service",
+  description:
+    "Clear rules for using Rumi Social AI—so you can prepare and publish with confidence.",
+};
+
 export default function TermsPage() {
   return (
     <main className="legalpage">

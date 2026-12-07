@@ -1,5 +1,11 @@
 import Link from "next/link";
 
+export const metadata = {
+  title: "Privacy Policy",
+  description:
+    "How Rumi Social AI handles your information—so you can prepare and publish with confidence.",
+};
+
 export default function PrivacyPage() {
   return (
     <main className="legalpage">

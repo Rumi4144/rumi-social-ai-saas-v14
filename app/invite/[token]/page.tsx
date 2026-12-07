@@ -41,7 +41,7 @@ export default function InvitePage({
         setMessage(
           typeof data?.error === "string"
             ? data.error
-            : "Could not accept invitation.",
+            : "This invite link isn't valid anymore. Ask your teammate for a new one.",
         );
         return;
       }
@@ -52,7 +52,7 @@ export default function InvitePage({
         router.push("/login");
       }, 800);
     } catch {
-      setMessage("Could not accept invitation.");
+      setMessage("This invite link isn't valid anymore. Ask your teammate for a new one.");
     } finally {
       setSaving(false);
     }
@@ -61,8 +61,12 @@ export default function InvitePage({
   return (
     <div className="loginwrap">
       <form className="loginbox" onSubmit={accept}>
-        <div className="eyebrow">TEAM INVITE</div>
-        <h1>Join your workspace.</h1>
+        <Link href="/" className="login-brand">
+          <img src="/rumi-social-icon.png" alt="" width={36} height={36} />
+          Rumi Social AI
+        </Link>
+        <div className="eyebrow">YOUR INVITE</div>
+        <h1>Join your team on Rumi.</h1>
         <p>
           Create your password to accept the invite and start reviewing posts with your team.
         </p>
@@ -99,7 +103,8 @@ export default function InvitePage({
         )}
 
         <p>
-          Already have an account? <Link href="/login">Sign in</Link>.
+          Already have an account? <Link href="/login">Sign in</Link>. Or{" "}
+          <Link href="/">back to the homepage</Link>.
         </p>
       </form>
     </div>

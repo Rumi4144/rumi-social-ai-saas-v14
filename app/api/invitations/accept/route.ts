@@ -33,21 +33,21 @@ export async function POST(req: Request) {
 
     if (!invitation) {
       return NextResponse.json(
-        { error: "Invitation is invalid." },
+        { error: "This invite link isn't valid anymore. Ask your teammate for a new one." },
         { status: 404 },
       );
     }
 
     if (invitation.acceptedAt) {
       return NextResponse.json(
-        { error: "Invitation has already been accepted." },
+        { error: "This invite was already used. Sign in instead." },
         { status: 409 },
       );
     }
 
     if (invitation.expiresAt < new Date()) {
       return NextResponse.json(
-        { error: "Invitation has expired." },
+        { error: "This invite has expired. Ask your teammate for a new one." },
         { status: 410 },
       );
     }
@@ -119,8 +119,22 @@ export async function POST(req: Request) {
   } catch (error) {
     console.error("INVITATION_ACCEPT_ERROR", error);
 
+    if (error instanceof Error && error.message === "INVALID_PASSWORD") {
+      return NextResponse.json(
+        { error: "That password doesn't match this email. Try again or reset it." },
+        { status: 401 },
+      );
+    }
+
+    if (error instanceof Error && error.message === "EXISTING_ACCOUNT_REQUIRES_LOGIN") {
+      return NextResponse.json(
+        { error: "This email already has an account. Sign in to join the workspace." },
+        { status: 409 },
+      );
+    }
+
     return NextResponse.json(
-      { error: "Could not accept invitation." },
+      { error: "This invite link isn't valid anymore. Ask your teammate for a new one." },
       { status: 500 },
     );
   }
