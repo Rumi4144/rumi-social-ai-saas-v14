@@ -82,7 +82,10 @@ export default function Login() {
 
         {msg && <p className="status" role={signingIn ? "status" : "alert"}>{msg}</p>}
 
-        <p>New here? <Link href="/signup">Start free with 100 credits</Link>.</p>
+        <p>
+          New here? <Link href="/signup">Start free with 100 credits</Link>. Or{" "}
+          <Link href="/">back to the homepage</Link>.
+        </p>
       </form>
     </div>
   );

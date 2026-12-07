@@ -49,7 +49,17 @@ export default function OnboardingPage() {
     <section className="hero v2"><div><div className="eyebrow">WELCOME TO RUMI SOCIAL AI</div><h1>Your first week starts here.</h1>
       <p>Add your website and business name. We can collect your actual logo and product photos, then prepare a week for you to review.</p></div></section>
     {!loaded && <p role="status">Loading your business…</p>}
-    {loaded && !canManage && <p>Your workspace owner or administrator can finish setup. <a href="/dashboard">Return to This Week</a>.</p>}
+    {loaded && !canManage && message === "Sign in to set up your business." && (
+      <p>
+        Sign in to set up your business.{" "}
+        <a href="/login">Sign in</a>
+        {" · "}
+        <a href="/signup">Start free</a>
+      </p>
+    )}
+    {loaded && !canManage && message !== "Sign in to set up your business." && (
+      <p>Your workspace owner can finish setup. <a href="/dashboard">Return to This Week</a>.</p>
+    )}
     <form onSubmit={finish} className="card" style={{ marginTop: 24, maxWidth: 900 }}>
       <fieldset disabled={!loaded || !canManage || Boolean(busy)} style={{ border: 0, padding: 0, display: "grid", gap: 20, minWidth: 0 }}>
         <label style={fieldStyle}>Business name<input style={inputStyle} value={brand} onChange={event => { setBrand(event.target.value); setReview(null); }} minLength={2} maxLength={160} required placeholder="Your business name" /></label>
@@ -57,7 +67,7 @@ export default function OnboardingPage() {
           <small>No website yet? Add a short description below.</small></label>
         <div><button type="button" onClick={readWebsite} disabled={!website.trim() || brand.trim().length < 2}>{busy === "read" ? "Reading your website…" : "Read my website"}</button></div>
         {review && <section style={{ padding: 20, background: "#eef7f2", borderRadius: 16 }}>
-          <h2>Your website assets</h2>
+          <h2>What we found on your website</h2>
           {review.logoUrl && <img src={review.logoUrl} alt={`${brand} logo found on the website`} style={{ maxWidth: 220, maxHeight: 100, objectFit: "contain", background: "white", padding: 12, borderRadius: 8 }} />}
           <p>{review.products.length} {review.products.length === 1 ? "product" : "products"} found · {review.products.reduce((sum, product) => sum + product.photoCount, 0)} original product photos.</p>
           {review.products.length > 0 && <ul>{review.products.slice(0, 5).map(product => <li key={product.sourceUrl}>{product.name} · {product.photoCount} photos</li>)}</ul>}
@@ -71,7 +81,7 @@ export default function OnboardingPage() {
         <p>Your weekly posts are prepared for you. Approve each post, then download it or send it to your connected accounts.</p>
         <button type="submit" className="button" disabled={brand.trim().length < 2 || (!website.trim() && description.trim().length < 10)}>{busy === "save" ? "Saving your business…" : "Continue to my first week"}</button>
       </fieldset>
-      {message && <p role="status" style={{ marginTop: 18 }}>{message}</p>}
+      {message && message !== "Sign in to set up your business." && <p role="status" style={{ marginTop: 18 }}>{message}</p>}
       {busy === "read" && <p role="status">Collecting website information and original images. This can take a minute.</p>}
     </form>
   </>;

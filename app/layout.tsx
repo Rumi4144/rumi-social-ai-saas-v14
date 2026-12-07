@@ -148,6 +148,12 @@ export default async function RootLayout({
               </div>
             )}
             <div className="site-footer-links">
+              {!session?.user && (
+                <>
+                  <a href="/#how-it-works">How it works</a>
+                  <a href="/#trial">Free trial</a>
+                </>
+              )}
               <Link href="/privacy">Privacy Policy</Link>
               <Link href="/terms">Terms of Service</Link>
               <a href="https://www.youtube.com/t/terms" target="_blank" rel="noreferrer">YouTube Terms of Service</a>
