@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useState } from "react";
+import Link from "next/link";
 import { signIn } from "next-auth/react";
 
 export default function Login() {
@@ -42,7 +43,7 @@ export default function Login() {
         <div className="eyebrow">RUMI SOCIAL AI</div>
 
         <h1>Welcome back.</h1>
-        <p>Sign in to your Creative OS.</p>
+        <p>Sign in to review this week&apos;s posts and keep publishing with confidence.</p>
 
         <label htmlFor="login-email">Email</label>
         <input
@@ -72,7 +73,7 @@ export default function Login() {
             marginBottom: "18px",
           }}
         >
-          <a href="/forgot-password">Forgot password?</a>
+          <Link href="/forgot-password">Forgot password?</Link>
         </div>
 
         <button type="submit" className="button" disabled={signingIn}>
@@ -81,7 +82,7 @@ export default function Login() {
 
         {msg && <p className="status" role={signingIn ? "status" : "alert"}>{msg}</p>}
 
-        <small>Protected workspace · encrypted provider credentials</small>
+        <p>New here? <Link href="/signup">Start free with 100 credits</Link>.</p>
       </form>
     </div>
   );
