@@ -31,13 +31,13 @@ const STEPS = [
 ];
 
 const EXAMPLE_WEEK = [
-  ["Mon", "Image", "Storefront"],
-  ["Tue", "Image", "Product detail"],
-  ["Wed", "Reel", "Photo motion"],
-  ["Thu", "Image", "How it's used"],
-  ["Fri", "Image", "A detail"],
-  ["Sat", "Image", "Behind the work"],
-  ["Sun", "Image", "The week ahead"],
+  ["Mon", "Image", "Open the week"],
+  ["Tue", "Image", "Featured product"],
+  ["Wed", "Reel", "Photo in motion"],
+  ["Thu", "Image", "Seen in use"],
+  ["Fri", "Image", "Crafted detail"],
+  ["Sat", "Image", "Behind the scenes"],
+  ["Sun", "Image", "What's next"],
 ];
 
 function mixSummary(mix: WeeklyMix) {
@@ -78,10 +78,10 @@ export default async function Home() {
             <a className="demolink" href="#trial">See the free trial</a>
           </div>
         </div>
-        <aside className="weekboard" aria-label="Example of a prepared week">
+        <aside className="weekboard" aria-label="Sample of a prepared week">
           <div className="weekboard-head">
-            <span>Example</span>
-            <strong>This week</strong>
+            <span>Sample week</span>
+            <strong>Ready to review</strong>
           </div>
           <ol>
             {EXAMPLE_WEEK.map(([day, kind, label]) => (
@@ -92,7 +92,7 @@ export default async function Home() {
               </li>
             ))}
           </ol>
-          <p>A sample mix. You approve every post before it goes live.</p>
+          <p>A sample mix from a prepared week. You approve every post before it goes live.</p>
         </aside>
       </section>
 
