@@ -1,6 +1,10 @@
 import VerifyEmail from "./verify-email";
 
-export const metadata = { title: "Verify your email · Rumi Social AI", robots: { index: false, follow: false }, referrer: "no-referrer" };
+export const metadata = {
+  title: "Unlock your free week",
+  robots: { index: false, follow: false },
+  referrer: "no-referrer",
+};
 
 export default async function VerifyEmailPage({ searchParams }: { searchParams: Promise<{ token?: string }> }) {
   const { token } = await searchParams;

@@ -8,29 +8,74 @@ export default function VerifyEmail({ token }: { token: string }) {
   const [verified, setVerified] = useState(false);
   const [message, setMessage] = useState("");
   const valid = /^[a-f0-9]{64}$/.test(token);
-  useEffect(() => { if (token) window.history.replaceState(null, "", "/verify-email"); }, [token]);
+
+  useEffect(() => {
+    if (token) window.history.replaceState(null, "", "/verify-email");
+  }, [token]);
 
   async function confirm() {
     if (busy || verified || !valid) return;
-    setBusy(true); setMessage("");
+    setBusy(true);
+    setMessage("");
     try {
-      const response = await fetch("/api/auth/verify-email", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token }) });
+      const response = await fetch("/api/auth/verify-email", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token }),
+      });
       const result = await response.json();
-      if (!response.ok) throw Error(typeof result.error === "string" ? result.error : "Could not verify your email.");
+      if (!response.ok) {
+        throw Error(typeof result.error === "string" ? result.error : "Could not verify your email.");
+      }
       setVerified(true);
-    } catch (error) { setMessage(error instanceof Error ? error.message : "Could not verify your email."); }
-    finally { setBusy(false); }
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Could not verify your email.");
+    } finally {
+      setBusy(false);
+    }
   }
 
-  return <main className="loginwrap"><section className="loginbox">
-    <div className="eyebrow">RUMI SOCIAL AI</div>
-    <h1>{verified ? "Your email is verified." : "Confirm your email."}</h1>
-    {verified ? <><p>Your workspace is ready. Sign in with the email and password you used to sign up.</p><Link className="button" href="/login">Sign in</Link></> : <>
-      <p>Choose Verify email to finish creating your workspace. The link expires 30 minutes after it was sent.</p>
-      <button className="button" type="button" disabled={busy || !valid} onClick={confirm}>{busy ? "Verifying…" : "Verify email"}</button>
-      {!valid && <p role="alert">Open the complete link from your verification email, or request a new one.</p>}
-      {message && <p role="alert">{message}</p>}
-      <p><Link href="/signup">Request a new verification email</Link></p>
-    </>}
-  </section></main>;
+  return (
+    <div className="loginwrap">
+      <section className="loginbox">
+        <div className="eyebrow">START FREE</div>
+        <h1>{verified ? "You're verified. Welcome in." : "One click to unlock your free week."}</h1>
+
+        {verified ? (
+          <>
+            <p>
+              Your workspace is ready with 100 trial credits. Sign in to prepare your first week of posts.
+            </p>
+            <Link className="button" href="/login">
+              Sign in to continue
+            </Link>
+          </>
+        ) : (
+          <>
+            <p>
+              Confirm your email to finish signup and unlock your free trial. Links expire 30 minutes after they are sent.
+            </p>
+            <button className="button" type="button" disabled={busy || !valid} onClick={confirm}>
+              {busy ? "Verifying…" : "Verify email"}
+            </button>
+            {!valid && (
+              <p role="alert">
+                Open the complete link from your verification email, or request a new one below.
+              </p>
+            )}
+            {message && (
+              <p className="status" role="alert">
+                {message}
+              </p>
+            )}
+            <p>
+              <Link href="/signup">Request a new verification email</Link>
+              {" · "}
+              <Link href="/login">Sign in</Link>
+            </p>
+          </>
+        )}
+      </section>
+    </div>
+  );
 }
