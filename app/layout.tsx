@@ -151,7 +151,9 @@ export default async function RootLayout({
 
             {session?.user && <SignOutButton />}
           </nav>
-          <div className="sidefoot">Beta</div>
+          <div className="sidefoot">
+            <Link href="/contact">Need help? Contact</Link>
+          </div>
         </MobileNavigation>
         )}
         <main id="main-content">
@@ -166,6 +168,14 @@ export default async function RootLayout({
               <Link href="/login">Sign in</Link>
             </div>
           )}
+          {session?.user && (
+            <div className="site-footer-cta">
+              <span>Keep your week moving</span>
+              <Link className="button" href="/dashboard">This Week</Link>
+              <Link href="/extras">Create extra</Link>
+              <Link href="/scheduled">Scheduled &amp; delivery</Link>
+            </div>
+          )}
           <div className="site-footer-links">
             {!session?.user && (
               <>
@@ -173,6 +183,15 @@ export default async function RootLayout({
                 <a href="/#trial">Free trial</a>
                 <a href="/#faq">FAQ</a>
                 <a href="/get-started">Get started</a>
+                <Link href="/contact">Contact</Link>
+              </>
+            )}
+            {session?.user && (
+              <>
+                <Link href="/billing">Plan &amp; credits</Link>
+                <Link href="/settings">Settings</Link>
+                <Link href="/usage">Credit activity</Link>
+                <Link href="/team">Team</Link>
                 <Link href="/contact">Contact</Link>
               </>
             )}
