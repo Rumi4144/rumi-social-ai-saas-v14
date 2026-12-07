@@ -168,7 +168,7 @@ export default async function RootLayout({
                 <a href="/#trial">Free trial</a>
                 <a href="/#faq">FAQ</a>
                 <a href="/get-started">Get started</a>
-                <a href="mailto:rumi@rumiguitars.com">Contact</a>
+                <Link href="/contact">Contact</Link>
               </>
             )}
             <Link href="/privacy">Privacy Policy</Link>

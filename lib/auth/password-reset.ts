@@ -26,7 +26,28 @@ export async function sendPasswordReset(email: string) {
   const base = new URL(process.env.NEXT_PUBLIC_APP_URL || "https://rumisocialai.com");
   const url = new URL("/reset-password", base); url.searchParams.set("token", token);
   try {
-    const response = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, "Content-Type": "application/json" }, body: JSON.stringify({ from: resetSender(), to: [email], subject: "Reset your Rumi Social AI password", text: `Use this link to choose a new password and get back to this week's posts:\n\n${url}\n\nThe link expires in 30 minutes and can be used once. If you did not request this, ignore this email.` }), signal: AbortSignal.timeout(10000) });
+    const response = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        from: resetSender(),
+        to: [email],
+        subject: "Reset your Rumi Social AI password",
+        text: [
+          "Reset your Rumi Social AI password.",
+          "",
+          "Use this link to choose a new password and get back to this week's posts:",
+          "",
+          String(url),
+          "",
+          "The link expires in 30 minutes and can be used once.",
+          "If you do not see this message soon, check your spam or promotions folder.",
+          "",
+          "If you did not request a reset, ignore this email. Your password will stay the same.",
+        ].join("\n"),
+      }),
+      signal: AbortSignal.timeout(10000),
+    });
     if (!response.ok) throw new Error("EMAIL_DELIVERY_FAILED");
   } catch {
     await prisma.passwordResetToken.deleteMany({ where: { tokenHash } });

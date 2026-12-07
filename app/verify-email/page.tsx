@@ -1,3 +1,5 @@
+import { redirect } from "next/navigation";
+import { auth } from "@/auth";
 import VerifyEmail from "./verify-email";
 
 export const metadata = {
@@ -7,6 +9,8 @@ export const metadata = {
 };
 
 export default async function VerifyEmailPage({ searchParams }: { searchParams: Promise<{ token?: string }> }) {
+  const session = await auth();
+  if (session?.user) redirect("/post-login");
   const { token } = await searchParams;
   return <VerifyEmail token={typeof token === "string" ? token : ""} />;
 }
