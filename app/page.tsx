@@ -15,11 +15,11 @@ export const metadata = {
 };
 
 const STEPS = [
-  ["01", "Brief", "Add your business, products, website photos, and the voice you want to keep."],
-  ["02", "Strategy", "Rumi plans a seven-day mix from the posts included in your free trial."],
+  ["01", "Brief", "Share your business, products, website photos, and the voice you want to keep."],
+  ["02", "Strategy", "Rumi plans a seven-day mix matched to the posts in your free trial."],
   ["03", "Design", "Each post is laid out in your approved formats, with captions ready to edit."],
-  ["04", "Video", "A photo-motion reel is built from your product photos."],
-  ["05", "Approve", "Change a date, request an edit, or approve. Nothing goes live before you do."],
+  ["04", "Video", "A photo-motion reel is crafted from your product photos."],
+  ["05", "Approve", "Review the set, request an edit, or approve—then publish when you're ready."],
   ["06", "Publish", "Download a post, schedule it, or send it to a connected account."],
 ];
 
@@ -49,10 +49,11 @@ export default async function Home() {
       <header className="landing-bar">
         <div className="landing-inner landing-bar-inner">
           <Link href="/" className="landing-brand">
-            <img src="/rumi-social-icon.png" alt="" width={40} height={40} />
+            <img src="/rumi-social-icon.png" alt="Rumi Social AI" width={40} height={40} />
             Rumi Social AI
           </Link>
           <nav aria-label="Account">
+            <a href="#how-it-works">How it works</a>
             <a href="#trial">Free trial</a>
             <Link href="/login">Sign in</Link>
             <Link className="button" href="/signup">Start free</Link>
@@ -88,10 +89,10 @@ export default async function Home() {
         </aside>
       </section>
 
-      <section className="landing-steps landing-inner" aria-label="How a week is prepared">
+      <section className="landing-steps landing-inner" id="how-it-works" aria-labelledby="how-it-works-heading">
         <div className="landing-section-intro">
           <span className="eyebrow">HOW IT WORKS</span>
-          <h2>Six clear steps from brief to publish.</h2>
+          <h2 id="how-it-works-heading">Six clear steps from brief to publish.</h2>
         </div>
         {STEPS.map(([index, title, copy]) => (
           <article key={index}>
@@ -105,18 +106,18 @@ export default async function Home() {
       <section className="landing-offers landing-inner" aria-label="What you get">
         <article>
           <span className="eyebrow">THIS WEEK</span>
-          <h2>Seven days, ready for your week.</h2>
+          <h2>A full week, ready to review.</h2>
           <p>Your free trial includes one pack. Approved posts stay in the week they belong to.</p>
         </article>
         <article>
           <span className="eyebrow">BRAND BRAIN</span>
           <h2>The same business, every post.</h2>
-          <p>Business details, approved designs, and website photos stay attached to the work, so a new week does not start from a blank page.</p>
+          <p>Business details, approved designs, and website photos stay attached to the work, so each new week starts with your brand already in place.</p>
         </article>
         <article>
           <span className="eyebrow">YOUR APPROVAL</span>
           <h2>You choose what goes live.</h2>
-          <p>Review the photo, caption, and date. Downloading and posting a saved post does not spend extra credits.</p>
+          <p>Review the photo, caption, and date. Downloading and posting a saved post keeps your remaining credits intact.</p>
         </article>
       </section>
 

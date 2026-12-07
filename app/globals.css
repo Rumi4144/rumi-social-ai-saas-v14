@@ -502,6 +502,9 @@ body.public-page .landing .landing-plan p:not(.landing-price) {
   font-size: 14px;
   line-height: 1.5;
 }
+body.public-page .landing .landing-steps {
+  scroll-margin-top: 88px;
+}
 body.public-page .landing .landing-plans {
   grid-template-columns: repeat(4, minmax(0, 1fr));
   scroll-margin-top: 88px;
