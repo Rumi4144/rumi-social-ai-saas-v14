@@ -248,6 +248,12 @@ body.public-page .landing, body.public-page main.loginwrap {
 .site-footer-cta{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px}
 .site-footer-cta span{color:var(--rumi-ink);font-weight:650}
 .site-footer-links{display:flex;flex-wrap:wrap;gap:16px 24px}
+.legalpage{max-width:900px;margin:0 auto;padding:60px 24px;line-height:1.7}
+.legalpage .legal-lead{margin:8px 0 12px;color:var(--rumi-muted);max-width:42rem}
+.legalpage .legal-nav{margin:0 0 28px}
+.legalpage .legal-nav a{color:var(--rumi-teal);font-weight:600}
+.fatal p a{color:var(--rumi-teal);font-weight:600}
+.fatal .button+p{margin-top:18px}
 .landing nav .landing-brand{margin-left:0;display:flex;align-items:center;gap:12px;color:inherit;text-decoration:none;font-weight:700}
 .landing-brand img{border-radius:10px;display:block}
 .landing-actions{display:flex;flex-wrap:wrap;align-items:center;gap:14px 22px;margin-top:8px}

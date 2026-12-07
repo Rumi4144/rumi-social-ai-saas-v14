@@ -1,7 +1,20 @@
+import Link from "next/link";
+
 export default function TermsPage() {
   return (
-    <main style={{ maxWidth: 900, margin: "0 auto", padding: "60px 24px", lineHeight: 1.7 }}>
-      <h1>Rumi Social AI Terms of Service</h1>
+    <main className="legalpage">
+      <div className="eyebrow">RUMI SOCIAL AI</div>
+      <h1>Terms of Service</h1>
+      <p className="legal-lead">
+        Clear rules for using Rumi—so you can prepare and publish with confidence.
+      </p>
+      <p className="legal-nav">
+        <Link href="/">Home</Link>
+        {" · "}
+        <Link href="/signup">Start free</Link>
+        {" · "}
+        <Link href="/login">Sign in</Link>
+      </p>
       <p><strong>Effective date:</strong> October 2, 2026</p>
 
       <p>
@@ -39,7 +52,7 @@ export default function TermsPage() {
       <p>
         By connecting a third-party account, you authorize Rumi Social AI to
         access the information and perform the actions you approve through that
-        platform's authorization process. You may revoke third-party access
+        platform&apos;s authorization process. You may revoke third-party access
         through the applicable platform or through Rumi Social AI when such
         controls are available.
       </p>
@@ -78,7 +91,7 @@ export default function TermsPage() {
 
       <h2>9. Contact</h2>
       <p>
-        Questions concerning these Terms may be sent to
+        Questions concerning these Terms may be sent to{" "}
         <a href="mailto:rumi@rumiguitars.com">rumi@rumiguitars.com</a>.
       </p>
     </main>

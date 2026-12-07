@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 export default function Error({
   error,
   reset,
@@ -15,16 +17,21 @@ export default function Error({
         <div>
           <span className="eyebrow">RUMI SOCIAL AI</span>
 
-          <h1>Workspace Temporarily Unavailable</h1>
+          <h1>This workspace is resting.</h1>
 
           <p>
-            This workspace is currently suspended. Please contact your
-            administrator for assistance.
+            Access is paused for now. Contact the person who invited you, or reach us at{" "}
+            <a href="mailto:rumi@rumiguitars.com">rumi@rumiguitars.com</a>.
           </p>
 
-          <a className="button" href="/login">
-            Return to Sign In
-          </a>
+          <Link className="button" href="/login">
+            Sign in
+          </Link>
+          <p>
+            <Link href="/">Back to homepage</Link>
+            {" · "}
+            <Link href="/signup">Start free</Link>
+          </p>
         </div>
       </main>
     );
@@ -33,9 +40,9 @@ export default function Error({
   return (
     <main className="fatal">
       <div>
-        <span className="eyebrow">SOMETHING WENT WRONG</span>
+        <span className="eyebrow">RUMI SOCIAL AI</span>
 
-        <h1>We couldn't finish that action.</h1>
+        <h1>We couldn&apos;t finish that action.</h1>
 
         <p>
           {process.env.NODE_ENV === "development"
@@ -46,6 +53,11 @@ export default function Error({
         <button className="button" onClick={reset}>
           Try again
         </button>
+        <p>
+          <Link href="/">Back to homepage</Link>
+          {" · "}
+          <Link href="/login">Sign in</Link>
+        </p>
       </div>
     </main>
   );

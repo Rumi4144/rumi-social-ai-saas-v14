@@ -114,12 +114,12 @@ export default async function Home() {
         <article>
           <span className="eyebrow">THIS WEEK</span>
           <h2>A full week, ready to review.</h2>
-          <p>Your free trial includes one pack. Approved posts stay in the week they belong to.</p>
+          <p>Your free trial includes one prepared week. Approved posts stay in the week they belong to.</p>
         </article>
         <article>
-          <span className="eyebrow">BRAND BRAIN</span>
+          <span className="eyebrow">YOUR BUSINESS</span>
           <h2>The same business, every post.</h2>
-          <p>Business details, approved designs, and website photos stay attached to the work, so each new week starts with your brand already in place.</p>
+          <p>Your business details, photos, and voice stay in place, so each new week starts with your brand already attached.</p>
         </article>
         <article>
           <span className="eyebrow">YOUR APPROVAL</span>
@@ -142,9 +142,9 @@ export default async function Home() {
           </div>
           <ul className="landing-includes">
             <li>One prepared week of posts and a photo-motion reel</li>
-            <li>Brand Brain setup from your business details</li>
+            <li>Your business details, photos, and voice stay in place</li>
             <li>Approve every post before anything goes live</li>
-            <li>No card required, and no subscription starts automatically</li>
+            <li>No card required—just start when you&apos;re ready</li>
           </ul>
           <Link className="button" href="/signup">Start free</Link>
         </article>
@@ -153,10 +153,10 @@ export default async function Home() {
       <section className="promise landing-inner">
         <div>
           <span className="eyebrow">START THIS WEEK</span>
-          <h2>Your creative department for the week ahead.</h2>
+          <h2>A full week of posts, ready when you are.</h2>
         </div>
         <div>
-          <p>Give Rumi a product, service, or campaign idea. It prepares the posts so you can publish with confidence.</p>
+          <p>Give Rumi a product, service, or offer. Rumi prepares the posts so you can publish with confidence.</p>
           <Link className="button" href="/signup">Start free</Link>
         </div>
       </section>

@@ -1,7 +1,20 @@
+import Link from "next/link";
+
 export default function PrivacyPage() {
   return (
-    <main style={{ maxWidth: 900, margin: "0 auto", padding: "60px 24px", lineHeight: 1.7 }}>
-      <h1>Rumi Social AI Privacy Policy</h1>
+    <main className="legalpage">
+      <div className="eyebrow">RUMI SOCIAL AI</div>
+      <h1>Privacy Policy</h1>
+      <p className="legal-lead">
+        How we handle your information—so you can prepare and publish with confidence.
+      </p>
+      <p className="legal-nav">
+        <Link href="/">Home</Link>
+        {" · "}
+        <Link href="/signup">Start free</Link>
+        {" · "}
+        <Link href="/login">Sign in</Link>
+      </p>
       <p><strong>Effective date:</strong> October 2, 2026</p>
 
       <p>
@@ -56,7 +69,7 @@ export default function PrivacyPage() {
       <h2>3. How We Use Information</h2>
       <p>
         Information is used to provide the service, identify connected accounts,
-        create and organize content, publish or schedule content at the user's
+        create and organize content, publish or schedule content at the user&apos;s
         direction, maintain account security, troubleshoot problems, and improve
         the service.
       </p>
@@ -108,14 +121,14 @@ export default function PrivacyPage() {
         already uploaded to YouTube. Manage those videos in YouTube Studio.
         You can also revoke access through <a href="https://security.google.com/settings/security/permissions">Google security settings</a>.
         We periodically check authorization and delete stored YouTube data when
-        Google reports that the authorization is invalid. You can contact
+        Google reports that the authorization is invalid. You can contact{" "}
         <a href="mailto:rumi@rumiguitars.com">rumi@rumiguitars.com</a> for privacy
         questions or deletion requests.
       </p>
 
       <h2>7. Sharing of Information</h2>
       <p>
-        We do not sell users' personal information. Information may be
+        We do not sell users&apos; personal information. Information may be
         transmitted to connected third-party services when necessary to perform
         actions requested by the user.
       </p>
@@ -167,7 +180,7 @@ export default function PrivacyPage() {
 
       <h2>12. Contact</h2>
       <p>
-        Privacy questions or deletion requests may be sent to
+        Privacy questions or deletion requests may be sent to{" "}
         <a href="mailto:rumi@rumiguitars.com">rumi@rumiguitars.com</a>.
       </p>
     </main>
