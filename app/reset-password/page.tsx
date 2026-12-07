@@ -44,7 +44,7 @@ export default function ResetPassword() {
     <div className="loginwrap">
       <form className="loginbox" onSubmit={submit}>
         <Link href="/" className="login-brand">
-          <img src="/rumi-social-icon.png" alt="" width={36} height={36} />
+          <img src="/icons/icon-32.png" alt="" width={36} height={36} />
           Rumi Social AI
         </Link>
         <div className="eyebrow">PASSWORD HELP</div>
@@ -52,7 +52,7 @@ export default function ResetPassword() {
         <p>
           {done
             ? "You're ready to sign in and get back to reviewing this week's posts."
-            : "Pick a new password for your workspace, then sign in when you're ready."}
+            : "Pick a new password for your account, then sign in when you're ready."}
         </p>
 
         {!done && (

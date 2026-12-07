@@ -5,7 +5,7 @@ export default async function NotFound() {
   const session = await auth();
 
   return (
-    <main className="fatal">
+    <div className="fatal">
       <div>
         <span className="eyebrow">RUMI SOCIAL AI</span>
         <h1>That page isn&apos;t here.</h1>
@@ -29,6 +29,6 @@ export default async function NotFound() {
           </>
         )}
       </div>
-    </main>
+    </div>
   );
 }

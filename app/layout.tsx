@@ -16,9 +16,19 @@ export const metadata = {
   },
   description:
     "Prepare a week of on-brand social posts and reels from your business. Review, approve, then download, schedule, or publish. Start with 100 credits.",
+  alternates: { canonical: "https://rumisocialai.com" },
+  themeColor: "#126b5e",
+  appleWebApp: { title: "Rumi Social AI", statusBarStyle: "default" as const },
   verification: { google: "9H39NQhHI8Flq4hi_VYt3bLr_bHOnEld2WFL8VEEfOE" },
   other: { "facebook-domain-verification": "olz8uyktwhldnddoo78kk3szaz5g3d" },
-  icons: { icon: "/rumi-social-icon.png", shortcut: "/rumi-social-icon.png", apple: "/rumi-social-icon.png" },
+  icons: {
+    icon: [
+      { url: "/icons/icon-32.png", sizes: "32x32", type: "image/png" },
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+    ],
+    shortcut: "/icons/icon-32.png",
+    apple: [{ url: "/icons/icon-180.png", sizes: "180x180", type: "image/png" }],
+  },
   openGraph: {
     type: "website",
     locale: "en_US",
@@ -70,7 +80,7 @@ export default async function RootLayout({
         {session?.user && (
         <MobileNavigation>
           <div className="logo">
-            <img src="/rumi-social-icon.png" alt="Rumi Social AI" width={64} height={64} style={{ display: "block", borderRadius: 12, marginBottom: 12 }} />
+            <img src="/icons/icon-192.png" alt="Rumi Social AI" width={64} height={64} style={{ display: "block", borderRadius: 12, marginBottom: 12 }} />
             RUMI <b>SOCIAL AI</b>
             <small>CREATIVE OS</small>
             {workspaceName && (
@@ -152,6 +162,7 @@ export default async function RootLayout({
                 <>
                   <a href="/#how-it-works">How it works</a>
                   <a href="/#trial">Free trial</a>
+                  <a href="mailto:rumi@rumiguitars.com">Contact</a>
                 </>
               )}
               <Link href="/privacy">Privacy Policy</Link>

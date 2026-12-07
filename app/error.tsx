@@ -13,11 +13,11 @@ export default function Error({
 
   if (suspended) {
     return (
-      <main className="fatal">
+      <div className="fatal">
         <div>
           <span className="eyebrow">RUMI SOCIAL AI</span>
 
-          <h1>This workspace is resting.</h1>
+          <h1>This account is paused for now.</h1>
 
           <p>
             Access is paused for now. Contact the person who invited you, or reach us at{" "}
@@ -33,12 +33,12 @@ export default function Error({
             <Link href="/signup">Start free</Link>
           </p>
         </div>
-      </main>
+      </div>
     );
   }
 
   return (
-    <main className="fatal">
+    <div className="fatal">
       <div>
         <span className="eyebrow">RUMI SOCIAL AI</span>
 
@@ -59,6 +59,6 @@ export default function Error({
           <Link href="/login">Sign in</Link>
         </p>
       </div>
-    </main>
+    </div>
   );
 }

@@ -395,14 +395,39 @@ body.public-page .landing-brand img {
   border-radius: 10px;
   display: block;
 }
-body.public-page .landing nav {
+body.public-page .landing-nav {
   display: flex;
   align-items: center;
   gap: 8px 18px;
   margin: 0;
   padding: 0;
 }
-body.public-page .landing nav a {
+body.public-page .landing-nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+body.public-page .landing-nav-toggle {
+  display: none;
+  border: 1px solid var(--rumi-line);
+  background: #fff;
+  color: var(--rumi-ink);
+  border-radius: 10px;
+  padding: 10px 14px;
+  font-weight: 650;
+}
+body.public-page .landing-nav-links {
+  display: flex;
+  align-items: center;
+  gap: 8px 18px;
+}
+body.public-page .landing-nav-mobile-cta {
+  display: none;
+}
+body.public-page .landing-nav-desktop-cta {
+  display: inline-flex;
+}
+body.public-page .landing-nav a {
   margin: 0;
   padding: 8px 2px;
   color: var(--rumi-ink);
@@ -410,18 +435,18 @@ body.public-page .landing nav a {
   text-decoration: none;
   font-weight: 600;
 }
-body.public-page .landing nav a:hover {
+body.public-page .landing-nav a:hover {
   background: transparent;
   color: var(--rumi-teal);
 }
-body.public-page .landing nav a.button,
+body.public-page .landing-nav a.button,
 body.public-page .landing .button {
   padding: 10px 16px;
   background: var(--rumi-teal);
   color: #fff;
   white-space: nowrap;
 }
-body.public-page .landing nav a.button:hover,
+body.public-page .landing-nav a.button:hover,
 body.public-page .landing .button:hover {
   background: #0e574d;
   color: #fff;
@@ -801,9 +826,52 @@ body.public-page > main > .site-footer .site-footer-links a:hover {
     text-align: center;
   }
   body.public-page .landing-bar-inner {
-    align-items: flex-start;
-    flex-wrap: wrap;
+    align-items: center;
+    flex-wrap: nowrap;
     padding: 12px 0;
+    gap: 12px;
+  }
+  body.public-page .landing-nav {
+    position: relative;
+    justify-content: flex-end;
+    flex: 1;
+  }
+  body.public-page .landing-nav-toggle {
+    display: inline-flex;
+  }
+  body.public-page .landing-nav-desktop-cta {
+    display: inline-flex;
+  }
+  body.public-page .landing-nav-links {
+    display: none;
+    position: absolute;
+    top: calc(100% + 10px);
+    right: 0;
+    min-width: min(240px, calc(100vw - 32px));
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+    padding: 12px;
+    border: 1px solid var(--rumi-line);
+    border-radius: 14px;
+    background: #fff;
+    box-shadow: 0 16px 40px #16423414;
+    z-index: 30;
+  }
+  body.public-page .landing-nav.is-open .landing-nav-links {
+    display: flex;
+  }
+  body.public-page .landing-nav-links a {
+    padding: 10px 12px;
+    border-radius: 10px;
+  }
+  body.public-page .landing-nav-links a:hover {
+    background: var(--rumi-soft);
+  }
+  body.public-page .landing-nav-mobile-cta {
+    display: inline-flex;
+    justify-content: center;
+    margin-top: 4px;
   }
   body.public-page .landing .landhero {
     padding-top: 32px;

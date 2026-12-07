@@ -128,7 +128,7 @@ export async function POST(req: Request) {
 
     if (error instanceof Error && error.message === "EXISTING_ACCOUNT_REQUIRES_LOGIN") {
       return NextResponse.json(
-        { error: "This email already has an account. Sign in to join the workspace." },
+        { error: "This email already has an account. Sign in to join your team." },
         { status: 409 },
       );
     }

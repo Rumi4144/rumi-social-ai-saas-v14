@@ -8,7 +8,7 @@ export const metadata = {
 
 export default function PrivacyPage() {
   return (
-    <main className="legalpage">
+    <div className="legalpage">
       <div className="eyebrow">RUMI SOCIAL AI</div>
       <h1>Privacy Policy</h1>
       <p className="legal-lead">
@@ -189,6 +189,6 @@ export default function PrivacyPage() {
         Privacy questions or deletion requests may be sent to{" "}
         <a href="mailto:rumi@rumiguitars.com">rumi@rumiguitars.com</a>.
       </p>
-    </main>
+    </div>
   );
 }
