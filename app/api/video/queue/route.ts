@@ -25,7 +25,7 @@ export async function POST(req: Request) {
     const p = parsed.data;
     const existing = await prisma.job.findFirst({ where: { id: p.requestId, organizationId: ctx.organizationId, type: "RUNWAY_VIDEO" } });
     if (existing) return reply({ job: videoSummary(existing) });
-    if (!runwayConfigured()) return reply({ error: "Runway setup is not complete. Your administrator must connect Runway and private video storage." }, 503);
+    if (!runwayConfigured()) return reply({ error: "Runway video setup is not complete yet. Contact support, or create a reel from Create extra." }, 503);
     let imageUrl = p.imageUrl || "";
     if (p.assetId) {
       const asset = await prisma.mediaAsset.findFirst({ where: { id: p.assetId, organizationId: ctx.organizationId, status: "ready", kind: { in: ["ai_image", "social_creative"] } } });

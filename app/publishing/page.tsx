@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { tenantContext } from "@/lib/auth/context";
 import PublishingActions from "./PublishingActions";
@@ -72,8 +73,9 @@ export default async function Publishing() {
       <h1>Publish and schedule.</h1>
 
       <p>
-        Review approved content before sending it to a
-        connected social account.
+        Review approved content before sending it to a connected social account. Day-to-day delivery status lives in{" "}
+        <Link href="/scheduled">Scheduled &amp; delivery</Link>; start new posts from{" "}
+        <Link href="/dashboard">This Week</Link>.
       </p>
 
       <section style={{ marginTop: "32px" }}>

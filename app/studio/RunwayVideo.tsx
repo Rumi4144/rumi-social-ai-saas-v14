@@ -66,7 +66,7 @@ export default function RunwayVideo() {
   return <section className="card" style={{ marginTop: 28 }}>
     <div className="eyebrow">AI VIDEO</div><h2>Bring your image to life.</h2>
     <p><a href="https://runwayml.com" target="_blank" rel="noreferrer">Powered by Runway</a> · Choose an opening image and describe the motion.</p>
-    {!configured && <p role="status">Runway setup is pending. An administrator needs to connect the Runway developer account and private video storage.</p>}
+    {!configured && <p role="status">Runway video setup is still in progress. <a href="/contact">Contact support</a> if you need this option, or create a reel from <a href="/extras">Create extra</a>.</p>}
     <div style={{ display: "grid", gap: 14, maxWidth: 680 }}>
       <label>Opening image<select value={source} disabled={busy} onChange={e => { setSource(e.target.value); setImageUrl(""); setAssetId(""); setConsent(false); }}>
         <option value="url">Image URL</option><option value="file">Upload image</option><option value="library">Saved Rumi image</option>
@@ -98,7 +98,7 @@ export default function RunwayVideo() {
     {jobs.length > 0 && <div style={{ display: "grid", gap: 20, marginTop: 28 }}><h3>Your generated videos</h3>{jobs.map(job => <article key={job.id}>
       <strong>{job.duration} second video · {job.status === "succeeded" ? "Ready" : job.status === "saving" ? "Saving video" : job.status === "running" ? `Generating · ${job.progress}%` : job.status}</strong>
       <p>{job.prompt}</p>{job.error && <p role="status">{job.error}</p>}
-      {job.videoUrl && <><video src={job.videoUrl} controls preload="metadata" style={{ maxWidth: "100%", width: 420, maxHeight: 420 }} /><p><a className="button" href={`${job.videoUrl}&download=1`}>Download MP4</a> <a href="/publishing">Open Publishing</a></p><VideoLogoEditor src={job.videoUrl}/></>}
+      {job.videoUrl && <><video src={job.videoUrl} controls preload="metadata" style={{ maxWidth: "100%", width: 420, maxHeight: 420 }} /><p><a className="button" href={`${job.videoUrl}&download=1`}>Download MP4</a> <a href="/scheduled">Scheduled &amp; delivery</a> · <a href="/dashboard">This Week</a></p><VideoLogoEditor src={job.videoUrl}/></>}
       <small>Request ID: {job.id}</small>
     </article>)}</div>}
   </section>;
