@@ -165,7 +165,7 @@ export default function WeeklyWorkspace({ isAdmin = false }: { isAdmin?: boolean
         <p>Motion reels cost 4 credits each. New AI videos cost up to 120 credits each. Already paid requests resume without another charge. Keep this tab visible while videos finish.</p>
         <button className={styles.primary} onClick={() => void finishReels()}>Resume remaining posts</button>
       </section>}
-      {(finishingReels || message) && <section className={styles.progress} aria-live="polite"><p>{message}</p>{finishingReels && <><progress value={progress} max={100} aria-label="Reel preparation progress" /><button onClick={() => controller.current?.abort()}>Pause preparation</button></>}</section>}
+      {(finishingReels || message) && <section className={styles.progress} aria-live="polite"><strong>{finishingReels ? "Finishing your video" : "Week update"}</strong><p>{message}</p>{finishingReels && <><progress value={progress} max={100} aria-label="Reel preparation progress" /><button onClick={() => controller.current?.abort()}>Pause preparation</button></>}</section>}
       {isAdmin && <p><a href="/campaigns">View older drafts and campaigns in Admin →</a></p>}
       <div className={styles.grid}>{weekItems.map(item => <WeeklyCard key={item.id} isAdmin={isAdmin} item={item} canManage={data.canManage} busy={busy} onChanged={changed} onFinish={item => void finishReels(item)} reelFeedback={reelFeedback[item.id]} onPauseReel={() => controller.current?.abort()} />)}</div>
       {data.pack && !hasPendingPreparation && !weekItems.length && <section className={styles.empty}>
