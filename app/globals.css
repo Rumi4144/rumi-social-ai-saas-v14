@@ -243,6 +243,7 @@ body.public-page .landing, body.public-page main.loginwrap {
   max-width: none;
   margin: 0;
 }
+.portalbrand{color:var(--rumi-teal);font-weight:700}
 .site-footer{padding:24px;display:flex;flex-direction:column;gap:16px}
 .site-footer-cta{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px}
 .site-footer-cta span{color:var(--rumi-ink);font-weight:650}
