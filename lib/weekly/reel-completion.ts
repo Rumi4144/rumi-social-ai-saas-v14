@@ -39,9 +39,9 @@ export async function weeklyReelAction(tx: Prisma.TransactionClient, organizatio
     if (!asset?.url || asset.id !== reelAssetId(pathname) || metadata?.pathname !== pathname || metadata.contentType !== "video/mp4") throw new ReelCompletionError("Wait for this AI reel’s MP4 upload to finish.", 400);
     if (result.selectedAssetId) {
       if (result.selectedAssetId === asset.id && item.mediaUrl === `/api/video/media/${asset.id}` && (!result.selectedRevision || result.selectedRevision === reelPostRevision(item))) return { assetId: asset.id, status: "completed", alreadyCompleted: true };
-      throw new ReelCompletionError("This post has changed. Admin needs to prepare a revised AI video before it can be selected.");
+      throw new ReelCompletionError("This post has changed. Request a revised AI video from This Week before it can be selected.");
     }
-    if (plan.postRevision && plan.postRevision !== reelPostRevision(item)) throw new ReelCompletionError("This post has changed. Admin needs to prepare a revised AI video before it can be selected.");
+    if (plan.postRevision && plan.postRevision !== reelPostRevision(item)) throw new ReelCompletionError("This post has changed. Request a revised AI video from This Week before it can be selected.");
     const active = await tx.publishJob.findFirst({ where: { contentItemId: item.id, status: { in: reservedDeliveryStatuses } } });
     if (active || ["scheduled", "published"].includes(item.status)) throw new ReelCompletionError("This post is already scheduled or published.");
     await tx.contentItem.update({ where: { id: item.id }, data: { mediaUrl: `/api/video/media/${asset.id}`, status: "draft" } });

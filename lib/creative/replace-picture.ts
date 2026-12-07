@@ -27,7 +27,7 @@ async function pictureSnapshot(db: Database, ctx: Context, id: string, allowPend
   if (active) throw new PictureError("This ad has a scheduled or completed delivery. Its picture cannot be changed here.");
   if (!allowPendingPhotoSelection && !ctx.isSuperAdmin) {
     const request = await db.job.findFirst({ where: { organizationId: ctx.organizationId, type: "CONTENT_CHANGE_REQUEST", status: "pending", payload: { path: ["contentItemId"], equals: id } } });
-    if (request) throw new PictureError("Admin is already working on your requested changes. Try again when they are finished.");
+    if (request) throw new PictureError("Your workspace team is already working on your requested changes. Try again when they are finished.");
   }
   // Photo selection remains available while Admin reviews a change request.
   // Replacing artwork does not resolve the request or approve the post.

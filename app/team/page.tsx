@@ -53,9 +53,13 @@ export default async function Team() {
       </section>
       {!members.length && <p>No members are assigned to this workspace yet.</p>}
       <p>
-        <Link href="/settings">← Settings</Link>
+        <Link href="/dashboard">← This Week</Link>
+        {" · "}
+        <Link href="/settings">Settings</Link>
         {" · "}
         <Link href="/workspaces">Switch business</Link>
+        {" · "}
+        <Link href="/contact">Contact</Link>
       </p>
     </>
   );

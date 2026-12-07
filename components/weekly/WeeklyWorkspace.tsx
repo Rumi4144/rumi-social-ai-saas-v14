@@ -172,7 +172,7 @@ export default function WeeklyWorkspace({ isAdmin = false }: { isAdmin?: boolean
         <h2>{data.pack.status === "complete" ? "All done for this week" : data.pack.error ? "This week needs attention" : "Your week is being prepared"}</h2>
         <p>{data.pack.status === "complete" ? "Your published posts stay in this week. Refresh to load their previews." : data.pack.error || "Your post previews will appear here as they finish."}</p>
       </section>}
-      <footer className={styles.plan}><strong>Your saved weeks</strong> · {data.annualPlan.preparedWeeks} prepared.<br />New posts are prepared one week at a time under your current plan; approved and published posts stay in their original week. Use the week arrows to revisit them. <a href="/scheduled">Open Scheduled &amp; delivery</a> · <a href="/billing">Plan &amp; credits</a> · <a href="/settings">Connected accounts</a></footer>
+      <footer className={styles.plan}><strong>Your saved weeks</strong> · {data.annualPlan.preparedWeeks} prepared.<br />New posts are prepared one week at a time under your current plan; approved and published posts stay in their original week. Use the week arrows to revisit them. <a href="/scheduled">Open Scheduled &amp; delivery</a> · <a href="/extras">Create extra</a> · <a href="/billing">Plan &amp; credits</a> · <a href="/settings">Connected accounts</a> · <a href="/contact">Contact</a></footer>
     </>}
   </div>;
 }

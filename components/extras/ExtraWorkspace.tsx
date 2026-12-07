@@ -100,6 +100,15 @@ export default function ExtraWorkspace(){
         {extra.status==="failed"&&<p>This attempt ended. You can start a new creation above.</p>}
       </section>)}</div>
       {data.extras.length>=30&&<p>The latest 30 creations are shown. Earlier creations remain saved with this business.</p>}
+      <footer className={weekly.plan}>
+        <a href="/dashboard">← This Week</a>
+        {" · "}
+        <a href="/scheduled">Scheduled &amp; delivery</a>
+        {" · "}
+        <a href="/billing">Plan &amp; credits</a>
+        {" · "}
+        <a href="/contact">Contact</a>
+      </footer>
     </>}
   </div>;
 }

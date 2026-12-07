@@ -31,7 +31,7 @@ async function stage(parent: Job, name: "speech" | "video", input: LabPayload, m
       catch { return prisma.job.findUniqueOrThrow({where:{id}}); }
     }catch(error){
       const definitive=error instanceof LabProviderError && error.definitive;
-      job=await prisma.job.update({where:{id},data:{status:definitive?"failed":"unknown",error:definitive?"The presenter service could not accept this request.":"The service has not confirmed this request. Admin must check it before another attempt."}});
+      job=await prisma.job.update({where:{id},data:{status:definitive?"failed":"unknown",error:definitive?"The presenter service could not accept this request.":"The service has not confirmed this request. Contact support before another attempt."}});
     }
   }
   return labRefresh(job);
@@ -79,7 +79,7 @@ export async function advancePresenter(organizationId:string,id:string){
   }
   if(current.status==="failed"){await refund(parent,"The presenter could not be completed.");return;}
   if(current.status==="unknown" || current.status==="starting" && Date.now()-current.updatedAt.getTime()>180000){
-    await prisma.job.updateMany({where:{id,organizationId,status:{in:["queued","running","attention","processing"]}},data:{status:"attention",error:"The service has not confirmed this request. Your saved request and credits are reserved for Admin to check; no duplicate video will be ordered."}});return;
+    await prisma.job.updateMany({where:{id,organizationId,status:{in:["queued","running","attention","processing"]}},data:{status:"attention",error:"The service has not confirmed this request. Your saved request and credits are reserved for a closer look; no duplicate video will be ordered. Contact support if this continues."}});return;
   }
   if(current.id===`${id}-video` && current.status==="succeeded"){
     await prisma.$transaction(async tx=>{

@@ -989,6 +989,15 @@ export default function Create() {
       </fieldset>
       {status && <p className="status" role="status">{status}</p>}
       </GuidedFlow>
+      <p>
+        <a href="/dashboard">← This Week</a>
+        {" · "}
+        <a href="/extras">Create extra</a>
+        {" · "}
+        <a href="/campaigns">Campaigns</a>
+        {" · "}
+        <a href="/contact">Contact</a>
+      </p>
     </>
   );
 }
