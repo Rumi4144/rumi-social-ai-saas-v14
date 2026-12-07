@@ -140,9 +140,18 @@ export default async function RootLayout({
           <ScrollToTop />
           {children}
           <footer className="site-footer">
-            <Link href="/privacy">Privacy Policy</Link>
-            <Link href="/terms">Terms of Service</Link>
-            <a href="https://www.youtube.com/t/terms" target="_blank" rel="noreferrer">YouTube Terms of Service</a>
+            {!session?.user && (
+              <div className="site-footer-cta">
+                <span>Ready for a week of posts?</span>
+                <Link className="button" href="/signup">Start free</Link>
+                <Link href="/login">Sign in</Link>
+              </div>
+            )}
+            <div className="site-footer-links">
+              <Link href="/privacy">Privacy Policy</Link>
+              <Link href="/terms">Terms of Service</Link>
+              <a href="https://www.youtube.com/t/terms" target="_blank" rel="noreferrer">YouTube Terms of Service</a>
+            </div>
           </footer>
         </main>
       </body>

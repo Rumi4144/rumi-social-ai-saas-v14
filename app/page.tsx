@@ -157,7 +157,7 @@ export default async function Home() {
         </div>
         <div>
           <p>Give Rumi a product, service, or campaign idea. It prepares the posts so you can publish with confidence.</p>
-          <Link className="button" href="/signup">Create your workspace</Link>
+          <Link className="button" href="/signup">Start free</Link>
         </div>
       </section>
     </div>
