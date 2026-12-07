@@ -23,6 +23,7 @@ export default function Signup() {
   const [attempt, setAttempt] = useState(0);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
+  const [sent, setSent] = useState(false);
   const [f, setF] = useState({
     name: "",
     email: "",
@@ -59,6 +60,7 @@ export default function Signup() {
       if (!response.ok) {
         throw Error(typeof result.error === "string" ? result.error : "Please check your information.");
       }
+      setSent(true);
       setMsg(
         result.message ||
           "Check your inbox and spam folder for a verification link. Your account will be ready after you confirm your email.",
@@ -77,86 +79,120 @@ export default function Signup() {
 
   return (
     <div className="loginwrap">
-      <form className="loginbox" onSubmit={go}>
+      <div className="loginbox">
         <Link href="/" className="login-brand">
           <img src="/icons/icon-32.png" alt="" width={36} height={36} />
           Rumi Social AI
         </Link>
         <div className="eyebrow">START FREE</div>
-        <h1>Start your free week of posts.</h1>
-        <p>
-          Verify your email to unlock 100 trial credits. No card required—and you approve every post before anything goes live.
-        </p>
 
-        {FIELDS.map(([key, label, type, autoComplete, maxLength]) => (
-          <label key={key} htmlFor={`signup-${key}`}>
-            {label}
-            <input
-              id={`signup-${key}`}
-              type={type}
-              autoComplete={autoComplete}
-              value={f[key]}
-              onChange={(e) => setF({ ...f, [key]: e.target.value })}
-              minLength={key === "password" ? 8 : undefined}
-              maxLength={maxLength}
-              required
-            />
-          </label>
-        ))}
+        {sent ? (
+          <>
+            <h1>Check your email to continue.</h1>
+            <p>
+              We sent a verification link{f.email ? ` to ${f.email}` : ""}. Open it to unlock your free week, then sign in.
+            </p>
+            <p className="status" role="status" aria-live="polite">
+              {msg}
+            </p>
+            <ol className="signup-next">
+              <li>Open the verification email</li>
+              <li>Confirm your email</li>
+              <li>Sign in to prepare your first week</li>
+            </ol>
+            <Link className="button" href="/login">
+              Go to sign in
+            </Link>
+            <p>
+              Need another link?{" "}
+              <button type="button" className="textlink" onClick={() => setSent(false)}>
+                Resend from the signup form
+              </button>
+              . Links expire after 30 minutes.
+            </p>
+            <p>
+              <Link href="/">Back to the homepage</Link>
+            </p>
+          </>
+        ) : (
+          <form onSubmit={go}>
+            <h1>Start your free week of posts.</h1>
+            <p>
+              Verify your email to unlock 100 trial credits. No card required—and you approve every post before anything goes live.
+            </p>
 
-        <label htmlFor="signup-industry">
-          Business industry
-          <select
-            id="signup-industry"
-            value={f.industry}
-            onChange={(e) => setF({ ...f, industry: e.target.value })}
-            required
-          >
-            <option value="">Choose your industry</option>
-            {INDUSTRIES.map((industry) => (
-              <option key={industry} value={industry}>
-                {industry}
-              </option>
+            {FIELDS.map(([key, label, type, autoComplete, maxLength]) => (
+              <label key={key} htmlFor={`signup-${key}`}>
+                {label}
+                <input
+                  id={`signup-${key}`}
+                  type={type}
+                  autoComplete={autoComplete}
+                  value={f[key]}
+                  onChange={(e) => setF({ ...f, [key]: e.target.value })}
+                  minLength={key === "password" ? 8 : undefined}
+                  maxLength={maxLength}
+                  required
+                  autoFocus={key === "name"}
+                />
+              </label>
             ))}
-          </select>
-        </label>
-        <p>Your industry helps tailor your reel designs and music. You can change it later.</p>
 
-        {protection?.mode === "protected" && protection.siteKey && (
-          <SignupChallenge key={attempt} siteKey={protection.siteKey} onToken={setChallenge} />
+            <label htmlFor="signup-industry">
+              Business industry
+              <select
+                id="signup-industry"
+                value={f.industry}
+                onChange={(e) => setF({ ...f, industry: e.target.value })}
+                required
+              >
+                <option value="">Choose your industry</option>
+                {INDUSTRIES.map((industry) => (
+                  <option key={industry} value={industry}>
+                    {industry}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <p>Your industry helps tailor your reel designs and music. You can change it later.</p>
+
+            {protection?.mode === "protected" && protection.siteKey && (
+              <SignupChallenge key={attempt} siteKey={protection.siteKey} onToken={setChallenge} />
+            )}
+            {protection?.mode === "unavailable" && (
+              <p role="alert">Signup is temporarily unavailable. Try again later.</p>
+            )}
+
+            <button
+              className="button"
+              disabled={
+                busy ||
+                !protection ||
+                protection.mode === "unavailable" ||
+                (protection.mode === "protected" && !challenge)
+              }
+            >
+              {busy ? "Sending…" : "Send verification email"}
+            </button>
+
+            {msg && (
+              <p className="status" role="status" aria-live="polite">
+                {msg}
+              </p>
+            )}
+
+            <p>Need another link? Check spam first, then submit this form again to resend. Links expire after 30 minutes.</p>
+            <small>
+              By continuing, you agree to our <Link href="/terms">Terms of Service</Link> and{" "}
+              <Link href="/privacy">Privacy Policy</Link>.
+            </small>
+            <p>
+              Already registered? <Link href="/login">Sign in</Link>. Or{" "}
+              <Link href="/">back to the homepage</Link>.
+            </p>
+          </form>
         )}
-        {protection?.mode === "unavailable" && (
-          <p role="alert">Signup is temporarily unavailable. Try again later.</p>
-        )}
-
-        <button
-          className="button"
-          disabled={
-            busy ||
-            !protection ||
-            protection.mode === "unavailable" ||
-            (protection.mode === "protected" && !challenge)
-          }
-        >
-          {busy ? "Sending…" : "Send verification email"}
-        </button>
-
-        {msg && (
-          <p className="status" role="status" aria-live="polite">
-            {msg}
-          </p>
-        )}
-
-        <p>Need another link? Check spam first, then submit this form again to resend. Links expire after 30 minutes.</p>
-        <small>
-          By continuing, you agree to our <Link href="/terms">Terms of Service</Link> and{" "}
-          <Link href="/privacy">Privacy Policy</Link>.
-        </small>
-        <p>
-          Already registered? <Link href="/login">Sign in</Link>. Or{" "}
-          <Link href="/">back to the homepage</Link>.
-        </p>
-      </form>
+      </div>
     </div>
   );
 }
