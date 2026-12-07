@@ -508,19 +508,49 @@ body.public-page .landing .landing-plans {
 }
 body.public-page .landing .landing-plan.featured {
   grid-column: 1 / -1;
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.2fr) auto;
   align-items: center;
-  gap: 6px 24px;
+  gap: 18px 28px;
   background: #e7f3ee;
   border-color: #b7ddd2;
+}
+body.public-page .landing .landing-plan-main {
+  display: grid;
+  gap: 4px;
 }
 body.public-page .landing .landing-plan.featured h3,
 body.public-page .landing .landing-plan.featured p {
   margin: 0;
 }
+body.public-page .landing .landing-includes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+body.public-page .landing .landing-includes li {
+  position: relative;
+  padding-left: 18px;
+  color: var(--rumi-ink);
+  font-size: 14px;
+  line-height: 1.45;
+}
+body.public-page .landing .landing-includes li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.55em;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--rumi-teal);
+}
 body.public-page .landing .landing-plan.featured .button {
-  margin-left: auto;
+  margin: 0;
+  justify-self: end;
+  align-self: center;
 }
 body.public-page .landing .landing-price {
   margin: 0 0 8px;
@@ -586,6 +616,12 @@ body.public-page > main > .site-footer {
   body.public-page .landing .landing-plans {
     grid-template-columns: 1fr 1fr;
   }
+  body.public-page .landing .landing-plan.featured {
+    grid-template-columns: 1fr;
+  }
+  body.public-page .landing .landing-plan.featured .button {
+    justify-self: start;
+  }
   body.public-page .landing .landhero h1 {
     max-width: none;
   }
@@ -605,7 +641,8 @@ body.public-page > main > .site-footer {
     grid-template-columns: 1fr;
   }
   body.public-page .landing .landing-plan.featured .button {
-    margin-left: 0;
+    justify-self: stretch;
+    text-align: center;
   }
   body.public-page .landing-bar-inner {
     align-items: flex-start;
