@@ -77,7 +77,7 @@ export async function POST(request: Request) {
     }, { isolationLevel: "Serializable", timeout: 20_000 });
     return NextResponse.json({ ...result, organizationId: ctx.organizationId, completed: true });
   } catch (error) {
-    if (error instanceof Error && error.message === "ONBOARDING_BRAND_LOCKED") return NextResponse.json({ error: "This business is already set up. Ask Admin to change its name or website, or create a separate business workspace." }, { status: 409 });
+    if (error instanceof Error && error.message === "ONBOARDING_BRAND_LOCKED") return NextResponse.json({ error: "This business is already set up. Contact support to change its name or website, or open Workspaces to add another business." }, { status: 409 });
     return apiError(error, "Could not save your business setup. Please try again.");
   }
 }

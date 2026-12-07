@@ -124,7 +124,7 @@ export default async function RootLayout({
           <nav aria-label="Main navigation">
             <Link href="/dashboard">This Week</Link>
             <Link href="/extras">Create extra</Link>
-            <Link href="/scheduled">Scheduled</Link>
+            <Link href="/scheduled">Scheduled &amp; delivery</Link>
             <Link href="/billing">Plan &amp; credits</Link>
             <Link href="/settings">Settings</Link>
             {isSuperAdmin && <>

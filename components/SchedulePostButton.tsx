@@ -278,23 +278,23 @@ export default function SchedulePostButton({
         ref={schedulePanelRef}
           className={styles.panel}
         >
-          <strong>{allowPostNow ? "Post or schedule" : "Schedule Post"}</strong>
+          <strong>{allowPostNow ? "Post or schedule" : "Schedule post"}</strong>
           <PostDeliveryStatus contentItemId={contentItemId} refreshKey={completed ? 1 : 0} />
           <p>Post to</p>
 
           <div style={{ marginTop: 12 }}>
-            {loading && <p>Loading connected accounts...</p>}
+            {loading && <p>Loading connected accounts…</p>}
 
             {!loading && connectionsLoaded && connections.length === 0 && (
               savedConnections.length ? (
-                <p>This post is already scheduled or posted to all available accounts. See the status above.</p>
+                <p>This post is already scheduled or posted to all available accounts. See the status above, or open <a href="/scheduled">Scheduled &amp; delivery</a>.</p>
               ) : (
                 <p>
                   No accounts connected yet. Connect Instagram or Facebook in{" "}
                   <a href="/settings" target="_blank" rel="noopener noreferrer">
                     Settings
                   </a>
-                  , then refresh here.
+                  , then refresh here. You can still download this post and share it yourself.
                 </p>
               )
             )}
