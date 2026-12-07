@@ -28,7 +28,7 @@ export default async function CampaignsPage() {
     <>
       <div className="eyebrow">CAMPAIGNS</div>
 
-      <h1>All Campaigns</h1>
+      <h1>Your saved campaigns.</h1>
 
       <p style={{ marginBottom: 28 }}>
         Open saved campaign drafts for this workspace. For your next seven days, start from{" "}
@@ -78,16 +78,6 @@ export default async function CampaignsPage() {
                 {campaign.createdAt.toLocaleDateString()}
               </p>
 
-              <p
-                style={{
-                  fontSize: "12px",
-                  opacity: 0.55,
-                  wordBreak: "break-all",
-                }}
-              >
-                Campaign ID: {campaign.id}
-              </p>
-
               <a
                 href={`/campaigns/${campaign.id}`}
                 style={{
@@ -97,13 +87,22 @@ export default async function CampaignsPage() {
                   pointerEvents: "auto",
                 }}
               >
-                Open Campaign
+                Open campaign
               </a>
               <p><Link href={`/campaigns/${encodeURIComponent(campaign.id)}#automatic-reels`}>Create reel automatically</Link></p>
             </section>
           ))}
         </div>
       )}
+      <p>
+        <Link href="/dashboard">← This Week</Link>
+        {" · "}
+        <Link href="/extras">Create extra</Link>
+        {" · "}
+        <Link href="/create">Create Everything</Link>
+        {" · "}
+        <Link href="/scheduled">Scheduled &amp; delivery</Link>
+      </p>
     </>
   );
 }

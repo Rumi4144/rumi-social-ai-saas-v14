@@ -11,7 +11,7 @@ export async function POST(req: Request) {
     if (!parsed.success) return NextResponse.json({ error: "Choose a client workspace and a name of 2–100 characters." }, { status: 400 });
     const p = parsed.data, ctx = await tenantContext();
     if (ctx.organizationId !== p.organizationId) return NextResponse.json({ error: "Your workspace changed. Reload this page." }, { status: 409 });
-    if (!ctx.isSuperAdmin && !["owner", "admin"].includes(ctx.role)) return NextResponse.json({ error: "Only workspace owners and administrators can manage clients." }, { status: 403 });
+    if (!ctx.isSuperAdmin && !["owner", "admin"].includes(ctx.role)) return NextResponse.json({ error: "Only workspace owners and managers can manage clients." }, { status: 403 });
     if (p.clientOrganizationId === ctx.organizationId) return NextResponse.json({ error: "Choose a different workspace for the client." }, { status: 400 });
     // A client link is organizational metadata, never an access grant.
     const target = await tenantContext(p.clientOrganizationId);
@@ -28,7 +28,7 @@ export async function DELETE(req: Request) {
     if (!parsed.success) return NextResponse.json({ error: "Choose a linked client." }, { status: 400 });
     const ctx = await tenantContext();
     if (ctx.organizationId !== parsed.data.organizationId) return NextResponse.json({ error: "Your workspace changed. Reload this page." }, { status: 409 });
-    if (!ctx.isSuperAdmin && !["owner", "admin"].includes(ctx.role)) return NextResponse.json({ error: "Only workspace owners and administrators can manage clients." }, { status: 403 });
+    if (!ctx.isSuperAdmin && !["owner", "admin"].includes(ctx.role)) return NextResponse.json({ error: "Only workspace owners and managers can manage clients." }, { status: 403 });
     await prisma.clientWorkspace.deleteMany({ where: { id: parsed.data.id, agencyOrganizationId: ctx.organizationId } });
     return NextResponse.json({ ok: true });
   } catch (error) { return apiError(error, "Could not unlink client."); }

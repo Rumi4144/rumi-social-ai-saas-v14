@@ -727,7 +727,7 @@ export default function Create() {
 
           <p style={{ opacity: 0.65, marginTop: 8 }}>
             <span style={{ color: "#dc2626", fontWeight: 700 }}>
-            Campaign Director will prepare a {days}-day campaign.
+            Rumi will prepare a {days}-day campaign draft for your review.
           </span>
           </p>
         </div>

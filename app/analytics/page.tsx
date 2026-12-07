@@ -42,6 +42,15 @@ export default async function Analytics() {
           <Link href="/scheduled">Check delivery status →</Link>
         </p>
       )}
+      <p>
+        <Link href="/dashboard">← This Week</Link>
+        {" · "}
+        <Link href="/scheduled">Scheduled &amp; delivery</Link>
+        {" · "}
+        <Link href="/publishing">Publishing</Link>
+        {" · "}
+        <Link href="/contact">Contact</Link>
+      </p>
     </>
   );
 }

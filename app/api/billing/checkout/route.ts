@@ -10,7 +10,7 @@ const schema = z.object({ plan: z.enum(PACKAGE_KEYS) }).strict();
 export async function POST(req: Request) {
   try {
     const ctx = await tenantContext();
-    if (!canManageBilling(ctx.role, ctx.isSuperAdmin)) return NextResponse.json({ error: "Only the workspace owner or administrator can change billing." }, { status: 403 });
+    if (!canManageBilling(ctx.role, ctx.isSuperAdmin)) return NextResponse.json({ error: "Only the workspace owner can change billing." }, { status: 403 });
     const parsed = schema.safeParse(await req.json());
     if (!parsed.success) return NextResponse.json({ error: "Choose a listed plan." }, { status: 400 });
     const plan = parsed.data.plan, price = configuredPlanPrice(plan);

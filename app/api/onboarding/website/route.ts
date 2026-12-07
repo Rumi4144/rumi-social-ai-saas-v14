@@ -12,7 +12,7 @@ const schema = z.object({ website: z.string().trim().min(1).max(2000), brand: z.
 export async function POST(request: Request) {
   try {
     const ctx = await tenantContext();
-    if (!ctx.isSuperAdmin && !["owner", "admin"].includes(ctx.role)) return NextResponse.json({ error: "Your workspace owner or administrator can set up this business." }, { status: 403 });
+    if (!ctx.isSuperAdmin && !["owner", "admin"].includes(ctx.role)) return NextResponse.json({ error: "Your workspace owner or a team member can set up this business." }, { status: 403 });
     if (request.headers.get("origin") !== new URL(request.url).origin) return NextResponse.json({ error: "Request origin is not allowed." }, { status: 403 });
     const parsed = schema.safeParse(await request.json().catch(() => null));
     if (!parsed.success) return NextResponse.json({ error: "Enter your business name and website." }, { status: 400 });

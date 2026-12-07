@@ -47,6 +47,15 @@ export default async function Workspaces() {
           <Link href="/contact">Contact</Link>.
         </p>
       )}
+      <p>
+        <Link href="/dashboard">← This Week</Link>
+        {" · "}
+        <Link href="/team">Team</Link>
+        {" · "}
+        <Link href="/agency">Agency</Link>
+        {" · "}
+        <Link href="/contact">Contact</Link>
+      </p>
     </>
   );
 }

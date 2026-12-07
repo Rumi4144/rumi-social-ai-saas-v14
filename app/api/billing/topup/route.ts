@@ -8,7 +8,7 @@ const schema = z.object({ pack: z.enum(["small", "medium", "large"]) });
 export async function POST(req: Request) {
   try {
     const ctx = await tenantContext();
-    if (!canManageBilling(ctx.role, ctx.isSuperAdmin)) return NextResponse.json({ error: "Only the workspace owner or administrator can buy credits." }, { status: 403 });
+    if (!canManageBilling(ctx.role, ctx.isSuperAdmin)) return NextResponse.json({ error: "Only the workspace owner can buy credits." }, { status: 403 });
     const parsed = schema.safeParse(await req.json());
     if (!parsed.success) return NextResponse.json({ error: "Choose a listed credit pack." }, { status: 400 });
     const price = process.env[`STRIPE_TOPUP_${parsed.data.pack.toUpperCase()}_PRICE_ID`];

@@ -83,7 +83,7 @@ export async function POST(req: Request) {
 
     if (!brand) {
       return NextResponse.json(
-        { error: "No Brand Brain found for this workspace" },
+        { error: "Set up Brand Brain for this workspace first, then try creating the campaign again." },
         { status: 404 },
       );
     }

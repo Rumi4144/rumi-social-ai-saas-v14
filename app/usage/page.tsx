@@ -68,8 +68,9 @@ export default async function Usage() {
       </div>
       {!process.env.STRIPE_SECRET_KEY && (
         <p>
-          Online credit purchases are not available yet. Ask your workspace owner, or{" "}
-          <Link href="/contact">contact support</Link>, if you need more credits.
+          Online credit purchases are not available yet. Ask your workspace owner, open{" "}
+          <Link href="/billing">Plan &amp; credits</Link>, or{" "}
+          <Link href="/contact">contact support</Link> if you need more credits.
         </p>
       )}
       <div className="costgrid">
@@ -115,6 +116,15 @@ export default async function Usage() {
           <Link href="/extras">creating an extra post</Link> will show up here.
         </p>
       )}
+      <p>
+        <Link href="/dashboard">← This Week</Link>
+        {" · "}
+        <Link href="/billing">Plan &amp; credits</Link>
+        {" · "}
+        <Link href="/extras">Create extra</Link>
+        {" · "}
+        <Link href="/contact">Contact</Link>
+      </p>
     </>
   );
 }
