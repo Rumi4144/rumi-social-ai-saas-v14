@@ -31,15 +31,24 @@ export default async function CampaignsPage() {
       <h1>All Campaigns</h1>
 
       <p style={{ marginBottom: 28 }}>
-        Open, review and edit your existing campaigns.
+        Open saved campaign drafts for this workspace. For your next seven days, start from{" "}
+        <Link href="/dashboard">This Week</Link> or <Link href="/extras">Create extra</Link>.
       </p>
 
       {campaigns.length === 0 ? (
         <section className="card">
           <h2>No campaigns yet</h2>
-          <p>Create your first campaign with Create Everything.</p>
-
-          <Link href="/create">Create Everything</Link>
+          <p>
+            Prepare a week from This Week, create an extra post, or use Create Everything for an advanced campaign
+            draft.
+          </p>
+          <p>
+            <Link href="/dashboard">Prepare This Week →</Link>
+            {" · "}
+            <Link href="/extras">Create extra</Link>
+            {" · "}
+            <Link href="/create">Create Everything</Link>
+          </p>
         </section>
       ) : (
         <div

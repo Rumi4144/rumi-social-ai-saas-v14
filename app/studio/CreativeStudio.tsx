@@ -40,8 +40,12 @@ export default function CreativeStudio({ brand }: { brand: StudioBrand }) {
   const previewUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
   return <>
     <div className="eyebrow">CREATIVE STUDIO</div>
-    <h1>Turn campaign ideas into finished creative.</h1>
-    <p>Creating for <strong>{brand.name}</strong>. Enter your message, or <a href="/campaigns">open a campaign post</a> to use its creative tools.</p>
+    <h1>Turn ideas into finished creative.</h1>
+    <p>
+      Creating for <strong>{brand.name}</strong>. For your weekly pack, start from{" "}
+      <a href="/dashboard">This Week</a> or <a href="/extras">Create extra</a>. You can also{" "}
+      <a href="/campaigns">open a campaign post</a> to use its creative tools.
+    </p>
     <div className="studio">
       <section className="controls">
         <label htmlFor="studio-headline">Headline</label>

@@ -103,7 +103,7 @@ export default function ProductReelBuilder({ campaignId, contentItemId, disabled
       {canStart && <>
         <p><strong>{job.cost} Rumi credits total</strong> · 3 generated video scenes. Reusing a saved request does not charge again. Failed scene credits are returned.</p>
         <p className={styles.hint}>AI creates movement from the website photos. Check the finished product’s shape and details before using the reel.</p>
-        {!job.configured && <p>Runway and private video storage need to be connected by your administrator before generation.</p>}
+        {!job.configured && <p>Runway and private video storage still need to be connected. <a href="/contact">Contact support</a>, or prepare a reel from <a href="/extras">Create extra</a>.</p>}
         <label><input type="checkbox" checked={consent} disabled={working || disabled} onChange={event => setConsent(event.target.checked)} /> {job.status === "draft" ? `Create this reel for ${job.cost} Rumi credits` : "Continue this saved reel using its existing credit reservation"}</label>
         <button type="button" disabled={working || disabled || checking || !consent || !job.configured} onClick={() => void generate()}>{working ? "Starting scenes…" : job.status === "draft" ? "Create moving product reel" : "Continue queued scenes"}</button>
       </>}
