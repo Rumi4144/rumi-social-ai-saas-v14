@@ -4,13 +4,20 @@ import { auth } from "@/auth";
 import { TRIAL_PACKAGE, type WeeklyMix } from "@/lib/billing/packages";
 
 export const metadata = {
-  title: "Rumi Social AI — A week of posts, ready when you are",
-  description: "Rumi prepares a week of on-brand social posts and reels from your business. Review, approve, then download, schedule, or publish. Start with 100 credits.",
+  title: "A week of posts, ready when you are",
+  description:
+    "Rumi prepares a week of on-brand social posts and reels from your business. Review, approve, then download, schedule, or publish. Start with 100 credits.",
   openGraph: {
     title: "Rumi Social AI — A week of posts, ready when you are",
-    description: "Strategy, design, reels, and captions for the week ahead—ready for your review before anything goes live.",
+    description:
+      "Strategy, design, reels, and captions for the week ahead—ready for your review before anything goes live.",
     url: "https://rumisocialai.com",
-    siteName: "Rumi Social AI",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Rumi Social AI — A week of posts, ready when you are",
+    description:
+      "Strategy, design, reels, and captions for the week ahead—ready for your review before anything goes live.",
   },
 };
 

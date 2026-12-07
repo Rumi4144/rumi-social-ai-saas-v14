@@ -9,11 +9,31 @@ import ScrollToTop from "@/components/ScrollToTop";
 import MobileNavigation from "@/components/MobileNavigation";
 import ActivityTracker from "@/components/ActivityTracker";
 export const metadata = {
-  title: "Rumi Social AI",
-  description: "AI campaign operating system",
+  metadataBase: new URL("https://rumisocialai.com"),
+  title: {
+    default: "Rumi Social AI",
+    template: "%s · Rumi Social AI",
+  },
+  description:
+    "Prepare a week of on-brand social posts and reels from your business. Review, approve, then download, schedule, or publish. Start with 100 credits.",
   verification: { google: "9H39NQhHI8Flq4hi_VYt3bLr_bHOnEld2WFL8VEEfOE" },
   other: { "facebook-domain-verification": "olz8uyktwhldnddoo78kk3szaz5g3d" },
   icons: { icon: "/rumi-social-icon.png", shortcut: "/rumi-social-icon.png", apple: "/rumi-social-icon.png" },
+  openGraph: {
+    type: "website",
+    locale: "en_US",
+    url: "https://rumisocialai.com",
+    siteName: "Rumi Social AI",
+    title: "Rumi Social AI — A week of posts, ready when you are",
+    description:
+      "Strategy, design, reels, and captions for the week ahead—ready for your review before anything goes live.",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Rumi Social AI — A week of posts, ready when you are",
+    description:
+      "Strategy, design, reels, and captions for the week ahead—ready for your review before anything goes live.",
+  },
 };
 export default async function RootLayout({
   children,
