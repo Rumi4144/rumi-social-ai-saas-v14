@@ -1,1 +1,34 @@
-import Link from "next/link";export default function NotFound(){return <main className="fatal"><div><span className="eyebrow">404</span><h1>That page isn't here.</h1><p>The link may have expired or the resource may have moved.</p><Link className="button" href="/dashboard">Return to dashboard</Link></div></main>}
+import Link from "next/link";
+import { auth } from "@/auth";
+
+export default async function NotFound() {
+  const session = await auth();
+
+  return (
+    <main className="fatal">
+      <div>
+        <span className="eyebrow">RUMI SOCIAL AI</span>
+        <h1>That page isn&apos;t here.</h1>
+        <p>
+          The link may have expired, or the page may have moved. Let&apos;s get you back to a useful place.
+        </p>
+        {session?.user ? (
+          <Link className="button" href="/dashboard">
+            Back to this week
+          </Link>
+        ) : (
+          <>
+            <Link className="button" href="/">
+              Back to homepage
+            </Link>
+            <p>
+              <Link href="/signup">Start free</Link>
+              {" · "}
+              <Link href="/login">Sign in</Link>
+            </p>
+          </>
+        )}
+      </div>
+    </main>
+  );
+}
