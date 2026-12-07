@@ -2,6 +2,7 @@ import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { hashShareToken } from "@/lib/agency/share";
 import CampaignApprovalReview from "@/components/CampaignApprovalReview";
+import PortalPrintButton from "@/components/PortalPrintButton";
 
 function PortalNotice({
   title,
@@ -104,6 +105,7 @@ export default async function Portal({
       <p>
         Prepared for <b>{campaign.brand.name}</b>. Approve what looks right, or request changes—nothing goes live from this page.
       </p>
+      <PortalPrintButton />
       <CampaignApprovalReview
         token={token}
         items={campaign.items.map(({ id, headline, caption, platform, type, mediaUrl }) => ({

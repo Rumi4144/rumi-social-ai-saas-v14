@@ -1,0 +1,5 @@
+Contact: mailto:rumi@rumiguitars.com
+Expires: 2027-12-07T19:39:13.000Z
+Preferred-Languages: en
+Canonical: https://rumisocialai.com/.well-known/security.txt
+Policy: https://rumisocialai.com/privacy

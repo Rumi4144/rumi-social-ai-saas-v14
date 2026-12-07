@@ -142,6 +142,18 @@ body.authenticated>main{margin-left:250px;width:calc(100% - 250px);max-width:150
 .signup-next{margin:18px 0 24px;padding-left:1.2rem;color:var(--rumi-muted,#5b736f);line-height:1.7}
 .loginbox .textlink{background:none;border:0;padding:0;color:var(--rumi-teal,#126b5e);font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .landing-plan-note{margin:14px 0 0;color:var(--rumi-muted);font-size:14px;line-height:1.55}
+.landing-faq{margin:0;padding:8px 8vw 28px;max-width:1120px}
+.landing-faq-list{display:grid;gap:10px;margin-top:8px}
+.landing-faq details{background:#fff;border:1px solid var(--rumi-line);border-radius:16px;padding:14px 16px}
+.landing-faq summary{cursor:pointer;font-weight:650;color:var(--rumi-ink);list-style:none}
+.landing-faq summary::-webkit-details-marker{display:none}
+.landing-faq summary::after{content:"+";float:right;color:var(--rumi-teal);font-weight:700}
+.landing-faq details[open] summary::after{content:"–"}
+.landing-faq details p{margin:10px 0 0;color:var(--rumi-muted);font-size:14px;line-height:1.55}
+.landing-sticky-cta{display:none}
+.portal-print{margin:0 0 18px}
+.portal-print-button{border:1px solid var(--rumi-line);background:#fff;color:var(--rumi-ink);border-radius:9px;padding:10px 14px;font-weight:650}
+body.public-page .landing-sticky-cta .button{width:100%;text-align:center;justify-content:center}
 body.authenticated > .site-footer{margin-left:250px;width:calc(100% - 250px);max-width:1500px;padding:24px clamp(20px,3vw,48px);box-sizing:border-box}
 @media(max-width:900px){body.authenticated > .site-footer{margin-left:0;width:100%}}
 /* Native workflow controls receive the same finish as named buttons. */
@@ -885,5 +897,72 @@ body.public-page > .site-footer .site-footer-links a:hover {
   }
   body.public-page .landing .promise {
     padding: 24px;
+  }
+  body.public-page .landing-sticky-cta {
+    display: flex;
+    position: sticky;
+    bottom: 0;
+    z-index: 25;
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+    background: #f4faf7ee;
+    backdrop-filter: blur(12px);
+    border-top: 1px solid var(--rumi-line);
+  }
+  body.public-page .landing {
+    padding-bottom: 72px;
+  }
+  body.public-page .landing-faq {
+    padding-left: 0;
+    padding-right: 0;
+  }
+}
+
+@media print {
+  .skip-link,
+  .landing-bar,
+  .landing-nav,
+  .landing-sticky-cta,
+  .landing-actions,
+  .site-footer,
+  .portal-print,
+  .decision,
+  .application-sidebar,
+  .mobile-menu-toggle {
+    display: none !important;
+  }
+  body,
+  body.public-page,
+  body.authenticated {
+    background: #fff !important;
+    color: #000 !important;
+  }
+  body.authenticated > main,
+  body.authenticated > .site-footer {
+    margin: 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    padding: 0 !important;
+  }
+  .portal,
+  .legalpage,
+  .landing-inner {
+    max-width: none !important;
+    width: 100% !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+  .portalitems,
+  .landing-faq-list {
+    display: block !important;
+  }
+  .card,
+  .landing-faq details {
+    break-inside: avoid;
+    box-shadow: none !important;
+    border-color: #ccc !important;
+  }
+  a {
+    color: inherit !important;
+    text-decoration: none !important;
   }
 }

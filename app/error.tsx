@@ -56,7 +56,11 @@ export default function Error({
         <p>
           <Link href="/">Back to homepage</Link>
           {" · "}
+          <Link href="/signup">Start free</Link>
+          {" · "}
           <Link href="/login">Sign in</Link>
+          {" · "}
+          <a href="mailto:rumi@rumiguitars.com">Contact</a>
         </p>
       </div>
     </div>
