@@ -124,13 +124,20 @@ export default async function Home() {
         <div className="landing-plans-intro">
           <span className="eyebrow">FREE TRIAL</span>
           <h2 id="trial-heading">Start with one week, on us.</h2>
-          <p>The trial does not start a subscription.</p>
+          <p>Get a full week ready to review—no card required.</p>
         </div>
         <article className="landing-plan featured">
-          <h3>Free trial</h3>
-          <p className="landing-price">Free</p>
-          <p>{TRIAL_PACKAGE.monthlyCredits} one-time credits</p>
-          <p>{mixSummary(TRIAL_PACKAGE.mix)}, or seven images.</p>
+          <div className="landing-plan-main">
+            <h3>Free trial</h3>
+            <p className="landing-price">Free</p>
+            <p>{TRIAL_PACKAGE.monthlyCredits} one-time credits · {mixSummary(TRIAL_PACKAGE.mix)}, or seven images.</p>
+          </div>
+          <ul className="landing-includes">
+            <li>One prepared week of posts and a photo-motion reel</li>
+            <li>Brand Brain setup from your business details</li>
+            <li>Approve every post before anything goes live</li>
+            <li>No card required, and no subscription starts automatically</li>
+          </ul>
           <Link className="button" href="/signup">Start free</Link>
         </article>
       </section>
