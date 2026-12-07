@@ -15,8 +15,9 @@ export default function OpenGraphImage() {
           flexDirection: "column",
           justifyContent: "space-between",
           padding: "64px",
-          background:
-            "radial-gradient(880px 420px at 100% -8%, #d7efe6 0%, transparent 62%), radial-gradient(640px 360px at -8% 18%, #e7f3ee 0%, transparent 58%), #f4faf7",
+          backgroundColor: "#f4faf7",
+          backgroundImage:
+            "radial-gradient(880px 420px at 100% -8%, #d7efe6 0%, transparent 62%), radial-gradient(640px 360px at -8% 18%, #e7f3ee 0%, transparent 58%)",
           color: "#123f36",
           fontFamily: "ui-sans-serif, system-ui, sans-serif",
         }}
