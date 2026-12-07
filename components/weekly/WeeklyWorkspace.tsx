@@ -119,7 +119,7 @@ export default function WeeklyWorkspace({ isAdmin = false }: { isAdmin?: boolean
         }
         catch (failure) {
           if (active.signal.aborted) throw failure;
-          const reason = failure instanceof Error ? failure.message : "Needs Admin attention.";
+          const reason = failure instanceof Error ? failure.message : "This reel needs attention. Try Resume, or use Request changes.";
           issues.push(`${reel.headline}: ${reason}`);
           updateReel(reel.id, { running: false, message: "", progress: 0, error: reason });
         }

@@ -11,7 +11,7 @@ export default function PostDeliveryStatus({contentItemId,refreshKey=0}:{content
       try {
         if(document.hidden){timer=setTimeout(check,30000);return;}
         const response=await fetch(`/api/publishing/status?contentItemId=${encodeURIComponent(contentItemId)}`,{cache:"no-store",signal:controller.signal});
-        if(!response.ok)throw new Error("Could not refresh delivery status. Check Publishing for the latest result.");
+        if(!response.ok)throw new Error("Could not refresh delivery status. Open Scheduled, or try again here.");
         const data=await response.json();if(stopped)return;setJobs(data.jobs||[]);setError("");
       }catch(e){if(!stopped)setError(e instanceof Error?e.message:"Could not refresh delivery status.");}
       if(!stopped)timer=setTimeout(check,30000);

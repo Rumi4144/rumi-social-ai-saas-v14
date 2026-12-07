@@ -64,7 +64,7 @@ const requests = [], errors = []; let saved = { ...item }, currentDesign = 'week
   rejectLoad = false; await dialog.getByRole('button', { name: 'Reload designs' }).click(); await dialog.getByText('Page 2 of 15', { exact: true }).waitFor();
   await dialog.getByRole('button', { name: 'Previous designs' }).click(); await dialog.getByRole('button', { name: /Color Banner preview/ }).click();
   rejectSave = true; await use.click(); await dialog.getByRole('alert').waitFor(); assert.equal(saved.status, 'approved'); assert.equal(await card.locator('img').first().getAttribute('src'), item.mediaUrl);
-  rejectSave = false; await use.click(); await card.getByText('Design changed. Review the updated ad, then approve it again.', { exact: true }).waitFor();
+  rejectSave = false; await use.click(); await card.getByText('Design changed. Review the updated post, then approve it again.', { exact: true }).waitFor();
   await card.getByRole('button', { name: 'Approve post', exact: true }).waitFor(); assert.equal(await dialog.isVisible(), false); assert.equal(saved.caption, item.caption); assert.equal(saved.plannedDate, item.plannedDate);
   assert.deepEqual(requests[1], { expectedMediaUrl: item.mediaUrl, layout: 'weekly-banner' }); assert.equal(await card.locator('img').first().getAttribute('src'), saved.mediaUrl);
   await page.setViewportSize({ width: 390, height: 844 }); await open.click(); await dialog.getByRole('button', { name: /Color Orbit preview/ }).click();

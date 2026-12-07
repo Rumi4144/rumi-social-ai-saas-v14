@@ -105,15 +105,19 @@ export default async function RootLayout({
                 >
                   CURRENT WORKSPACE
                 </small>
-                <strong
+                <Link
+                  href="/workspaces"
                   style={{
                     display: "block",
                     fontSize: 14,
                     lineHeight: 1.3,
+                    fontWeight: 700,
+                    color: "inherit",
+                    textDecoration: "none",
                   }}
                 >
                   {workspaceName}
-                </strong>
+                </Link>
               </div>
             )}
           </div>

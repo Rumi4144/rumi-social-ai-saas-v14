@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 type RecoveryJob = { organizationId: string; id: string; type: string; status: string; attempts: number; payload: unknown; result: unknown; error?: string | null };
 const object = (value: unknown): Record<string, any> => value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, any> : {};
 export const weeklyPhotoUnavailable = "WEEKLY_SOURCE_PHOTO_UNAVAILABLE";
-export const weeklyPhotoAction = "The source photo is unavailable. Choose or upload a matching picture to finish this ad.";
+export const weeklyPhotoAction = "The source photo is unavailable. Choose or upload a matching picture to finish this post.";
 export function unavailableSourcePhoto(error: unknown) {
   const message = error && typeof error === "object" && "message" in error ? error.message : error;
   return message === weeklyPhotoUnavailable || (typeof message === "string" && /^SOURCE_IMAGE_FETCH_FAILED_(401|403|404|410)$/.test(message));
