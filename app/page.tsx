@@ -42,6 +42,34 @@ const EXAMPLE_WEEK = [
   ["Sun", "Image", "What's next"],
 ];
 
+const FAQS = [
+  {
+    question: "What do I get in the free trial?",
+    answer:
+      "You get 100 one-time credits for one prepared week of posts and a photo-motion reel. No card is required.",
+  },
+  {
+    question: "Will anything post without my approval?",
+    answer:
+      "No. You review every post before anything goes live. Approving a review link also does not publish or schedule posts by itself.",
+  },
+  {
+    question: "How long does the free trial last?",
+    answer:
+      "Your trial unlocks after you verify your email. Use the credits to prepare and review your first week when you're ready.",
+  },
+  {
+    question: "What happens after the trial?",
+    answer:
+      "You can keep preparing weeks when you're ready. Contact us if you want help choosing what comes next.",
+  },
+  {
+    question: "Do downloads use my credits?",
+    answer:
+      "Downloading and posting a saved post keeps your remaining credits intact. Credits are used to prepare the week of posts.",
+  },
+] as const;
+
 const STRUCTURED_DATA = {
   "@context": "https://schema.org",
   "@graph": [
@@ -66,6 +94,14 @@ const STRUCTURED_DATA = {
         priceCurrency: "USD",
         description: "Free trial with 100 credits. No card required.",
       },
+    },
+    {
+      "@type": "FAQPage",
+      mainEntity: FAQS.map(({ question, answer }) => ({
+        "@type": "Question",
+        name: question,
+        acceptedAnswer: { "@type": "Answer", text: answer },
+      })),
     },
   ],
 };
@@ -183,6 +219,21 @@ export default async function Home() {
         </article>
       </section>
 
+      <section className="landing-faq landing-inner" id="faq" aria-labelledby="faq-heading">
+        <div className="landing-section-intro">
+          <span className="eyebrow">FAQ</span>
+          <h2 id="faq-heading">Common questions before you start.</h2>
+        </div>
+        <div className="landing-faq-list">
+          {FAQS.map(({ question, answer }) => (
+            <details key={question}>
+              <summary>{question}</summary>
+              <p>{answer}</p>
+            </details>
+          ))}
+        </div>
+      </section>
+
       <section className="promise landing-inner">
         <div>
           <span className="eyebrow">START THIS WEEK</span>
@@ -193,6 +244,12 @@ export default async function Home() {
           <Link className="button" href="/signup">Start free</Link>
         </div>
       </section>
+
+      <div className="landing-sticky-cta" aria-label="Start free">
+        <Link className="button" href="/signup">
+          Start free
+        </Link>
+      </div>
     </div>
   );
 }

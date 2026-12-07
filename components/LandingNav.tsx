@@ -35,6 +35,9 @@ export default function LandingNav() {
         <a href="#trial" onClick={close}>
           Free trial
         </a>
+        <a href="#faq" onClick={close}>
+          FAQ
+        </a>
         <Link href="/login" onClick={close}>
           Sign in
         </Link>
