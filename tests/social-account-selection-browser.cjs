@@ -151,12 +151,13 @@ let browser, server;
   assert.equal(writes.length,beforeMulti+1);assert.deepEqual(writes.at(-1).socialConnectionIds,['facebook','facebook-second']);
   accounts=[facebook,instagram];deliveries=[];
   await page.goto(base+'/excluded');
-  await page.getByText('This post is already scheduled or posted to all available accounts. See the status above.').waitFor();
+  await page.getByText(/This post is already scheduled or posted to all available accounts/).waitFor();
+  assert.equal(await page.getByRole('link',{name:'Scheduled & delivery',exact:true}).count(),1);
   assert.equal(await page.getByText('No accounts connected yet.',{exact:true}).count(),0);
   assert.equal(await page.getByRole('link',{name:'Connect Instagram',exact:true}).count(),0);
   assert.equal(await page.getByRole('checkbox').count(),0);
   accounts=[instagram];await page.goto(base+'/excluded');
-  await page.getByText('This post is already scheduled or posted to all available accounts. See the status above.').waitFor();
+  await page.getByText(/This post is already scheduled or posted to all available accounts/).waitFor();
   assert.equal(await page.getByRole('link',{name:'Connect Instagram',exact:true}).count(),0);
   const evidence = process.env.SOCIAL_ACCOUNT_QA_DIR;
   if (evidence) {fs.mkdirSync(evidence, {recursive:true}); await page.screenshot({path:path.join(evidence, 'account-selection.png'), fullPage:true});}

@@ -2,6 +2,7 @@
 
 import { upload } from "@vercel/blob/client";
 import { useRef, useState } from "react";
+import styles from "./extras.module.css";
 
 type Props = { brandId: string; brandName: string; onSaved: () => void };
 type Prepared = { campaignId: string; contentItemId: string; pathname: string; saved: boolean };
@@ -82,7 +83,7 @@ export default function UploadReel({ brandId, brandName, onSaved }: Props) {
       }
       attempt.current = null;
       form.reset();
-      setMessage("Reel saved. Review and approve it under Your extra creations.");
+      setMessage("Reel saved. Review and approve it under Your creations.");
       onSaved();
     } catch (reason) {
       setMessage("");
@@ -93,20 +94,20 @@ export default function UploadReel({ brandId, brandName, onSaved }: Props) {
     }
   }
 
-  return <details>
-    <summary style={{ cursor: "pointer", background: "#64358c", color: "#ffffff", border: "1px solid #64358c", borderRadius: "0.75rem", padding: "0.9rem 1.1rem", fontWeight: 700 }}>
-      Upload existing video (MP4)
-    </summary>
-    <p>Upload a finished MP4 for {brandName}. It will be saved for review.</p>
-    <form onSubmit={event => { event.preventDefault(); void submit(event.currentTarget); }}>
-      <fieldset disabled={busy}>
-        <label>Video file<input type="file" name="video" accept="video/mp4,.mp4" required /></label>
-        <label>Post title<input name="title" maxLength={160} required /></label>
-        <label>Caption<textarea name="caption" maxLength={5000} rows={3} /></label>
-        <button type="submit">{busy ? "Saving video…" : "Save reel for review"}</button>
-      </fieldset>
-    </form>
-    {message && <p role="status">{message}</p>}
-    {error && <p role="alert">{error}</p>}
-  </details>;
+  return (
+    <details className={styles.upload}>
+      <summary className={styles.uploadSummary}>Upload existing video (MP4)</summary>
+      <p>Upload a finished MP4 for {brandName}. It appears below with your other creations for review.</p>
+      <form className={styles.uploadForm} onSubmit={event => { event.preventDefault(); void submit(event.currentTarget); }}>
+        <fieldset disabled={busy}>
+          <label>Video file<input type="file" name="video" accept="video/mp4,.mp4" required /></label>
+          <label>Post title<input type="text" name="title" maxLength={160} required /></label>
+          <label>Caption<textarea name="caption" maxLength={5000} rows={3} /></label>
+          <button type="submit">{busy ? "Saving video…" : "Save reel for review"}</button>
+        </fieldset>
+      </form>
+      {message && <p className={styles.uploadStatus} role="status">{message}</p>}
+      {error && <p className={styles.uploadError} role="alert">{error}</p>}
+    </details>
+  );
 }

@@ -8,12 +8,27 @@ import weekly from "@/components/weekly/weekly.module.css";
 import styles from "./extras.module.css";
 import UploadReel from "./UploadReel";
 
+function creationState(extra: ExtraSummary) {
+  if (extra.status === "failed" || extra.error) return "attention";
+  if (extra.item?.isReady) return "ready";
+  if (extra.status === "succeeded") return "ready";
+  return "pending";
+}
+
+function creationStatus(extra: ExtraSummary) {
+  if (extra.status === "failed") return "Ended";
+  if (extra.error) return "Needs attention";
+  if (extra.item?.isReady) return "Ready to review";
+  if (["queued", "running", "processing", "attention"].includes(extra.status)) return "In progress";
+  return "Saved";
+}
+
 export default function ExtraWorkspace(){
   const [data,setData]=useState<ExtrasResponse|null>(null),[error,setError]=useState(""),[message,setMessage]=useState("");
   const [kind,setKind]=useState<ExtraKind>("ad"),[brandId,setBrandId]=useState(""),[productId,setProductId]=useState("");
   const [brief,setBrief]=useState(""),[script,setScript]=useState(""),[presenter,setPresenter]=useState<PresenterChoice>("alex");
-  const [busy,setBusy]=useState(false),[progress,setProgress]=useState(0);
-  const controller=useRef<AbortController|null>(null),mounted=useRef(true);
+  const [busy,setBusy]=useState(false),[progress,setProgress]=useState(0),[readyBanner,setReadyBanner]=useState(false);
+  const controller=useRef<AbortController|null>(null),mounted=useRef(true),resultsRef=useRef<HTMLElement|null>(null);
   const refresh=useCallback(async()=>{const res=await fetch("/api/extras",{cache:"no-store"});const value=await res.json();if(!res.ok)throw new Error(value.error||"Could not load your creations.");if(mounted.current)setData(value);return value as ExtrasResponse;},[]);
   useEffect(()=>{mounted.current=true;void refresh().catch(e=>setError(e.message));return()=>{mounted.current=false;controller.current?.abort();};},[refresh]);
   const changed=()=>{void refresh().catch(e=>setError(e.message));};
@@ -28,7 +43,7 @@ export default function ExtraWorkspace(){
 
   async function run(saved?:ExtraSummary){
     if(!data||!data.canManage||controller.current||(!saved&&!canCreate))return;
-    const active=new AbortController();controller.current=active;setBusy(true);setError("");setProgress(0);setMessage(saved?"Resuming your saved creation…":"Preparing your creation…");
+    const active=new AbortController();controller.current=active;setBusy(true);setError("");setReadyBanner(false);setProgress(0);setMessage(saved?"Resuming your saved creation…":"Preparing your creation…");
     const pause=()=>{if(document.hidden)active.abort();};document.addEventListener("visibilitychange",pause);
     let audio:AudioContext|undefined;
     try{audio=new AudioContext();await audio.resume();}catch{/* Images and presenters do not need browser audio. */}
@@ -65,8 +80,9 @@ export default function ExtraWorkspace(){
         current=await request(`/api/extras?id=${encodeURIComponent(id!)}`);
       }
       if(!current.item?.isReady)throw new Error("Your creation is still processing. Use Resume to continue this saved request.");
-      setProgress(100);setMessage("Ready to review below. Approve it, then download, post or schedule.");
-    }catch(e){if(mounted.current)setError(active.signal.aborted?"Paused. Your work is saved below. Resume the same creation to continue.":e instanceof Error?e.message:"Could not finish your creation.");}
+      setProgress(100);setReadyBanner(true);setMessage("Ready to review below. Approve it, then download, post or schedule.");
+      requestAnimationFrame(()=>resultsRef.current?.scrollIntoView({behavior:"smooth",block:"start"}));
+    }catch(e){if(mounted.current){setReadyBanner(false);setError(active.signal.aborted?"Paused. Your work is saved below. Resume the same creation to continue.":e instanceof Error?e.message:"Could not finish your creation.");}}
     finally{document.removeEventListener("visibilitychange",pause);await audio?.close().catch(()=>{});controller.current=null;if(mounted.current){setBusy(false);void refresh().catch(e=>setError(e.message));}}
   }
 
@@ -87,19 +103,37 @@ export default function ExtraWorkspace(){
         <div className={styles.submit}><button className={styles.createButton} disabled={!canCreate} onClick={()=>void run()}>Create {kind==="ad"?"post":kind==="reel"?"reel":"presenter"} · {option.credits} credits</button><span>Saved as a draft for your approval.</span></div>
         {(!data.canCreate||unavailable||needsPhotos||insufficient)&&<p role="status">{data.reason|| (unavailable?"This option is not available yet.":needsPhotos?"Choose a business scene, or ask your workspace owner to add three product photos.":`You need ${option.credits} available credits. Your existing posts stay available.`)}</p>}
       </section>
-      {(busy||message)&&<section className={weekly.progress} aria-live="polite"><p>{message}</p>{busy&&<><progress value={progress} max={100} aria-label="Creation progress"/><button onClick={()=>controller.current?.abort()}>Pause</button></>}</section>}
+      {(busy||message)&&<section className={styles.progressPanel} data-ready={readyBanner || undefined} aria-live="polite">
+        <strong>{busy ? "Creating your draft" : readyBanner ? "Ready to review" : "Creation update"}</strong>
+        <p>{message}</p>
+        {busy&&<><progress value={progress} max={100} aria-label="Creation progress"/><div className={styles.progressActions}><button type="button" onClick={()=>controller.current?.abort()}>Pause</button></div></>}
+      </section>}
       {data.canManage && brand && <section className={styles.creator}>
         <UploadReel key={brand.id} brandId={brand.id} brandName={brand.name} onSaved={changed} />
       </section>}
-      <h2>Your extra creations</h2>
-      {!data.extras.length&&<p>Extras you create appear here for the same approve → download or post flow as This Week.</p>}
-      <div className={weekly.grid}>{data.extras.map(extra=><section key={extra.id} className={styles.saved}>
-        {extra.item?<WeeklyCard item={extra.item} canManage={data.canManage} busy={busy} onChanged={changed} onFinish={()=>void run(extra)}/>:<p>{extra.title}</p>}
-        {extra.error&&<p className={weekly.notice}>{extra.error}</p>}
-        {!extra.item?.isReady&&data.canManage&&!["failed"].includes(extra.status)&&<button disabled={busy} onClick={()=>void run(extra)}>Resume {extraOptions[extra.kind].label.toLowerCase()}</button>}
-        {extra.status==="failed"&&<p>This attempt ended. You can start a new creation above.</p>}
-      </section>)}</div>
-      {data.extras.length>=30&&<p>The latest 30 creations are shown. Earlier creations remain saved with this business.</p>}
+      <section className={styles.results} aria-label="Your creations" ref={resultsRef}>
+        <div className={styles.resultsHead}>
+          <h2>Your creations</h2>
+          <span>{data.extras.length ? `${data.extras.length} saved` : "None yet"}</span>
+        </div>
+        {!data.extras.length&&<div className={styles.emptyResults}>
+          <strong>No extras yet</strong>
+          <p>Finished image posts, reels, and presenters appear here with a preview. Approve, then download or post—the same flow as This Week.</p>
+        </div>}
+        <div className={weekly.grid}>{data.extras.map(extra=>{
+          const state=creationState(extra);
+          return <section key={extra.id} className={styles.saved} data-status={extra.status} data-state={state}>
+            <div className={styles.savedMeta}><span>{extraOptions[extra.kind].label}</span><em>{creationStatus(extra)}</em></div>
+            {extra.item?<WeeklyCard item={extra.item} canManage={data.canManage} busy={busy} onChanged={changed} onFinish={()=>void run(extra)}/>:<div className={styles.savedFooter}><p><strong>{extra.title}</strong></p></div>}
+            <div className={styles.savedFooter}>
+              {extra.error&&<p className={styles.error} role="status">{extra.error}</p>}
+              {!extra.item?.isReady&&data.canManage&&!["failed"].includes(extra.status)&&<button type="button" disabled={busy} onClick={()=>void run(extra)}>Resume {extraOptions[extra.kind].label.toLowerCase()}</button>}
+              {extra.status==="failed"&&<p>This attempt ended. You can start a new creation above.</p>}
+            </div>
+          </section>;
+        })}</div>
+        {data.extras.length>=30&&<p>The latest 30 creations are shown. Earlier creations remain saved with this business.</p>}
+      </section>
       <footer className={weekly.plan}>
         <a href="/dashboard">← This Week</a>
         {" · "}

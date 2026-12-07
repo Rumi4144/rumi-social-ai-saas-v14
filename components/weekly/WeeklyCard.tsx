@@ -28,10 +28,13 @@ export default function WeeklyCard({ item, canManage, onChanged, onFinish, busy 
   const excludedAccounts = item.deliveries.filter(delivery => lockedDeliveryStatuses.includes(delivery.status)).map(delivery => delivery.connectionId);
   const canFinish = canManage && ["finish_motion_reel", "finish_ai_video"].includes(item.nextAction) && !!onFinish && !item.changeRequest;
   const title = item.changeRequest ? "Changes requested" : item.sourcePhotoUnavailable ? "Needs photo" : item.needsAttention || reelFeedback?.error ? "Needs attention" : published ? "Posted" : item.status === "scheduled" ? "Scheduled" : approved ? "Approved" : item.isReady ? "Ready to review" : reelFeedback?.running ? "Preparing reel" : canFinish ? "Not finished" : "Being prepared";
+  const kindLabel = item.type === "presenter_post" ? "Presenter" : item.kind === "image" ? "Image post" : item.kind === "motion_reel" ? "Motion reel" : "AI video";
+  const badgeState = item.needsAttention || reelFeedback?.error || item.sourcePhotoUnavailable ? "attention" : published || approved ? "done" : item.isReady ? "ready" : "pending";
   const plannedDate = item.plannedDate || item.date;
   const canEditDate = canManage && item.canChangeDate && !locked;
   const canReplacePicture = canManage && !locked && ["draft", "approved"].includes(item.status) && item.kind === "image" && item.mediaKind === "image" && (item.isReady || (!!item.changeRequest && !!item.assetId));
   const formattedDate = new Date(`${plannedDate.slice(0, 10)}T12:00:00Z`).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
+  const previewHeading = item.headline?.trim() || (item.kind === "image" ? "Image draft" : item.kind === "motion_reel" ? "Reel draft" : "Video draft");
 
   async function saveDate() {
     setPending(true); setMessage("");
@@ -68,16 +71,18 @@ export default function WeeklyCard({ item, canManage, onChanged, onFinish, busy 
     finally { setPending(false); }
   }
 
-  return <article className={styles.post} aria-label={item.headline || "Your next post"} data-testid={`weekly-post-${item.id}`}>
-    <div className={styles.media}>
-      {item.mediaKind === "video" && item.previewUrl ? <video src={item.previewUrl} controls preload="metadata" playsInline aria-label={`Preview ${item.headline}`} /> : item.previewUrl ? <button className={styles.imageButton} aria-haspopup="dialog" aria-label={`Enlarge image: ${item.headline}`} onClick={() => preview.current?.showModal()}><img src={item.previewUrl} alt={item.headline || "Post preview"} loading="lazy" /><span className={styles.enlarge}><ZoomIn size={16} aria-hidden="true" /><span>Enlarge</span></span></button> : <div className={styles.placeholder}><strong>{item.kind === "image" ? item.sourcePhotoUnavailable ? "This post needs a photo" : item.needsAttention ? "Your design needs attention" : "Your design is on its way" : "Your video is not finished yet"}</strong><span>{item.sourcePhotoUnavailable ? "The original photo is unavailable. Choose a matching picture to finish this post." : item.kind === "image" && item.needsAttention ? "Open Details to request a review." : "Finished media will appear here."}</span></div>}
+  return <article className={styles.post} aria-label={item.headline || "Your next post"} data-testid={`weekly-post-${item.id}`} data-kind={item.kind} data-ready={item.isReady || undefined}>
+    <div className={styles.media} data-media={item.mediaKind || "pending"}>
+      <span className={styles.mediaKind}>{kindLabel}</span>
+      {item.mediaKind === "video" && item.previewUrl ? <video src={item.previewUrl} controls preload="metadata" playsInline aria-label={`Preview ${item.headline || kindLabel}`} /> : item.previewUrl ? <button className={styles.imageButton} aria-haspopup="dialog" aria-label={`Enlarge image: ${item.headline || kindLabel}`} onClick={() => preview.current?.showModal()}><img src={item.previewUrl} alt={item.headline || "Post preview"} loading="lazy" /><span className={styles.enlarge}><ZoomIn size={16} aria-hidden="true" /><span>Enlarge</span></span></button> : <div className={`${styles.placeholder}${item.kind !== "image" ? ` ${styles.placeholderVideo}` : ""}`}><strong>{item.kind === "image" ? item.sourcePhotoUnavailable ? "This post needs a photo" : item.needsAttention ? "Your design needs attention" : "Your design is on its way" : "Your video is not finished yet"}</strong><span>{item.sourcePhotoUnavailable ? "The original photo is unavailable. Choose a matching picture to finish this post." : item.kind === "image" && item.needsAttention ? "Open Details to request a review." : canFinish ? "Finish the video to preview it here." : "Finished media will appear here."}</span></div>}
       {item.kind !== "image" && item.mediaKind !== "video" && !item.isReady && <span className={styles.unfinished}>Source photo · video not finished</span>}
     </div>
     <div className={styles.postBody}>
       <div className={styles.dateRow}>
         {canEditDate ? <button className={styles.dateButton} disabled={pending || busy} aria-label={`Change planned date: ${item.headline}`} aria-expanded={dateOpen} onClick={() => { setDateDraft(plannedDate); setDateOpen(!dateOpen); }}><CalendarDays size={15} aria-hidden="true" /><span><small>Planned date</small>{formattedDate}</span></button> : <span className={styles.savedDate}><CalendarDays size={15} aria-hidden="true" /><span><small>Planned date</small><time dateTime={plannedDate}>{formattedDate}</time></span></span>}
-        <span className={styles.badge} data-attention={item.needsAttention || !!reelFeedback?.error || undefined}>{title}</span>
+        <span className={styles.badge} data-state={badgeState} data-attention={badgeState === "attention" || undefined}>{title}</span>
       </div>
+      <p className={styles.previewTitle}>{previewHeading}</p>
       {dateOpen && canEditDate && <form className={styles.dateForm} onSubmit={event => { event.preventDefault(); void saveDate(); }}><label htmlFor={`date-${item.id}`}>Planned post date</label><input id={`date-${item.id}`} type="date" value={dateDraft} onChange={event => setDateDraft(event.target.value)} required disabled={pending} /><p>Choose when you plan to post. This does not start automatic posting.</p><div><button className={styles.primary} disabled={pending || busy || !dateDraft}>Save date</button><button type="button" disabled={pending} onClick={() => setDateOpen(false)}>Cancel</button></div></form>}
       <div className={styles.actions}>
         {canManage && !approved && !item.changeRequest && <button className={styles.primary} aria-label="Approve post" disabled={pending || busy || !item.isReady || !!item.approvalBlockedReason} onClick={() => void review("approve")}><Check size={16} aria-hidden="true" />{pending ? "Saving…" : "Approve"}</button>}
@@ -98,7 +103,7 @@ export default function WeeklyCard({ item, canManage, onChanged, onFinish, busy 
         {reelFeedback.running && <><progress value={reelFeedback.progress} max={100} aria-label="Reel preparation progress" />{onPauseReel && <button className={styles.finish} onClick={onPauseReel}>Pause this reel</button>}</>}
       </section>}
       {detailsOpen && <section className={styles.postDetails} aria-label={`Post details: ${item.headline}`}>
-      <span className={styles.kind}>{item.type === "presenter_post" ? "Presenter" : item.kind === "image" ? "Image post" : item.kind === "motion_reel" ? "Motion reel" : "AI video"}</span>
+      <span className={styles.kind}>{kindLabel}</span>
       <h2>{item.headline || "Your next post"}</h2>
       <div className={styles.secondaryActions}>
         <button disabled={!item.caption} onClick={async () => { try { await navigator.clipboard.writeText(item.caption); setMessage("Caption copied."); } catch { setMessage("Open Read caption and select its text to copy."); } }}>Copy caption</button>
