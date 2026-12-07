@@ -255,7 +255,7 @@ export default function SchedulePostButton({
   if (status === "scheduled" && !completed) {
     return (
       <div role="status" aria-live="polite"><PostDeliveryStatus contentItemId={contentItemId} />
-        {queuedNow ? "✓ Queued for posting. Check Publishing for delivery status." : "✓ Scheduled"}
+        {queuedNow ? "✓ Queued for posting. Delivery status updates below." : "✓ Scheduled"}
         {!queuedNow && savedTime ? ` · ${new Date(savedTime).toLocaleString()}` : ""}
       </div>
     );

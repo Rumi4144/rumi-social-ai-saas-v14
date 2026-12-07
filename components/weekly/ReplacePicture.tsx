@@ -52,12 +52,12 @@ export default function ReplacePicture({ item, onClose, onSaved }: { item: Weekl
   const choice = uploadPreview || photos.find(photo => photo.id === selected)?.src;
   return <dialog ref={dialog} className={styles.pictureDialog} aria-labelledby={`replace-title-${item.id}`} onCancel={event => { event.preventDefault(); close(); }} onClick={event => { if (event.target === event.currentTarget) close(); }}>
     <div className={styles.previewHeader}><h2 id={`replace-title-${item.id}`}>Replace picture</h2><button autoFocus disabled={pending} onClick={close} aria-label="Close picture chooser">Close ✕</button></div>
-    <p>The design and wording stay the same. Choose a picture that matches this ad, then review the finished result.</p>
+    <p>The design and wording stay the same. Choose a picture that matches this post, then review the finished result.</p>
     <div className={styles.pictureUpload}><label htmlFor={`picture-file-${item.id}`}>Upload a picture</label><input ref={fileInput} id={`picture-file-${item.id}`} type="file" accept="image/jpeg,image/png,image/webp" disabled={pending} onChange={event => chooseFile(event.target.files?.[0])} /><small>JPG, PNG or WebP · up to 3 MB</small></div>
     <h3>Saved pictures</h3>
     {loading ? <p role="status">Loading pictures…</p> : photos.length ? <div className={styles.pictureGrid}>{photos.map(photo => <button key={photo.id} className={styles.pictureChoice} aria-pressed={selected === photo.id} disabled={pending} onClick={() => { setSelected(photo.id); setFile(null); setError(""); if (fileInput.current) fileInput.current.value = ""; }}><img src={photo.src} alt="" loading="lazy" /><span>{photo.label}</span></button>)}</div> : <p>No saved pictures yet. Upload one above.</p>}
     {choice && <div className={styles.pictureSelected}><img src={choice} alt="Selected replacement picture" /><span>{file?.name || photos.find(photo => photo.id === selected)?.label}</span></div>}
     {error && <p role="alert" className={styles.notice}>{error}</p>}
-    <div className={styles.pictureFooter}><span>{pending ? "Preparing your updated ad…" : "You’ll approve the updated ad again before posting."}</span><button className={styles.primary} disabled={pending || (!selected && !file)} onClick={() => void save()}>{pending ? "Preparing…" : "Use this picture"}</button></div>
+    <div className={styles.pictureFooter}><span>{pending ? "Preparing your updated post…" : "You’ll approve the updated post again before posting."}</span><button className={styles.primary} disabled={pending || (!selected && !file)} onClick={() => void save()}>{pending ? "Preparing…" : "Use this picture"}</button></div>
   </dialog>;
 }
