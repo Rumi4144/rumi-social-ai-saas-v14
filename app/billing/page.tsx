@@ -16,7 +16,8 @@ export default async function Billing() {
       <p>{current.oneTime ? "Your trial includes one seven-day pack. Approve and download this week anytime. Choose a plan below when you want another week—saved posts stay available." : `Up to ${current.weeklyPosts} posts each week across this workspace’s brands.`} Images, reels and AI videos each count as one post.</p>
       <p><Link href="/dashboard">Open This Week →</Link> · <Link href="/usage">Credit activity</Link></p>
       {subscription?.stripeCustomerId && <BillingAction portal disabled={!allowed}>Manage subscription</BillingAction>}
-      {!allowed && <p>Your workspace owner manages the plan. Ask them if you need a change.</p>}
+      {!allowed && <p>Your workspace owner manages the plan. Ask them if you need a change, or <Link href="/contact">contact support</Link>.</p>}
+      {!process.env.STRIPE_SECRET_KEY && allowed && <p>Online checkout is not available yet. <Link href="/contact">Contact support</Link> if you need a plan change.</p>}
     </section>
     <div className="plans">
       <section className="card"><h2>Trial</h2><div className="price">Free</div><p>{TRIAL_PACKAGE.monthlyCredits} one-time credits</p><p>One seven-day pack: 6 image posts + 1 photo-motion reel, or 7 images.</p><p>Review, download and post individually. No automatic subscription.</p><p>{costForWeeklyMix(TRIAL_PACKAGE.mix)} credits for the complete suggested pack.</p></section>
@@ -26,7 +27,7 @@ export default async function Billing() {
         <p>{pack.mix.images} image posts + {pack.mix.motionReels} photo-motion {pack.mix.motionReels === 1 ? "reel" : "reels"}{pack.mix.aiVideos ? ` + ${pack.mix.aiVideos} AI video` : ""}</p>
         <p>{pack.brands} {pack.brands === 1 ? "brand" : "brands"} · {pack.socialAccounts} connected accounts</p>
         <p>{costForWeeklyMix(pack.mix)} credits for the suggested complete weekly pack.</p>
-        <BillingAction plan={key} portal={hasSubscription} disabled={!allowed || (!hasSubscription && !configured)}>{hasSubscription ? "Manage subscription" : configured ? `Choose ${pack.label}` : "Checkout coming soon"}</BillingAction>
+        <BillingAction plan={key} portal={hasSubscription} disabled={!allowed || (!hasSubscription && !configured)}>{hasSubscription ? "Manage subscription" : configured ? `Choose ${pack.label}` : "Not available yet"}</BillingAction>
       </section>; })}
     </div>
     <section className="card" style={{ marginTop: 24 }}><h2>What your credits cover</h2>
@@ -35,5 +36,14 @@ export default async function Billing() {
       <p>Weekly allowances cover the whole workspace. Unused weekly post slots do not accumulate. Monthly credits cover new work. <Link href="/extras">Create extra</Link> lets you make individual posts, reels and presenters using your available credits, separately from the weekly pack allowance. Your approved content and each customer’s separate history are preserved.</p>
       <p>Prepare fresh content one week at a time on your monthly plan. Your plan must remain active for new packs; existing files stay available. Prices are in USD before any applicable tax.</p>
     </section>
+    <p>
+      <Link href="/dashboard">← This Week</Link>
+      {" · "}
+      <Link href="/usage">Credit activity</Link>
+      {" · "}
+      <Link href="/extras">Create extra</Link>
+      {" · "}
+      <Link href="/contact">Contact</Link>
+    </p>
   </div>;
 }

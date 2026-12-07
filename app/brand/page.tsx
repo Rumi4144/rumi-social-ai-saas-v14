@@ -131,9 +131,9 @@ export default function Brand() {
         );
       }
 
-      setStatus("✓ Brand Brain saved successfully");
+      setStatus("Brand Brain saved. Your next posts will use these details.");
     } catch (error: any) {
-      setStatus("Error: " + (error?.message || "Could not save"));
+      setStatus(error?.message || "Could not save Brand Brain. Try again, or contact support.");
     } finally {
       setSaving(false);
     }
@@ -142,7 +142,15 @@ export default function Brand() {
   return (
     <>
       <div className="eyebrow">BRAND BRAIN</div>
-      <h1>Teach the platform your brand.</h1>
+      <h1>Your business voice and look.</h1>
+      <p>
+        Keep your name, website, tone, and colors here so This Week and Create extra stay on brand.{" "}
+        <a href="/dashboard">Open This Week</a>
+        {" · "}
+        <a href="/extras">Create extra</a>
+        {" · "}
+        <a href="/contact">Contact</a>
+      </p>
 
       <div className="form">
         <label>Brand name</label>
@@ -323,12 +331,21 @@ export default function Brand() {
             onClick={save}
             disabled={saving || loading || loadError || learning}
           >
-            {saving ? "Saving..." : "Save Brand Brain"}
+            {saving ? "Saving…" : "Save Brand Brain"}
           </button>
         </p>
 
         {status && <p className="status">{status}</p>}
       </div>
+      <p>
+        <a href="/dashboard">← This Week</a>
+        {" · "}
+        <a href="/extras">Create extra</a>
+        {" · "}
+        <a href="/settings">Settings</a>
+        {" · "}
+        <a href="/contact">Contact</a>
+      </p>
     </>
   );
 }

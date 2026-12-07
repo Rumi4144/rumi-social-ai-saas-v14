@@ -91,21 +91,21 @@ export default async function Publishing() {
           </p>
         ) : (
           <p>
-            Facebook is not connected. Connect it in
-            Settings before publishing.
+            Facebook is not connected.{" "}
+            <Link href="/settings">Connect it in Settings</Link> before publishing.
           </p>
         )}
       </section>
 
       <section style={{ marginTop: "24px" }}>
         <h2>Instagram</h2>
-        <p>{instagramConnection ? `Connected as @${instagramConnection.accountName || "Instagram"}` : "Instagram is not connected. Connect it in Settings before publishing."}</p>
+        <p>{instagramConnection ? `Connected as @${instagramConnection.accountName || "Instagram"}` : <>Instagram is not connected. <Link href="/settings">Connect it in Settings</Link> before publishing.</>}</p>
         <p>Instagram feed posts require an image.</p>
       </section>
 
       <section style={{ marginTop: "24px" }}>
         <h2>YouTube</h2>
-        {youtubeConnection ? <YouTubeUpload connectionId={youtubeConnection.id} accountName={youtubeConnection.accountName || "YouTube"} /> : <p>Connect YouTube in Settings before uploading a video.</p>}
+        {youtubeConnection ? <YouTubeUpload connectionId={youtubeConnection.id} accountName={youtubeConnection.accountName || "YouTube"} /> : <p><Link href="/settings/youtube">Connect YouTube in Settings</Link> before uploading a video.</p>}
         {youtubeUploads.length ? <div className="queue" style={{ marginTop: 16 }}>
           {youtubeUploads.map(upload => {
             const payload = upload.payload as { title?: string };
@@ -119,12 +119,12 @@ export default async function Publishing() {
         </div> : null}
       </section>
 
-      <section style={{ marginTop: "24px" }}><h2>Google Business Profile</h2><p>{googleConnection ? `Connected as ${googleConnection.accountName || "Business location"}` : "Connect your business location in Settings before publishing."}</p><p>Text and photo posts are supported. Google may review posts before displaying them.</p><a href="/settings/google-business">Manage Google connection</a></section>
+      <section style={{ marginTop: "24px" }}><h2>Google Business Profile</h2><p>{googleConnection ? `Connected as ${googleConnection.accountName || "Business location"}` : <>Connect your business location in <Link href="/settings/google-business">Settings</Link> before publishing.</>}</p><p>Text and photo posts are supported. Google may review posts before displaying them.</p><Link href="/settings/google-business">Manage Google connection</Link></section>
 
       <section style={{ marginTop: "36px" }}>
         <h2>X (Twitter)</h2>
         {xConnections.map(account => <p key={account.id}>@{account.accountName} · {account.status === "connected" ? "Ready to post" : "Posting permission needed"}</p>)}
-        <a href="/settings/x">{xConnections.some(account => account.status === "linked") ? "Enable X posting" : xConnections.length ? "Manage X connection" : "Connect X"}</a>
+        <Link href="/settings/x">{xConnections.some(account => account.status === "linked") ? "Enable X posting" : xConnections.length ? "Manage X connection" : "Connect X"}</Link>
       </section>
 
       <section style={{ marginTop: "36px" }}>
@@ -134,8 +134,14 @@ export default async function Publishing() {
         {approvedItems.length === 0 ? (
           <div className="card">
             <p>
-              No approved content is currently waiting to
-              publish.
+              No approved content is currently waiting to publish.
+            </p>
+            <p>
+              <Link href="/dashboard">Review This Week →</Link>
+              {" · "}
+              <Link href="/scheduled">Scheduled &amp; delivery</Link>
+              {" · "}
+              <Link href="/extras">Create extra</Link>
             </p>
           </div>
         ) : (
@@ -205,7 +211,12 @@ export default async function Publishing() {
         <h2>Recent publishing activity</h2>
 
         {recentJobs.length === 0 ? (
-          <p>No publishing activity yet.</p>
+          <p>
+            No publishing activity yet.{" "}
+            <Link href="/dashboard">Start from This Week</Link>
+            {" · "}
+            <Link href="/scheduled">Open Scheduled &amp; delivery</Link>
+          </p>
         ) : (
           <div className="queue">
             {recentJobs.map((job) => (
@@ -225,6 +236,15 @@ export default async function Publishing() {
           </div>
         )}
       </section>
+      <p>
+        <Link href="/dashboard">← This Week</Link>
+        {" · "}
+        <Link href="/scheduled">Scheduled &amp; delivery</Link>
+        {" · "}
+        <Link href="/settings">Settings</Link>
+        {" · "}
+        <Link href="/contact">Contact</Link>
+      </p>
     </>
   );
 }

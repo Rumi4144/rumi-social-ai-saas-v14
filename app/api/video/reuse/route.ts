@@ -18,7 +18,7 @@ export async function GET(req:Request){try{
 }catch(e){return apiError(e,"Could not load saved videos.");}}
 export async function POST(req:Request){try{
   const ctx=await tenantContext();
-    if (!ctx.isSuperAdmin) return NextResponse.json({ error: "Creative controls are available in Admin. Request a change from This Week." }, { status: 403 });if(ctx.role==="viewer")return NextResponse.json({error:"Your role cannot change posts."},{status:403});
+    if (!ctx.isSuperAdmin) return NextResponse.json({ error: "This creative change needs a closer look. Request a change from This Week, or contact support." }, { status: 403 });if(ctx.role==="viewer")return NextResponse.json({error:"Your role cannot change posts."},{status:403});
   const parsed=schema.safeParse(await req.json());if(!parsed.success)return NextResponse.json({error:"Choose a saved video and destination post."},{status:400});const p=parsed.data;
   const result=await prisma.$transaction(async tx=>{
     const item=await tx.contentItem.findFirst({where:{id:p.contentItemId,campaign:{brand:{organizationId:ctx.organizationId}}},include:{campaign:{select:{brandId:true}}}});
