@@ -1,33 +1,158 @@
-"use client";import {useEffect,useState} from "react";import {INDUSTRIES} from "@/lib/industries";
+"use client";
+
+import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
+import { INDUSTRIES } from "@/lib/industries";
 import SignupChallenge from "./signup-challenge";
-export default function Signup(){
- const [protection,setProtection]=useState<{mode:'local'|'protected'|'unavailable';siteKey?:string}|null>(null);
- const [challenge,setChallenge]=useState('');
- const [attempt,setAttempt]=useState(0);
- const [busy,setBusy]=useState(false);
- useEffect(()=>{
-  const controller=new AbortController();
-  void fetch('/api/auth/register',{signal:controller.signal}).then(async response=>{
-   if(!response.ok)throw Error();
-   setProtection(await response.json());
-  }).catch(error=>{if(error.name!=='AbortError')setProtection({mode:'unavailable'});});
-  return ()=>controller.abort();
- },[]);
-const [f,setF]=useState({name:"",email:"",password:"",organization:"",industry:""}),[msg,setMsg]=useState("");async function go(e:React.FormEvent<HTMLFormElement>){
- e.preventDefault();if(busy)return;setBusy(true);setMsg("Sending your verification email…");
- try{
-  const response=await fetch("/api/auth/register",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({...f,challenge})});
-  const result=await response.json();
-  if(!response.ok)throw Error(typeof result.error==="string"?result.error:"Please check your information.");
-  setMsg(result.message||"Check your inbox and spam folder for a verification link. Your workspace will be created after you confirm your email.");
-  setF(value=>({...value,password:""}));
-  setChallenge('');setAttempt(value=>value+1);
- }catch(error){
-  setMsg(error instanceof Error?error.message:"Could not create account.");
-  setChallenge('');setAttempt(value=>value+1);
- }finally{setBusy(false);}
+
+type Protection = {
+  mode: "local" | "protected" | "unavailable";
+  siteKey?: string;
+};
+
+const FIELDS = [
+  ["name", "Your name", "text", "name", 100],
+  ["email", "Email", "email", "email", 254],
+  ["organization", "Business / agency name", "text", "organization", 150],
+  ["password", "Password", "password", "new-password", 72],
+] as const;
+
+export default function Signup() {
+  const [protection, setProtection] = useState<Protection | null>(null);
+  const [challenge, setChallenge] = useState("");
+  const [attempt, setAttempt] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState("");
+  const [f, setF] = useState({
+    name: "",
+    email: "",
+    password: "",
+    organization: "",
+    industry: "",
+  });
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void fetch("/api/auth/register", { signal: controller.signal })
+      .then(async (response) => {
+        if (!response.ok) throw Error();
+        setProtection(await response.json());
+      })
+      .catch((error) => {
+        if (error.name !== "AbortError") setProtection({ mode: "unavailable" });
+      });
+    return () => controller.abort();
+  }, []);
+
+  async function go(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (busy) return;
+    setBusy(true);
+    setMsg("Sending your verification email…");
+    try {
+      const response = await fetch("/api/auth/register", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ ...f, challenge }),
+      });
+      const result = await response.json();
+      if (!response.ok) {
+        throw Error(typeof result.error === "string" ? result.error : "Please check your information.");
+      }
+      setMsg(
+        result.message ||
+          "Check your inbox and spam folder for a verification link. Your workspace will be created after you confirm your email.",
+      );
+      setF((value) => ({ ...value, password: "" }));
+      setChallenge("");
+      setAttempt((value) => value + 1);
+    } catch (error) {
+      setMsg(error instanceof Error ? error.message : "Could not create account.");
+      setChallenge("");
+      setAttempt((value) => value + 1);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="loginwrap">
+      <form className="loginbox" onSubmit={go}>
+        <div className="eyebrow">START FREE</div>
+        <h1>Start your free week of posts.</h1>
+        <p>
+          Verify your email to unlock 100 trial credits. No card required—and you approve every post before anything goes live.
+        </p>
+
+        {FIELDS.map(([key, label, type, autoComplete, maxLength]) => (
+          <label key={key} htmlFor={`signup-${key}`}>
+            {label}
+            <input
+              id={`signup-${key}`}
+              type={type}
+              autoComplete={autoComplete}
+              value={f[key]}
+              onChange={(e) => setF({ ...f, [key]: e.target.value })}
+              minLength={key === "password" ? 8 : undefined}
+              maxLength={maxLength}
+              required
+            />
+          </label>
+        ))}
+
+        <label htmlFor="signup-industry">
+          Business industry
+          <select
+            id="signup-industry"
+            value={f.industry}
+            onChange={(e) => setF({ ...f, industry: e.target.value })}
+            required
+          >
+            <option value="">Choose your industry</option>
+            {INDUSTRIES.map((industry) => (
+              <option key={industry} value={industry}>
+                {industry}
+              </option>
+            ))}
+          </select>
+        </label>
+        <p>Your industry helps tailor your reel designs and music. You can change it later.</p>
+
+        {protection?.mode === "protected" && protection.siteKey && (
+          <SignupChallenge key={attempt} siteKey={protection.siteKey} onToken={setChallenge} />
+        )}
+        {protection?.mode === "unavailable" && (
+          <p role="alert">Signup is temporarily unavailable. Try again later.</p>
+        )}
+
+        <button
+          className="button"
+          disabled={
+            busy ||
+            !protection ||
+            protection.mode === "unavailable" ||
+            (protection.mode === "protected" && !challenge)
+          }
+        >
+          {busy ? "Sending…" : "Send verification email"}
+        </button>
+
+        {msg && (
+          <p className="status" role="status" aria-live="polite">
+            {msg}
+          </p>
+        )}
+
+        <p>Need another link? Check spam first, then submit this form again to resend. Links expire after 30 minutes.</p>
+        <small>
+          By continuing, you agree to our <Link href="/terms">Terms of Service</Link> and{" "}
+          <Link href="/privacy">Privacy Policy</Link>.
+        </small>
+        <p>
+          Already registered? <Link href="/login">Sign in</Link>. Or{" "}
+          <Link href="/">back to the homepage</Link>.
+        </p>
+      </form>
+    </div>
+  );
 }
-return <main className="loginwrap"><form className="loginbox" onSubmit={go}><div className="eyebrow">START FREE</div><h1>Build your AI creative department.</h1><p>Verify your email to unlock 100 trial credits and prepare your first week. You approve every post before anything goes live.</p>{[["name","Your name"],["email","Email"],["organization","Business / agency name"],["password","Password"]].map(([k,l])=><label key={k}>{l}<input type={k==="password"?"password":k==="email"?"email":"text"} autoComplete={k==="password"?"new-password":k==="email"?"email":k==="name"?"name":"organization"} value={(f as any)[k]} onChange={e=>setF({...f,[k]:e.target.value})} minLength={k==="password"?8:undefined} maxLength={k==="password"?72:k==="email"?254:k==="name"?100:150} required/></label>)}<label>Business industry<select value={f.industry} onChange={e=>setF({...f,industry:e.target.value})} required><option value="">Choose your industry</option>{INDUSTRIES.map(industry=><option key={industry} value={industry}>{industry}</option>)}</select></label><p>Your industry helps tailor your reel designs and music. You can change it later.</p>{protection?.mode==='protected'&&protection.siteKey&&<SignupChallenge key={attempt} siteKey={protection.siteKey} onToken={setChallenge}/>}
- {protection?.mode==='unavailable'&&<p role="alert">Signup is temporarily unavailable. Try again later.</p>}
- <button className="button" disabled={busy||!protection||protection.mode==='unavailable'||protection.mode==='protected'&&!challenge}>{busy?"Sending…":"Send verification email"}</button>{msg&&<p className="status" role="status" aria-live="polite">{msg}</p>}<p>Need another link? Check spam first, then submit this form again to resend. Links expire after 30 minutes.</p><small>By continuing, you agree to our <Link href="/terms">Terms of Service</Link> and <Link href="/privacy">Privacy Policy</Link>.</small><p>Already registered? <Link href="/login">Sign in</Link>.</p></form></main>}
