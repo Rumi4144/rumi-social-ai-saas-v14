@@ -5,7 +5,7 @@ import { CheckCircle2 } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 const errors: Record<string, string> = {
-  setup: "X setup needs attention from Rumi’s administrator. Please contact support.",
+  setup: "X setup needs attention from Rumi support. Please contact support.",
   credentials: "Rumi could not verify its X app settings. Please contact support.",
   session: "This sign-in session expired or changed. Select Connect X to start again.",
   cancelled: "X sign-in was cancelled. Your existing connections are unchanged.",
@@ -57,8 +57,8 @@ export default async function XSettings({ searchParams }: { searchParams: Promis
       <label><input type="checkbox" name="consent" value="yes" required /> I authorize Rumi to connect my X account and publish posts I approve under the <a href="/privacy" target="_blank">Privacy Policy</a> and <a href="/terms" target="_blank">Terms of Service</a>.</label>
       <p><button type="submit">{connectionLabel}</button></p>
     </form></details>}
-    {!writer && needsAuthorization && <p>Ask a workspace administrator to connect X.</p>}
-    {!configured && <p>X setup needs attention from Rumi’s administrator.</p>}
+    {!writer && needsAuthorization && <p>Ask a workspace owner or team member to connect X.</p>}
+    {!configured && <p>X setup needs attention from Rumi support. <a href="/contact">Contact support</a>.</p>}
     {ctx.isSuperAdmin && <p><a href="/admin/social-apps">Manage X app settings in Admin</a></p>}
   </div>;
 }

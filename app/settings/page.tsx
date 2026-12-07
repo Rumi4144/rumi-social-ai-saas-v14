@@ -63,17 +63,18 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
     <>
       <div className="eyebrow">YOUR ACCOUNT</div>
       <h1>Settings</h1>
+      <p>Manage connected accounts, plan, credits, and who can help in this workspace.</p>
       <nav aria-label="Account settings" style={{ display: "flex", gap: 12, flexWrap: "wrap", marginBottom: 28 }}>
-        <Link className="button" href="/billing">Plan &amp; billing</Link>
-        <Link className="button" href="/usage">Credits &amp; usage</Link>
+        <Link className="button" href="/billing">Plan &amp; credits</Link>
+        <Link className="button" href="/usage">Credit activity</Link>
         <Link className="button" href="/workspaces">Switch business</Link>
         <Link className="button" href="/team">Team access</Link>
       </nav>
       <h2>Connected accounts</h2>
       {!hasLiveConnection && (
         <p>
-          Connect Instagram or Facebook to post approved This Week items from Rumi. You can still download and post
-          yourself anytime.
+          Connect Instagram or Facebook to post approved This Week items from Rumi. You can still{" "}
+          <Link href="/dashboard">download from This Week</Link> and post yourself anytime.
         </p>
       )}
       {query.facebook === "connected" && <p role="status">Facebook connected. Review any failed posts before trying them again.</p>}

@@ -39,7 +39,7 @@ async function pictureSnapshot(db: Database, ctx: Context, id: string, allowPend
 export async function editablePicture(db: Database, ctx: Context, id: string, allowPendingPhotoSelection = false) {
   const { item, creative } = await pictureSnapshot(db, ctx, id, allowPendingPhotoSelection);
   if (!creative && !savedItemMedia(item.mediaUrl)) throw new PictureError("Wait for the finished design before replacing its picture.");
-  if (!creative) throw new PictureError("The finished design is unavailable. Request a change from Admin.");
+  if (!creative) throw new PictureError("The finished design is unavailable. Open Details and request changes.");
   return { item, creative };
 }
 
@@ -73,7 +73,7 @@ async function recoverablePicture(db: Database, ctx: Context, id: string) {
   const items = object(pack?.result).items;
   const mapping = Array.isArray(items) ? items.find(entry => entry?.contentItemId === id) : undefined;
   const slot = manifest?.slots.find(slot => slot.key === mapping?.slotKey && slot.kind === "image");
-  if (!slot || manifest?.brandId !== snapshot.item.campaign.brandId) throw new PictureError("The finished design is unavailable. Request a change from Admin.");
+  if (!slot || manifest?.brandId !== snapshot.item.campaign.brandId) throw new PictureError("The finished design is unavailable. Open Details and request changes.");
   const pending = await db.job.findFirst({
     where: { organizationId: ctx.organizationId, type: "GENERATE_IMAGE", status: { in: ["queued", "running"] }, payload: { path: ["contentItemId"], equals: id } },
     select: { id: true },
