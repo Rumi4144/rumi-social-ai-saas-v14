@@ -232,6 +232,75 @@ main th { background: #f3eef8; }
 .landing nav { background: #fff9; }
 .landing .promise { box-shadow: 0 12px 36px #43296b0d; }
 
+/* Public pages keep the teal marketing palette; authenticated UI stays on the workspace palette above. */
+body.public-page {
+  --rumi-bg: #f4f8f7;
+  --rumi-surface: #fff;
+  --rumi-ink: #16312e;
+  --rumi-muted: #5b736f;
+  --rumi-line: #dce8e4;
+  --rumi-teal: #126b5e;
+  --rumi-soft: #e7f3ee;
+  background: var(--rumi-bg);
+  color: var(--rumi-ink);
+}
+body.public-page .loginwrap,
+body.public-page .landing {
+  background:
+    radial-gradient(ellipse at 88% 10%, #d7efe6 0, transparent 43%),
+    radial-gradient(ellipse at 12% 60%, #eef7f2 0, transparent 42%),
+    var(--rumi-bg);
+}
+body.public-page .loginbox {
+  border-color: var(--rumi-line);
+  box-shadow: 0 16px 50px #16423409;
+}
+body.public-page .button,
+body.public-page .button.gold {
+  background: var(--rumi-teal);
+  color: #fff;
+  box-shadow: none;
+}
+body.public-page .button:hover,
+body.public-page .button.gold:hover {
+  background: #0e574d;
+  color: #fff;
+}
+body.public-page :is(a, button, input, select, textarea):focus-visible {
+  outline-color: #61bca7;
+}
+body.public-page .loginbox a,
+body.public-page .portal a,
+body.public-page .legalpage a,
+body.public-page .fatal a {
+  color: var(--rumi-teal);
+}
+body.public-page .login-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 18px;
+  color: var(--rumi-ink);
+  text-decoration: none;
+  font-weight: 700;
+}
+body.public-page .login-brand img {
+  border-radius: 10px;
+  display: block;
+}
+body.public-page .decision {
+  background: #eaf4ee;
+  border: 1px solid var(--rumi-line);
+}
+body.public-page .decision button:not(.button) {
+  border: 1px solid var(--rumi-line);
+  background: #fff;
+  color: var(--rumi-ink);
+  border-radius: 9px;
+  padding: 10px 14px;
+  margin-left: 8px;
+}
+
 @media (max-width: 900px) {
   .mobile-menu-toggle { background: #34204a; color: #fff7ff; }
   .mobile-menu-toggle span { color: var(--rumi-gold); }

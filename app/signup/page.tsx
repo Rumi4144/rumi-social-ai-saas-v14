@@ -78,6 +78,10 @@ export default function Signup() {
   return (
     <div className="loginwrap">
       <form className="loginbox" onSubmit={go}>
+        <Link href="/" className="login-brand">
+          <img src="/rumi-social-icon.png" alt="" width={36} height={36} />
+          Rumi Social AI
+        </Link>
         <div className="eyebrow">START FREE</div>
         <h1>Start your free week of posts.</h1>
         <p>

@@ -40,7 +40,11 @@ export default function Login() {
   return (
     <div className="loginwrap">
       <form className="loginbox" onSubmit={go}>
-        <div className="eyebrow">RUMI SOCIAL AI</div>
+        <Link href="/" className="login-brand">
+          <img src="/rumi-social-icon.png" alt="" width={36} height={36} />
+          Rumi Social AI
+        </Link>
+        <div className="eyebrow">SIGN IN</div>
 
         <h1>Welcome back.</h1>
         <p>Sign in to review this week&apos;s posts and keep publishing with confidence.</p>

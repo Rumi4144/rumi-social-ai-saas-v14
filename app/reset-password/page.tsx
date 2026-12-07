@@ -43,7 +43,11 @@ export default function ResetPassword() {
   return (
     <div className="loginwrap">
       <form className="loginbox" onSubmit={submit}>
-        <div className="eyebrow">RUMI SOCIAL AI</div>
+        <Link href="/" className="login-brand">
+          <img src="/rumi-social-icon.png" alt="" width={36} height={36} />
+          Rumi Social AI
+        </Link>
+        <div className="eyebrow">PASSWORD HELP</div>
         <h1>{done ? "Password updated." : "Choose a new password."}</h1>
         <p>
           {done
