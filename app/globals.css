@@ -603,6 +603,58 @@ body.public-page .landing .promise .button:hover {
   background: #e7f3ee;
   color: #0e574d;
 }
+@keyframes landing-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+body.public-page .landing .landhero-copy {
+  animation: landing-rise 0.7s ease-out both;
+}
+body.public-page .landing .weekboard {
+  animation: landing-rise 0.7s ease-out 0.12s both;
+}
+body.public-page .landing .weekboard li {
+  animation: landing-rise 0.45s ease-out both;
+}
+body.public-page .landing .weekboard li:nth-child(1) { animation-delay: 0.18s; }
+body.public-page .landing .weekboard li:nth-child(2) { animation-delay: 0.24s; }
+body.public-page .landing .weekboard li:nth-child(3) { animation-delay: 0.3s; }
+body.public-page .landing .weekboard li:nth-child(4) { animation-delay: 0.36s; }
+body.public-page .landing .weekboard li:nth-child(5) { animation-delay: 0.42s; }
+body.public-page .landing .weekboard li:nth-child(6) { animation-delay: 0.48s; }
+body.public-page .landing .weekboard li:nth-child(7) { animation-delay: 0.54s; }
+body.public-page .landing .landing-steps article,
+body.public-page .landing .landing-offers article {
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+body.public-page .landing .landing-steps article:hover,
+body.public-page .landing .landing-offers article:hover {
+  transform: translateY(-3px);
+  border-color: #b7ddd2;
+  box-shadow: 0 12px 28px #16312e12;
+}
+@media (prefers-reduced-motion: reduce) {
+  body.public-page .landing .landhero-copy,
+  body.public-page .landing .weekboard,
+  body.public-page .landing .weekboard li {
+    animation: none;
+  }
+  body.public-page .landing .landing-steps article,
+  body.public-page .landing .landing-offers article {
+    transition: none;
+  }
+  body.public-page .landing .landing-steps article:hover,
+  body.public-page .landing .landing-offers article:hover {
+    transform: none;
+    box-shadow: none;
+  }
+}
 body.public-page > main > .site-footer {
   width: min(1120px, calc(100% - 40px));
   margin: 0 auto;
