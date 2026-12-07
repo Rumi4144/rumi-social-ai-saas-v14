@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
 import { signIn } from "next-auth/react";
 
@@ -10,11 +10,28 @@ function safeCallbackUrl(value: string | null) {
   return value;
 }
 
+function safeEmailPrefill(value: string | null) {
+  if (!value) return "";
+  const email = value.trim().toLowerCase();
+  if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return "";
+  return email;
+}
+
 export default function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [msg, setMsg] = useState("");
   const [signingIn, setSigningIn] = useState(false);
+  const [emailPrefill, setEmailPrefill] = useState(false);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const prefill = safeEmailPrefill(params.get("email"));
+    if (prefill) {
+      setEmail(prefill);
+      setEmailPrefill(true);
+    }
+  }, []);
 
   async function go(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -65,7 +82,7 @@ export default function Login() {
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           autoComplete="email"
-          autoFocus
+          autoFocus={!emailPrefill}
           required
         />
 
@@ -76,6 +93,7 @@ export default function Login() {
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           autoComplete="current-password"
+          autoFocus={emailPrefill}
           required
           minLength={8}
         />

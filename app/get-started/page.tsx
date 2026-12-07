@@ -5,9 +5,9 @@ import { prisma } from "@/lib/prisma";
 import { tenantContext } from "@/lib/auth/context";
 
 export const metadata = {
-  title: "Start free",
+  title: "Get started",
   description:
-    "Start your free week of posts with Rumi Social AI. Verify your email to unlock 100 trial credits—no card required.",
+    "See what you unlock with Rumi Social AI—100 trial credits, approve-before-publish, no card required—then continue to signup.",
 };
 
 export default async function GetStartedPage() {
@@ -34,17 +34,20 @@ export default async function GetStartedPage() {
           <img src="/icons/icon-32.png" alt="" width={36} height={36} />
           Rumi Social AI
         </Link>
-        <div className="eyebrow">START FREE</div>
-        <h1>Start your free week of posts.</h1>
-        <p>
-          Verify your email to unlock 100 trial credits. No card required—and you approve every post before anything goes live.
-        </p>
+        <div className="eyebrow">GET STARTED</div>
+        <h1>Here&apos;s what you unlock.</h1>
+        <p>Start free when you&apos;re ready—no card required.</p>
+        <ol className="signup-next">
+          <li>100 trial credits for one prepared week of posts</li>
+          <li>You approve every post before anything goes live</li>
+          <li>Download, schedule, or publish when you&apos;re ready</li>
+        </ol>
         <Link className="button" href="/signup">
           Continue to signup
         </Link>
         <p>
-          Already registered? <Link href="/login">Sign in</Link>. Or{" "}
-          <Link href="/">back to the homepage</Link>.
+          Already registered? <Link href="/login">Sign in</Link>. Or see the{" "}
+          <Link href="/#faq">FAQ</Link> / <Link href="/">homepage</Link>.
         </p>
       </div>
     </div>

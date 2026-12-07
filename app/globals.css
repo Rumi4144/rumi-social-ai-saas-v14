@@ -140,6 +140,7 @@ body.authenticated>main{margin-left:250px;width:calc(100% - 250px);max-width:150
 .skip-link{position:absolute;left:12px;top:-48px;z-index:1000;padding:10px 14px;border-radius:10px;background:var(--rumi-teal,#126b5e);color:#fff;font-weight:700;text-decoration:none}
 .skip-link:focus{top:12px}
 .signup-next{margin:18px 0 24px;padding-left:1.2rem;color:var(--rumi-muted,#5b736f);line-height:1.7}
+.field-hint{display:block;margin:6px 0 0;color:var(--rumi-muted,#5b736f);font-size:13px;line-height:1.4}
 .loginbox .textlink{background:none;border:0;padding:0;color:var(--rumi-teal,#126b5e);font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .landing-plan-note{margin:14px 0 0;color:var(--rumi-muted);font-size:14px;line-height:1.55}
 .landing-faq{margin:0;padding:8px 8vw 28px;max-width:1120px}

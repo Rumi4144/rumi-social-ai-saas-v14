@@ -2,14 +2,16 @@
 
 import { FormEvent, use, useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { signOut } from "next-auth/react";
 
 type Preview =
   | { status: "loading" }
   | { status: "invalid" }
   | { status: "expired"; organizationName?: string }
   | { status: "accepted"; organizationName?: string }
-  | { status: "valid"; organizationName: string };
+  | { status: "valid"; organizationName: string; email: string };
+
+type SessionUser = { email?: string | null } | null;
 
 export default function InvitePage({
   params,
@@ -17,13 +19,14 @@ export default function InvitePage({
   params: Promise<{ token: string }>;
 }) {
   const { token } = use(params);
-  const router = useRouter();
 
   const [preview, setPreview] = useState<Preview>({ status: "loading" });
+  const [sessionUser, setSessionUser] = useState<SessionUser | undefined>(undefined);
   const [name, setName] = useState("");
   const [password, setPassword] = useState("");
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
+  const [acceptedEmail, setAcceptedEmail] = useState("");
 
   useEffect(() => {
     const controller = new AbortController();
@@ -44,6 +47,19 @@ export default function InvitePage({
       });
     return () => controller.abort();
   }, [token]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void fetch("/api/auth/session", { signal: controller.signal, cache: "no-store" })
+      .then(async (response) => {
+        const data = await response.json().catch(() => null);
+        setSessionUser(data?.user ?? null);
+      })
+      .catch((error) => {
+        if (error.name !== "AbortError") setSessionUser(null);
+      });
+    return () => controller.abort();
+  }, []);
 
   async function accept(e: FormEvent) {
     e.preventDefault();
@@ -74,17 +90,24 @@ export default function InvitePage({
         return;
       }
 
-      setMessage("You're in. Taking you to sign in…");
-
-      setTimeout(() => {
-        router.push("/login");
-      }, 800);
+      const email =
+        typeof data?.email === "string" && data.email.includes("@")
+          ? data.email.trim().toLowerCase()
+          : preview.status === "valid"
+            ? preview.email
+            : "";
+      setAcceptedEmail(email);
+      setPassword("");
     } catch {
       setMessage("This invite link isn't valid anymore. Ask your teammate for a new one.");
     } finally {
       setSaving(false);
     }
   }
+
+  const signedInEmail = sessionUser?.email?.trim().toLowerCase() || "";
+  const showSignedInGate =
+    preview.status === "valid" && sessionUser !== undefined && Boolean(signedInEmail) && !acceptedEmail;
 
   return (
     <div className="loginwrap">
@@ -136,7 +159,7 @@ export default function InvitePage({
           </>
         )}
 
-        {preview.status === "accepted" && (
+        {preview.status === "accepted" && !acceptedEmail && (
           <>
             <h1>This invite was already used.</h1>
             <p>
@@ -155,11 +178,67 @@ export default function InvitePage({
           </>
         )}
 
-        {preview.status === "valid" && (
+        {acceptedEmail && (
+          <>
+            <h1>You&apos;re in. Sign in to continue.</h1>
+            <p>
+              Your invite for {acceptedEmail} is ready. Sign in with that email to start reviewing posts with your
+              team.
+            </p>
+            <ol className="signup-next">
+              <li>Sign in with your invite email</li>
+              <li>Open This Week with your team</li>
+              <li>Review and approve posts together</li>
+            </ol>
+            <Link className="button" href={`/login?email=${encodeURIComponent(acceptedEmail)}`}>
+              Continue to sign in
+            </Link>
+            <p>
+              <Link href="/">Back to the homepage</Link>
+            </p>
+          </>
+        )}
+
+        {showSignedInGate && preview.status === "valid" && (
+          <>
+            <h1>Join {preview.organizationName} on Rumi.</h1>
+            <p>
+              You&apos;re signed in as <b>{signedInEmail}</b>. This invite is for <b>{preview.email}</b>.
+            </p>
+            {signedInEmail === preview.email ? (
+              <>
+                <p>Continue to your workspace, or sign out if you need to accept this invite again later.</p>
+                <Link className="button" href="/post-login">
+                  Continue to your workspace
+                </Link>
+              </>
+            ) : (
+              <>
+                <p>Sign out first, then accept this invite with the invited email.</p>
+                <button
+                  type="button"
+                  className="button"
+                  onClick={() => signOut({ callbackUrl: `/invite/${token}` })}
+                >
+                  Sign out to accept invite
+                </button>
+              </>
+            )}
+            <p>
+              <Link href="/">Back to the homepage</Link>
+            </p>
+          </>
+        )}
+
+        {preview.status === "valid" && !acceptedEmail && sessionUser === undefined && (
+          <p role="status">One moment…</p>
+        )}
+
+        {preview.status === "valid" && !acceptedEmail && !showSignedInGate && sessionUser !== undefined && (
           <form onSubmit={accept}>
             <h1>Join {preview.organizationName} on Rumi.</h1>
             <p>
-              Create your password to accept the invite and start reviewing posts with your team.
+              Accepting for <b>{preview.email}</b>. Create your password to join the team and start reviewing posts.
             </p>
 
             <label htmlFor="invite-name">Your name</label>
@@ -183,6 +262,7 @@ export default function InvitePage({
               required
               minLength={8}
             />
+            <p className="field-hint">At least 8 characters.</p>
 
             <button type="submit" className="button" disabled={saving}>
               {saving ? "Accepting…" : "Accept invite"}
@@ -195,7 +275,8 @@ export default function InvitePage({
             )}
 
             <p>
-              Already have an account? <Link href="/login">Sign in</Link>. Or{" "}
+              Already have an account?{" "}
+              <Link href={`/login?email=${encodeURIComponent(preview.email)}`}>Sign in</Link>. Or{" "}
               <Link href="/">back to the homepage</Link>.
             </p>
           </form>

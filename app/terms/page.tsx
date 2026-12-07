@@ -17,6 +17,10 @@ export default function TermsPage() {
       <p className="legal-nav">
         <Link href="/">Home</Link>
         {" · "}
+        <Link href="/#faq">FAQ</Link>
+        {" · "}
+        <Link href="/contact">Contact</Link>
+        {" · "}
         <Link href="/signup">Start free</Link>
         {" · "}
         <Link href="/login">Sign in</Link>
