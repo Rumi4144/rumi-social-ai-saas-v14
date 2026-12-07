@@ -37,7 +37,7 @@ export default function Login() {
   }
 
   return (
-    <main className="loginwrap">
+    <div className="loginwrap">
       <form className="loginbox" onSubmit={go}>
         <div className="eyebrow">RUMI SOCIAL AI</div>
 
@@ -83,6 +83,6 @@ export default function Login() {
 
         <small>Protected workspace · encrypted provider credentials</small>
       </form>
-    </main>
+    </div>
   );
 }

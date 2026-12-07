@@ -119,7 +119,7 @@ export default async function RootLayout({
         <main>
           <ScrollToTop />
           {children}
-          <footer style={{ padding: "24px", display: "flex", gap: "24px", flexWrap: "wrap" }}>
+          <footer className="site-footer">
             <Link href="/privacy">Privacy Policy</Link>
             <Link href="/terms">Terms of Service</Link>
             <a href="https://www.youtube.com/t/terms" target="_blank" rel="noreferrer">YouTube Terms of Service</a>

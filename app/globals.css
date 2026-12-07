@@ -152,7 +152,6 @@ main button:not(.button):not(.mobile-menu-toggle){font:inherit;min-height:38px;b
 .user-activity small{display:block;margin-top:6px;color:#536c69;line-height:1.4}
 .activity-status{display:inline-block;white-space:nowrap;padding:5px 10px;border-radius:16px;color:#173b32;font-size:13px;font-weight:700}
 .activity-pagination{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap}
-
 /* Creative workspace palette */
 :root {
   --rumi-bg: #f7f5fb;
@@ -243,4 +242,380 @@ body.public-page .landing, body.public-page main.loginwrap {
   width: 100%;
   max-width: none;
   margin: 0;
+}
+.site-footer{padding:24px;display:flex;gap:24px;flex-wrap:wrap}
+.landing nav .landing-brand{margin-left:0;display:flex;align-items:center;gap:12px;color:inherit;text-decoration:none;font-weight:700}
+.landing-brand img{border-radius:10px;display:block}
+.landing-actions{display:flex;flex-wrap:wrap;align-items:center;gap:14px 22px;margin-top:8px}
+.landing-actions .demolink{margin:0}
+.landing-steps,.landing-offers,.landing-plans{margin:0;padding:8px 8vw 28px;max-width:1120px}
+.landing-steps,.landing-offers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.landing-steps article,.landing-offers article,.landing-plan{background:#fff;border:1px solid var(--rumi-line);border-radius:16px;padding:18px 16px}
+.landing-steps b{color:var(--rumi-teal);font-size:12px;letter-spacing:.08em}
+.landing-steps h2,.landing-offers h2,.landing-plan h3{margin:8px 0 6px;font-size:18px}
+.landing-steps p,.landing-offers p,.landing-plan p:not(.landing-price){margin:0 0 8px;color:var(--rumi-muted);font-size:14px;line-height:1.5}
+.landing-plans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.landing-plans-intro{grid-column:1 / -1}
+.landing-plans-intro h2{margin:8px 0;font-size:clamp(28px,4vw,40px)}
+.landing-plans-intro p{color:var(--rumi-muted);max-width:640px}
+.landing-plan.featured{background:#e7f3ee;border-color:#b7ddd2}
+.landing-price{font-size:28px;letter-spacing:-.04em;color:var(--rumi-ink);font-weight:700}
+.landing-price small{font-size:14px;font-weight:550;color:var(--rumi-muted)}
+.promise .button{margin-top:8px}
+body.public-page>main>.site-footer{max-width:1120px;margin:0;padding:28px 8vw 56px;border-top:1px solid var(--rumi-line);color:var(--rumi-muted);font-size:13px}
+@media(max-width:900px){.landing-steps,.landing-offers,.landing-plans{grid-template-columns:1fr 1fr}}
+@media(max-width:600px){.landing-steps,.landing-offers,.landing-plans{grid-template-columns:minmax(0,1fr);padding:8px 22px 24px}.landing-actions .demolink{margin:0}}
+
+/* Public marketing pages fill the viewport. The app shell's sidebar offset stays on signed-in pages. */
+body.public-page > main {
+  margin: 0;
+  padding: 0;
+  max-width: none;
+  width: 100%;
+}
+body.public-page .landing {
+  min-height: 100vh;
+  background:
+    radial-gradient(880px 420px at 100% -8%, #d7efe6 0%, transparent 62%),
+    radial-gradient(640px 360px at -8% 18%, #e7f3ee 0%, transparent 58%),
+    #f4faf7;
+  color: var(--rumi-ink);
+}
+body.public-page .landing-inner {
+  width: min(1120px, calc(100% - 40px));
+  margin-inline: auto;
+}
+body.public-page .landing-bar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: #f4faf7ee;
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--rumi-line);
+}
+body.public-page .landing-bar-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 72px;
+}
+body.public-page .landing-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  color: var(--rumi-ink);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  text-decoration: none;
+}
+body.public-page .landing-brand img {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  display: block;
+}
+body.public-page .landing nav {
+  display: flex;
+  align-items: center;
+  gap: 8px 18px;
+  margin: 0;
+  padding: 0;
+}
+body.public-page .landing nav a {
+  margin: 0;
+  padding: 8px 2px;
+  color: var(--rumi-ink);
+  background: transparent;
+  text-decoration: none;
+  font-weight: 600;
+}
+body.public-page .landing nav a:hover {
+  background: transparent;
+  color: var(--rumi-teal);
+}
+body.public-page .landing nav a.button,
+body.public-page .landing .button {
+  padding: 10px 16px;
+  background: var(--rumi-teal);
+  color: #fff;
+  white-space: nowrap;
+}
+body.public-page .landing nav a.button:hover,
+body.public-page .landing .button:hover {
+  background: #0e574d;
+  color: #fff;
+}
+body.public-page .landing .landhero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(280px, 0.85fr);
+  gap: 36px;
+  align-items: center;
+  max-width: none;
+  padding: 56px 0 28px;
+}
+body.public-page .landing .landhero h1 {
+  max-width: 16ch;
+  margin: 10px 0 12px;
+  font-size: clamp(40px, 4.6vw, 64px);
+  line-height: 1.02;
+  letter-spacing: -0.045em;
+}
+body.public-page .landing .landhero p {
+  max-width: 46ch;
+  margin: 0;
+  color: var(--rumi-muted);
+  font-size: 18px;
+  line-height: 1.6;
+}
+body.public-page .landing .landhero-copy > span {
+  color: var(--rumi-teal);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+}
+body.public-page .landing .landing-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 20px;
+  margin-top: 22px;
+}
+body.public-page .landing .demolink {
+  margin: 0;
+  color: var(--rumi-teal);
+  font-weight: 650;
+  text-decoration: none;
+}
+body.public-page .weekboard {
+  position: static;
+  inset: auto;
+  display: block;
+  width: auto;
+  height: auto;
+  overflow: visible;
+  background: #fff;
+  border: 1px solid var(--rumi-line);
+  border-radius: 20px;
+  padding: 16px 16px 12px;
+  box-shadow: 0 16px 40px #16312e0c;
+  color: var(--rumi-ink);
+}
+body.public-page .weekboard-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 10px;
+}
+body.public-page .weekboard-head span {
+  color: var(--rumi-teal);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+body.public-page .weekboard ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+body.public-page .weekboard li {
+  display: grid;
+  grid-template-columns: 42px 72px minmax(0, 1fr);
+  gap: 8px;
+  align-items: center;
+  padding: 7px 8px;
+  border-radius: 10px;
+  background: #f3faf7;
+  color: #16312e;
+  font-size: 13px;
+}
+body.public-page .weekboard li b {
+  color: var(--rumi-muted);
+  font-size: 12px;
+}
+body.public-page .weekboard .kind {
+  width: max-content;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #e7f3ee;
+  color: #174b40;
+  font-size: 11px;
+  font-weight: 700;
+}
+body.public-page .weekboard .kind.reel {
+  background: #123f36;
+  color: #fff;
+}
+body.public-page .weekboard > p {
+  margin: 10px 2px 4px;
+  color: var(--rumi-muted);
+  font-size: 12px;
+}
+body.public-page .landing-section-intro,
+body.public-page .landing-plans-intro {
+  grid-column: 1 / -1;
+}
+body.public-page .landing-section-intro h2,
+body.public-page .landing-plans-intro h2 {
+  margin: 8px 0;
+  font-size: clamp(28px, 3vw, 36px);
+}
+body.public-page .landing .landing-steps,
+body.public-page .landing .landing-offers,
+body.public-page .landing .landing-plans {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  width: min(1120px, calc(100% - 40px));
+  max-width: none;
+  margin: 8px auto 0;
+  padding: 28px 0;
+}
+body.public-page .landing .landing-steps article,
+body.public-page .landing .landing-offers article,
+body.public-page .landing .landing-plan {
+  background: #fff;
+  border: 1px solid var(--rumi-line);
+  border-radius: 16px;
+  padding: 18px 16px;
+}
+body.public-page .landing .landing-steps b {
+  color: var(--rumi-teal);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+}
+body.public-page .landing .landing-steps h3,
+body.public-page .landing .landing-offers h2,
+body.public-page .landing .landing-plan h3 {
+  margin: 8px 0 6px;
+  font-size: 18px;
+}
+body.public-page .landing .landing-steps p,
+body.public-page .landing .landing-offers p,
+body.public-page .landing .landing-plan p:not(.landing-price) {
+  margin: 0 0 8px;
+  color: var(--rumi-muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+body.public-page .landing .landing-plans {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  scroll-margin-top: 88px;
+}
+body.public-page .landing .landing-plan.featured {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 24px;
+  background: #e7f3ee;
+  border-color: #b7ddd2;
+}
+body.public-page .landing .landing-plan.featured h3,
+body.public-page .landing .landing-plan.featured p {
+  margin: 0;
+}
+body.public-page .landing .landing-plan.featured .button {
+  margin-left: auto;
+}
+body.public-page .landing .landing-price {
+  margin: 0 0 8px;
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  color: var(--rumi-ink);
+}
+body.public-page .landing .landing-price small {
+  font-size: 14px;
+  font-weight: 550;
+  color: var(--rumi-muted);
+}
+body.public-page .landing .landing-plan .button,
+body.public-page .landing .landing-plan > a {
+  display: inline-block;
+  margin-top: 8px;
+}
+body.public-page .landing .promise {
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: 28px;
+  align-items: center;
+  width: min(1120px, calc(100% - 40px));
+  margin: 12px auto 56px;
+  padding: 36px;
+  background: #123f36;
+  color: #fff;
+  border: 0;
+  border-radius: 20px;
+}
+body.public-page .landing .promise h2 {
+  margin: 8px 0 0;
+  color: #fff;
+  font-size: clamp(28px, 3vw, 40px);
+}
+body.public-page .landing .promise p,
+body.public-page .landing .promise .eyebrow {
+  color: #d5ebe4;
+}
+body.public-page .landing .promise .button {
+  margin-top: 16px;
+  background: #fff;
+  color: #123f36;
+}
+body.public-page .landing .promise .button:hover {
+  background: #e7f3ee;
+  color: #0e574d;
+}
+body.public-page > main > .site-footer {
+  width: min(1120px, calc(100% - 40px));
+  margin: 0 auto;
+  padding: 8px 0 48px;
+  border-top: 0;
+}
+@media (max-width: 900px) {
+  body.public-page .landing .landhero,
+  body.public-page .landing .promise,
+  body.public-page .landing .landing-steps,
+  body.public-page .landing .landing-offers {
+    grid-template-columns: 1fr;
+  }
+  body.public-page .landing .landing-plans {
+    grid-template-columns: 1fr 1fr;
+  }
+  body.public-page .landing .landhero h1 {
+    max-width: none;
+  }
+}
+@media (max-width: 640px) {
+  body.public-page .landing-inner,
+  body.public-page .landing .landing-steps,
+  body.public-page .landing .landing-offers,
+  body.public-page .landing .landing-plans,
+  body.public-page .landing .promise,
+  body.public-page > main > .site-footer {
+    width: min(1120px, calc(100% - 32px));
+  }
+  body.public-page .landing .landing-plans,
+  body.public-page .landing .landing-steps,
+  body.public-page .landing .landing-offers {
+    grid-template-columns: 1fr;
+  }
+  body.public-page .landing .landing-plan.featured .button {
+    margin-left: 0;
+  }
+  body.public-page .landing-bar-inner {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    padding: 12px 0;
+  }
+  body.public-page .landing .landhero {
+    padding-top: 32px;
+  }
+  body.public-page .landing .promise {
+    padding: 24px;
+  }
 }
