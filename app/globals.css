@@ -243,7 +243,10 @@ body.public-page .landing, body.public-page main.loginwrap {
   max-width: none;
   margin: 0;
 }
-.site-footer{padding:24px;display:flex;gap:24px;flex-wrap:wrap}
+.site-footer{padding:24px;display:flex;flex-direction:column;gap:16px}
+.site-footer-cta{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px}
+.site-footer-cta span{color:var(--rumi-ink);font-weight:650}
+.site-footer-links{display:flex;flex-wrap:wrap;gap:16px 24px}
 .landing nav .landing-brand{margin-left:0;display:flex;align-items:center;gap:12px;color:inherit;text-decoration:none;font-weight:700}
 .landing-brand img{border-radius:10px;display:block}
 .landing-actions{display:flex;flex-wrap:wrap;align-items:center;gap:14px 22px;margin-top:8px}
@@ -658,8 +661,30 @@ body.public-page .landing .landing-offers article:hover {
 body.public-page > main > .site-footer {
   width: min(1120px, calc(100% - 40px));
   margin: 0 auto;
-  padding: 8px 0 48px;
-  border-top: 0;
+  padding: 28px 0 48px;
+  border-top: 1px solid var(--rumi-line);
+  color: var(--rumi-muted);
+  font-size: 13px;
+}
+body.public-page > main > .site-footer .site-footer-cta {
+  padding-bottom: 4px;
+}
+body.public-page > main > .site-footer .site-footer-cta .button {
+  padding: 10px 16px;
+  background: var(--rumi-teal);
+  color: #fff;
+}
+body.public-page > main > .site-footer .site-footer-cta a:not(.button) {
+  color: var(--rumi-teal);
+  font-weight: 650;
+  text-decoration: none;
+}
+body.public-page > main > .site-footer .site-footer-links a {
+  color: var(--rumi-muted);
+  text-decoration: none;
+}
+body.public-page > main > .site-footer .site-footer-links a:hover {
+  color: var(--rumi-teal);
 }
 @media (max-width: 900px) {
   body.public-page .landing .landhero,
