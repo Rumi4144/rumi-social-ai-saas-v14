@@ -25,6 +25,10 @@ export default async function NotFound() {
               <Link href="/signup">Start free</Link>
               {" · "}
               <Link href="/login">Sign in</Link>
+              {" · "}
+              <Link href="/#faq">FAQ</Link>
+              {" · "}
+              <Link href="/contact">Contact</Link>
             </p>
           </>
         )}

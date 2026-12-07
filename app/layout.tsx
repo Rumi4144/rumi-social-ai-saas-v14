@@ -85,7 +85,7 @@ export default async function RootLayout({
           <div className="logo">
             <img src="/icons/icon-192.png" alt="Rumi Social AI" width={64} height={64} style={{ display: "block", borderRadius: 12, marginBottom: 12 }} />
             RUMI <b>SOCIAL AI</b>
-            <small>CREATIVE OS</small>
+            <small>YOUR WORKSPACE</small>
             {workspaceName && (
               <div
                 style={{
@@ -146,7 +146,7 @@ export default async function RootLayout({
 
             {session?.user && <SignOutButton />}
           </nav>
-          <div className="sidefoot">Standalone SaaS V2 · Beta</div>
+          <div className="sidefoot">Beta</div>
         </MobileNavigation>
         )}
         <main id="main-content">
