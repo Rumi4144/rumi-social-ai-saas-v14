@@ -58,13 +58,44 @@ export default function OnboardingPage() {
       </p>
     )}
     {loaded && !canManage && message !== "Sign in to set up your business." && (
-      <p>Your workspace owner can finish setup. <a href="/dashboard">Return to This Week</a>.</p>
+      <p>
+        Ask your workspace owner to finish setup, then you can review posts together.{" "}
+        <a href="/dashboard">Return to This Week</a>.
+      </p>
     )}
     <form onSubmit={finish} className="card" style={{ marginTop: 24, maxWidth: 900 }}>
       <fieldset disabled={!loaded || !canManage || Boolean(busy)} style={{ border: 0, padding: 0, display: "grid", gap: 20, minWidth: 0 }}>
-        <label style={fieldStyle}>Business name<input style={inputStyle} value={brand} onChange={event => { setBrand(event.target.value); setReview(null); }} minLength={2} maxLength={160} required placeholder="Your business name" /></label>
-        <label style={fieldStyle}>Business website<input style={inputStyle} value={website} onChange={event => changedWebsite(event.target.value)} maxLength={2000} inputMode="url" placeholder="https://yourbusiness.com" />
-          <small>No website yet? Add a short description below.</small></label>
+        <label style={fieldStyle} htmlFor="onboarding-brand">
+          Business name
+          <input
+            id="onboarding-brand"
+            style={inputStyle}
+            value={brand}
+            onChange={(event) => {
+              setBrand(event.target.value);
+              setReview(null);
+            }}
+            autoComplete="organization"
+            minLength={2}
+            maxLength={160}
+            required
+            placeholder="Your business name"
+          />
+        </label>
+        <label style={fieldStyle} htmlFor="onboarding-website">
+          Business website
+          <input
+            id="onboarding-website"
+            style={inputStyle}
+            value={website}
+            onChange={(event) => changedWebsite(event.target.value)}
+            autoComplete="url"
+            maxLength={2000}
+            inputMode="url"
+            placeholder="https://yourbusiness.com"
+          />
+          <small>No website yet? Add a short description below.</small>
+        </label>
         <div><button type="button" onClick={readWebsite} disabled={!website.trim() || brand.trim().length < 2}>{busy === "read" ? "Reading your website…" : "Read my website"}</button></div>
         {review && <section style={{ padding: 20, background: "#eef7f2", borderRadius: 16 }}>
           <h2>What we found on your website</h2>

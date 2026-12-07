@@ -135,6 +135,7 @@ export default function Signup() {
                   required
                   autoFocus={key === "name"}
                 />
+                {key === "password" ? <span className="field-hint">At least 8 characters.</span> : null}
               </label>
             ))}
 
@@ -160,7 +161,10 @@ export default function Signup() {
               <SignupChallenge key={attempt} siteKey={protection.siteKey} onToken={setChallenge} />
             )}
             {protection?.mode === "unavailable" && (
-              <p role="alert">Signup is temporarily unavailable. Try again later.</p>
+              <p role="alert">
+                Signup is temporarily unavailable.{" "}
+                <Link href="/contact">Contact us</Link> if you need help.
+              </p>
             )}
 
             <button

@@ -108,6 +108,7 @@ export default function ResetPassword() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
             />
+            <p className="field-hint">At least 8 characters.</p>
 
             <label htmlFor="confirm-password">Confirm password</label>
             <input

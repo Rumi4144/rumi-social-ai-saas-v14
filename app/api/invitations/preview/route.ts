@@ -15,6 +15,7 @@ export async function GET(req: Request) {
   const invitation = await prisma.invitation.findUnique({
     where: { tokenHash: hashToken(token) },
     select: {
+      email: true,
       acceptedAt: true,
       expiresAt: true,
       organization: { select: { name: true } },
@@ -42,5 +43,6 @@ export async function GET(req: Request) {
   return NextResponse.json({
     status: "valid" as const,
     organizationName: invitation.organization.name,
+    email: invitation.email.trim().toLowerCase(),
   });
 }
