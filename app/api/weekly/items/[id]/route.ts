@@ -31,9 +31,9 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
         const reference = savedItemMedia(item.mediaUrl);
         if (!reference || (requiresVideo(item.type) && reference.kind !== "video")) return { status: 409, error: requiresVideo(item.type) ? "Finish the video before approving this post." : "This post needs its finished image before approval." };
         const asset = await tx.mediaAsset.findFirst({ where: { id: reference.id, organizationId: ctx.organizationId, contentItemId: id, campaignId: item.campaignId, status: "ready", kind: reference.kind === "video" ? "campaign_video" : "social_creative" } });
-        if (!asset?.url || (reference.kind === "video" && (asset.metadata as { contentType?: string } | null)?.contentType !== "video/mp4")) return { status: 409, error: "The finished media is unavailable. Ask Admin to finish this post before approval." };
+        if (!asset?.url || (reference.kind === "video" && (asset.metadata as { contentType?: string } | null)?.contentType !== "video/mp4")) return { status: 409, error: "The finished media is unavailable. Request changes so your workspace team can finish this post before approval." };
         const pending = await tx.job.findFirst({ where: { organizationId: ctx.organizationId, type: "CONTENT_CHANGE_REQUEST", status: "pending", payload: { path: ["contentItemId"], equals: id } } });
-        if (pending) return { status: 409, error: "Your changes are still with Admin. Review the updated post when they are complete." };
+        if (pending) return { status: 409, error: "Your changes are still with your workspace team. Review the updated post when they are complete." };
         if (item.status !== "approved") {
           await tx.contentItem.update({ where: { id }, data: { status: "approved" } });
           await tx.auditLog.create({ data: { organizationId: ctx.organizationId, userId: ctx.userId, action: "weekly.post_approved", resource: "content_item", resourceId: id } });
