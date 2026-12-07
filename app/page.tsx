@@ -4,11 +4,11 @@ import { auth } from "@/auth";
 import { TRIAL_PACKAGE, type WeeklyMix } from "@/lib/billing/packages";
 
 export const metadata = {
-  title: "Rumi Social AI — A week of posts, ready to approve",
-  description: "Rumi prepares a week of on-brand social posts and reels from your business. Review every piece before you download, schedule, or publish it. Start with 100 credits.",
+  title: "Rumi Social AI — A week of posts, ready when you are",
+  description: "Rumi prepares a week of on-brand social posts and reels from your business. Review, approve, then download, schedule, or publish. Start with 100 credits.",
   openGraph: {
-    title: "Rumi Social AI — A week of posts, ready to approve",
-    description: "Strategy, design, reels, and captions for the week ahead. Nothing is posted until you approve it.",
+    title: "Rumi Social AI — A week of posts, ready when you are",
+    description: "Strategy, design, reels, and captions for the week ahead—ready for your review before anything goes live.",
     url: "https://rumisocialai.com",
     siteName: "Rumi Social AI",
   },
@@ -62,9 +62,9 @@ export default async function Home() {
 
       <section className="landhero landing-inner">
         <div className="landhero-copy">
-          <span>A WEEK OF POSTS, READY TO APPROVE</span>
-          <h1>Your next seven days of social, prepared together.</h1>
-          <p>Rumi turns your products, photos, and brand voice into a week of posts and reels. You review every piece before it is downloaded, scheduled, or published.</p>
+          <span>A WEEK OF POSTS, READY WHEN YOU ARE</span>
+          <h1>Your next seven days of social, ready to share.</h1>
+          <p>Rumi turns your products, photos, and brand voice into a week of posts and reels—so you can review, approve, and publish with confidence.</p>
           <div className="landing-actions">
             <Link className="button gold" href="/signup">Start with 100 credits</Link>
             <a className="demolink" href="#trial">See the free trial</a>
@@ -84,14 +84,14 @@ export default async function Home() {
               </li>
             ))}
           </ol>
-          <p>A sample mix. Nothing is posted until you approve it.</p>
+          <p>A sample mix. You approve every post before it goes live.</p>
         </aside>
       </section>
 
       <section className="landing-steps landing-inner" aria-label="How a week is prepared">
         <div className="landing-section-intro">
           <span className="eyebrow">HOW IT WORKS</span>
-          <h2>Six steps. You keep the last word.</h2>
+          <h2>Six clear steps from brief to publish.</h2>
         </div>
         {STEPS.map(([index, title, copy]) => (
           <article key={index}>
@@ -105,7 +105,7 @@ export default async function Home() {
       <section className="landing-offers landing-inner" aria-label="What you get">
         <article>
           <span className="eyebrow">THIS WEEK</span>
-          <h2>Seven days, prepared together.</h2>
+          <h2>Seven days, ready for your week.</h2>
           <p>Your free trial includes one pack. Approved posts stay in the week they belong to.</p>
         </article>
         <article>
@@ -115,7 +115,7 @@ export default async function Home() {
         </article>
         <article>
           <span className="eyebrow">YOUR APPROVAL</span>
-          <h2>You decide what goes live.</h2>
+          <h2>You choose what goes live.</h2>
           <p>Review the photo, caption, and date. Downloading and posting a saved post does not spend extra credits.</p>
         </article>
       </section>
@@ -138,10 +138,10 @@ export default async function Home() {
       <section className="promise landing-inner">
         <div>
           <span className="eyebrow">START THIS WEEK</span>
-          <h2>A creative department that waits for your approval.</h2>
+          <h2>Your creative department for the week ahead.</h2>
         </div>
         <div>
-          <p>Give Rumi a product, service, or campaign idea. It prepares the posts, and you decide what is worth publishing.</p>
+          <p>Give Rumi a product, service, or campaign idea. It prepares the posts so you can publish with confidence.</p>
           <Link className="button" href="/signup">Create your workspace</Link>
         </div>
       </section>
