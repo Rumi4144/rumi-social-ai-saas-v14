@@ -38,13 +38,17 @@ export default function VerifyEmail({ token }: { token: string }) {
   return (
     <div className="loginwrap">
       <section className="loginbox">
+        <Link href="/" className="login-brand">
+          <img src="/icons/icon-32.png" alt="" width={36} height={36} />
+          Rumi Social AI
+        </Link>
         <div className="eyebrow">START FREE</div>
         <h1>{verified ? "You're verified. Welcome in." : "One click to unlock your free week."}</h1>
 
         {verified ? (
           <>
             <p>
-              Your workspace is ready with 100 trial credits. Sign in to prepare your first week of posts.
+              You&apos;re in—100 trial credits are ready. Sign in to prepare your first week of posts.
             </p>
             <Link className="button" href="/login">
               Sign in to continue

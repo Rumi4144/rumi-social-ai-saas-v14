@@ -62,7 +62,7 @@ export default function InvitePage({
     <div className="loginwrap">
       <form className="loginbox" onSubmit={accept}>
         <Link href="/" className="login-brand">
-          <img src="/rumi-social-icon.png" alt="" width={36} height={36} />
+          <img src="/icons/icon-32.png" alt="" width={36} height={36} />
           Rumi Social AI
         </Link>
         <div className="eyebrow">YOUR INVITE</div>

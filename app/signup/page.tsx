@@ -61,7 +61,7 @@ export default function Signup() {
       }
       setMsg(
         result.message ||
-          "Check your inbox and spam folder for a verification link. Your workspace will be created after you confirm your email.",
+          "Check your inbox and spam folder for a verification link. Your account will be ready after you confirm your email.",
       );
       setF((value) => ({ ...value, password: "" }));
       setChallenge("");
@@ -79,7 +79,7 @@ export default function Signup() {
     <div className="loginwrap">
       <form className="loginbox" onSubmit={go}>
         <Link href="/" className="login-brand">
-          <img src="/rumi-social-icon.png" alt="" width={36} height={36} />
+          <img src="/icons/icon-32.png" alt="" width={36} height={36} />
           Rumi Social AI
         </Link>
         <div className="eyebrow">START FREE</div>

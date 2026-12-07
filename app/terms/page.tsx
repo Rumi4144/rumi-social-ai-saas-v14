@@ -8,7 +8,7 @@ export const metadata = {
 
 export default function TermsPage() {
   return (
-    <main className="legalpage">
+    <div className="legalpage">
       <div className="eyebrow">RUMI SOCIAL AI</div>
       <h1>Terms of Service</h1>
       <p className="legal-lead">
@@ -100,6 +100,6 @@ export default function TermsPage() {
         Questions concerning these Terms may be sent to{" "}
         <a href="mailto:rumi@rumiguitars.com">rumi@rumiguitars.com</a>.
       </p>
-    </main>
+    </div>
   );
 }

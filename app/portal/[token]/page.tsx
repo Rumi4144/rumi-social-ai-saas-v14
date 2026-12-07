@@ -27,7 +27,7 @@ export default async function Portal({
   if (!campaign) notFound();
 
   return (
-    <main className="portal">
+    <div className="portal">
       <div className="portalbrand">READY FOR YOUR REVIEW</div>
       <h1>{campaign.title}</h1>
       <p>
@@ -46,6 +46,6 @@ export default async function Portal({
         allowComments={share.allowComments}
         status={share.status}
       />
-    </main>
+    </div>
   );
 }

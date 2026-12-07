@@ -4,6 +4,12 @@ import { FormEvent, useState } from "react";
 import Link from "next/link";
 import { signIn } from "next-auth/react";
 
+function safeCallbackUrl(value: string | null) {
+  if (!value || !value.startsWith("/") || value.startsWith("//")) return "/post-login";
+  if (value.startsWith("/login") || value.startsWith("/signup")) return "/post-login";
+  return value;
+}
+
 export default function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -18,11 +24,14 @@ export default function Login() {
     setSigningIn(true);
     setMsg("Signing in...");
 
+    const next = safeCallbackUrl(new URLSearchParams(window.location.search).get("callbackUrl"));
+    const destination = next === "/post-login" ? "/post-login" : `/post-login?next=${encodeURIComponent(next)}`;
+
     try {
       const result = await signIn("credentials", {
         email: email.trim().toLowerCase(),
         password,
-        callbackUrl: "/post-login",
+        callbackUrl: destination,
         redirect: false,
       });
       if (!result || result.error || !result.ok) {
@@ -30,7 +39,7 @@ export default function Login() {
         setSigningIn(false);
         return;
       }
-      window.location.assign("/post-login");
+      window.location.assign(destination);
     } catch {
       setMsg("Unable to sign in. Please try again.");
       setSigningIn(false);
@@ -41,7 +50,7 @@ export default function Login() {
     <div className="loginwrap">
       <form className="loginbox" onSubmit={go}>
         <Link href="/" className="login-brand">
-          <img src="/rumi-social-icon.png" alt="" width={36} height={36} />
+          <img src="/icons/icon-32.png" alt="" width={36} height={36} />
           Rumi Social AI
         </Link>
         <div className="eyebrow">SIGN IN</div>

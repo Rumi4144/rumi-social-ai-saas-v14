@@ -31,12 +31,12 @@ export default function ForgotPassword() {
     <div className="loginwrap">
       <form className="loginbox" onSubmit={submit}>
         <Link href="/" className="login-brand">
-          <img src="/rumi-social-icon.png" alt="" width={36} height={36} />
+          <img src="/icons/icon-32.png" alt="" width={36} height={36} />
           Rumi Social AI
         </Link>
         <div className="eyebrow">PASSWORD HELP</div>
         <h1>Forgot your password?</h1>
-        <p>Enter the email for your workspace and we&apos;ll send a reset link so you can get back to this week&apos;s posts.</p>
+        <p>Enter the email you used to sign up and we&apos;ll send a reset link so you can get back to this week&apos;s posts.</p>
 
         <label htmlFor="reset-email">Email</label>
         <input

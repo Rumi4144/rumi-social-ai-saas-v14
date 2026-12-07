@@ -2,11 +2,13 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { TRIAL_PACKAGE, type WeeklyMix } from "@/lib/billing/packages";
+import LandingNav from "@/components/LandingNav";
 
 export const metadata = {
   title: "A week of posts, ready when you are",
   description:
     "Rumi prepares a week of on-brand social posts and reels from your business. Review, approve, then download, schedule, or publish. Start with 100 credits.",
+  alternates: { canonical: "https://rumisocialai.com/" },
   openGraph: {
     title: "Rumi Social AI — A week of posts, ready when you are",
     description:
@@ -40,6 +42,34 @@ const EXAMPLE_WEEK = [
   ["Sun", "Image", "What's next"],
 ];
 
+const STRUCTURED_DATA = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      name: "Rumi Social AI",
+      url: "https://rumisocialai.com",
+      email: "rumi@rumiguitars.com",
+      logo: "https://rumisocialai.com/icons/icon-512.png",
+    },
+    {
+      "@type": "SoftwareApplication",
+      name: "Rumi Social AI",
+      applicationCategory: "BusinessApplication",
+      operatingSystem: "Web",
+      url: "https://rumisocialai.com",
+      description:
+        "Prepare a week of on-brand social posts and reels from your business. Review, approve, then download, schedule, or publish. Start with 100 credits.",
+      offers: {
+        "@type": "Offer",
+        price: "0",
+        priceCurrency: "USD",
+        description: "Free trial with 100 credits. No card required.",
+      },
+    },
+  ],
+};
+
 function mixSummary(mix: WeeklyMix) {
   const images = `${mix.images} image ${mix.images === 1 ? "post" : "posts"}`;
   const reels = `${mix.motionReels} photo-motion ${mix.motionReels === 1 ? "reel" : "reels"}`;
@@ -53,18 +83,17 @@ export default async function Home() {
 
   return (
     <div className="landing">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(STRUCTURED_DATA) }}
+      />
       <header className="landing-bar">
         <div className="landing-inner landing-bar-inner">
           <Link href="/" className="landing-brand">
-            <img src="/rumi-social-icon.png" alt="Rumi Social AI" width={40} height={40} />
+            <img src="/icons/icon-192.png" alt="Rumi Social AI" width={40} height={40} />
             Rumi Social AI
           </Link>
-          <nav aria-label="Account">
-            <a href="#how-it-works">How it works</a>
-            <a href="#trial">Free trial</a>
-            <Link href="/login">Sign in</Link>
-            <Link className="button" href="/signup">Start free</Link>
-          </nav>
+          <LandingNav />
         </div>
       </header>
 
