@@ -102,6 +102,11 @@ export default async function Campaign({
       <div className="eyebrow">CAMPAIGN · {campaign.status.toUpperCase()}</div>
 
       <h1>{campaign.title}</h1>
+      <p>
+        Review these drafts, then keep day-to-day posting in{" "}
+        <a href="/dashboard">This Week</a> or <a href="/extras">Create extra</a>. Delivery status lives in{" "}
+        <a href="/scheduled">Scheduled &amp; delivery</a>.
+      </p>
       {campaign.items.some(item => item.status === "draft" && !item.scheduledFor) && <RestoreCalendarButton campaignId={campaign.id} />}
 
       <p>
@@ -292,7 +297,7 @@ export default async function Campaign({
           {plannedSlot?.topics?.length ? <p><strong>Topics:</strong> {plannedSlot.topics.join(" · ")}</p> : null}
           {occasion && <p><strong>{occasion}</strong> · extra draft alongside regular content</p>}
           <h3>{item.headline || "Creative"}</h3>
-          <p>{item.scheduledFor ? `Planned date: ${item.scheduledFor.toISOString().slice(0, 10)}` : "No planned date · saved in Admin"}</p>
+          <p>{item.scheduledFor ? `Planned date: ${item.scheduledFor.toISOString().slice(0, 10)}` : "No planned date · saved with this campaign"}</p>
           {isSuperAdmin && item.status === "draft" && !(planningJob?.payload as { weeklyPackId?: string } | null)?.weeklyPackId && <DraftPlanDateEditor contentItemId={item.id} scheduledFor={item.scheduledFor?.toISOString() || null} />}
 
               <p>{item.caption}</p>
@@ -385,6 +390,17 @@ export default async function Campaign({
           </a>
         )}
       </div>
+      <p>
+        <a href="/dashboard">← This Week</a>
+        {" · "}
+        <a href="/extras">Create extra</a>
+        {" · "}
+        <a href="/campaigns">All campaigns</a>
+        {" · "}
+        <a href="/scheduled">Scheduled &amp; delivery</a>
+        {" · "}
+        <a href="/contact">Contact</a>
+      </p>
     </>
   );
 }

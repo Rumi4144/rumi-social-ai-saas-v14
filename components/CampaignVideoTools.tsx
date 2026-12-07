@@ -19,7 +19,7 @@ export default function CampaignVideoTools({ campaignId, contentItemId, sourceAs
       const result = await res.json();
       if (!res.ok) throw new Error(result.error || "Video processing interrupted. Resume to check the same video.");
       if (result.job?.id === id && result.job.status === "succeeded") { window.location.reload(); return; }
-      if (["failed", "uncertain"].includes(result.job?.status)) throw new Error(result.job.error || "Video needs attention. Check Video Studio.");
+      if (["failed", "uncertain"].includes(result.job?.status)) throw new Error(result.job.error || "Video needs a closer look. Open Creative Studio, or contact support.");
       setStatus("Your video is processing. You can resume checking without buying another video.");
       await new Promise(resolve => setTimeout(resolve, 3000));
     }

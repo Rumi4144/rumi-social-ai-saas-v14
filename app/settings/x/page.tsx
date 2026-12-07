@@ -5,11 +5,11 @@ import { CheckCircle2 } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 const errors: Record<string, string> = {
-  setup: "X setup needs attention from Rumi support. Please contact support.",
+  setup: "X setup needs a closer look from Rumi support. Please contact support.",
   credentials: "Rumi could not verify its X app settings. Please contact support.",
   session: "This sign-in session expired or changed. Select Connect X to start again.",
   cancelled: "X sign-in was cancelled. Your existing connections are unchanged.",
-  credits: "X could not verify this account because its API balance needs attention. Please contact support.",
+  credits: "X could not verify this account because its API balance needs a closer look. Please contact support.",
   permissions: "X did not grant posting access. Reconnect and allow posting. If this continues, please contact support.",
   rate: "X is temporarily limiting requests. Wait a few minutes, then reconnect.",
   connection: "X could not finish connecting. Sign in to Rumi with permission to manage this workspace, then try again.",
@@ -58,7 +58,8 @@ export default async function XSettings({ searchParams }: { searchParams: Promis
       <p><button type="submit">{connectionLabel}</button></p>
     </form></details>}
     {!writer && needsAuthorization && <p>Ask a workspace owner or team member to connect X.</p>}
-    {!configured && <p>X setup needs attention from Rumi support. <a href="/contact">Contact support</a>.</p>}
+    {!configured && <p>X setup needs a closer look from Rumi support. <a href="/contact">Contact support</a>.</p>}
     {ctx.isSuperAdmin && <p><a href="/admin/social-apps">Manage X app settings in Admin</a></p>}
+    <p><a href="/settings">← Settings</a> · <a href="/dashboard">This Week</a> · <a href="/scheduled">Scheduled &amp; delivery</a> · <a href="/contact">Contact</a></p>
   </div>;
 }

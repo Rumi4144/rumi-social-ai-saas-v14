@@ -49,10 +49,21 @@ export default function ScheduledWorkspace({ items, canManage }: { items: Weekly
             {" · "}
             <a href="/settings">Manage connected accounts</a>
             {" · "}
+            <a href="/extras">Create extra</a>
+            {" · "}
             <a href="/billing">Plan &amp; credits</a>
           </p>
         </section>
       )}
+      <footer className={styles.plan}>
+        <a href="/dashboard">← This Week</a>
+        {" · "}
+        <a href="/extras">Create extra</a>
+        {" · "}
+        <a href="/settings">Settings</a>
+        {" · "}
+        <a href="/contact">Contact</a>
+      </footer>
     </div>
   );
 }

@@ -244,7 +244,7 @@ test('X customer settings hides developer setup and preserves separate account c
   const render = require('react-dom/server').renderToStaticMarkup;
   const first = render(await page({ searchParams: Promise.resolve({}) }));
   assert.ok(!first.includes('name="clientId"')); assert.ok(!first.includes('type="password"'));
-  assert.match(first, /X setup needs attention/);
+  assert.match(first, /X setup needs a closer look/);
   assert.match(first, /publish approved text, photos and finished reels/);
   assert.ok(!first.includes('action="/api/social/x/connect"'));
   await f.configure();

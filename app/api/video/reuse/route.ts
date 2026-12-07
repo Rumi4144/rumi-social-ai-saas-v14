@@ -7,7 +7,7 @@ import { apiError } from "@/lib/http/errors";
 const schema=z.object({contentItemId:z.string().min(1),assetId:z.string().min(1)});
 export async function GET(req:Request){try{
   const ctx=await tenantContext();
-    if (!ctx.isSuperAdmin) return NextResponse.json({ error: "The creative library is available in Admin." }, { status: 403 });
+    if (!ctx.isSuperAdmin) return NextResponse.json({ error: "Reuse finished creatives from This Week or Create extra." }, { status: 403 });
     const id=new URL(req.url).searchParams.get("contentItemId");
   const item=await prisma.contentItem.findFirst({where:{id:id||"",campaign:{brand:{organizationId:ctx.organizationId}}},select:{campaign:{select:{brandId:true}}}});
   if(!item)return NextResponse.json({error:"Post not found."},{status:404});

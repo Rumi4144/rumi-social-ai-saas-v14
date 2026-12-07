@@ -83,7 +83,7 @@ export async function readWebsiteSetup(value: string, brandName: string): Promis
   }));
   let logoUrl: string | null = null, logoSource: string | null = null;
   for (const candidate of identity.logos) { try { logoUrl = await originalLogo(candidate); logoSource = candidate; break; } catch { /* Try the next actual website logo. */ } }
-  if (!logoUrl) warnings.push("We could not read an actual logo. Admin can add it later; we will use your business name meanwhile.");
+  if (!logoUrl) warnings.push("We could not read an actual logo. You can add it later in Brand Brain; we will use your business name meanwhile.");
   let suggestions: Record<string, string> = {}, sources = [website];
   if (process.env.OPENAI_API_KEY) {
     try { const profile = await websiteBrandProfile(website, brandName); suggestions = profile.suggestions; sources = profile.sources; }

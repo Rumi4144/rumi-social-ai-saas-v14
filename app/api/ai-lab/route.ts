@@ -75,7 +75,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ job: labSummary(await labRefresh(job)) });
     }
     if (p.action === "quote") {
-      if (!labConfigured(p.input.model)) return NextResponse.json({ error: "This provider needs administrator setup before you can test it." }, { status: 503 });
+      if (!labConfigured(p.input.model)) return NextResponse.json({ error: "This provider needs platform setup before you can test it. Contact support if you need help." }, { status: 503 });
       let estimateUsd: number;
       try { estimateUsd = labCost(await labQuote(p.input, await inputMedia(ctx.organizationId, p.input))); }
       catch (error) {
@@ -124,7 +124,7 @@ export async function POST(req: Request) {
         return NextResponse.json({ job: labSummary(job) });
       }
       const definitive = error instanceof LabProviderError && error.definitive;
-      job = await prisma.job.update({ where: { id }, data: { status: definitive ? "failed" : "uncertain", error: definitive ? "The provider rejected this request. Check the account before starting another sample." : "Submission could not be confirmed. Automatic resubmission is blocked to avoid a duplicate charge. Ask your administrator to reconcile this request with the provider." } });
+      job = await prisma.job.update({ where: { id }, data: { status: definitive ? "failed" : "uncertain", error: definitive ? "The provider rejected this request. Check the account before starting another sample." : "Submission could not be confirmed. Automatic resubmission is blocked to avoid a duplicate charge. Contact support to reconcile this request with the provider." } });
     }
     return NextResponse.json({ job: labSummary(job) });
   } catch (error) { return apiError(error, "Could not complete this test-lab request."); }
