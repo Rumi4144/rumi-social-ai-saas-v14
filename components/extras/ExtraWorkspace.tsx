@@ -61,7 +61,7 @@ export default function ExtraWorkspace(){
         else if(current.item?.nextAction==="finish_motion_reel"){
           if(!audio)throw new Error("Use a recent Chrome or Safari browser to finish the reel.");
           await finishWeeklyReel({item:current.item,organizationId:data.organizationId,audio,signal:active.signal,progress:(value,text)=>{setProgress(value);setMessage(text);}});
-        }else throw new Error("This creation needs Admin attention. Its saved work is preserved.");
+        }else throw new Error("This creation needs a closer look. Its saved work is preserved. Try Resume, or Request changes.");
         current=await request(`/api/extras?id=${encodeURIComponent(id!)}`);
       }
       if(!current.item?.isReady)throw new Error("Your creation is still processing. Use Resume to continue this saved request.");
@@ -71,7 +71,7 @@ export default function ExtraWorkspace(){
   }
 
   return <div className={weekly.workspace}>
-    <header className={weekly.header}><div><h1>Create extra</h1><p>One extra ad, reel or presenter. Use your available Rumi credits and review it before posting.</p></div><a href="/dashboard">← This Week</a></header>
+    <header className={weekly.header}><div><h1>Create extra</h1><p>One extra post, reel or presenter. Use your available Rumi credits and review it before posting.</p></div><a href="/dashboard">← This Week</a></header>
     {error&&<div role="alert" className={weekly.failure}>{error}{!data&&<button onClick={changed}>Try again</button>}</div>}
     {!data?<p role="status">Loading your credits…</p>:<>
       <section className={styles.creator} aria-label="Create an extra post">
@@ -84,8 +84,8 @@ export default function ExtraWorkspace(){
         <textarea id="extra-brief" disabled={busy} value={kind==="presenter"?script:brief} onChange={e=>kind==="presenter"?setScript(e.target.value):setBrief(e.target.value)} maxLength={kind==="presenter"?PRESENTER_SCRIPT_LIMIT:1000} rows={3} placeholder={kind==="presenter"?`Welcome to ${brand?.name || "our business"}. Discover what makes us special and find something you love.`:"For example: introduce a favourite product or service, with warm daylight and a welcoming tone."}/>
         {kind==="presenter"&&<small>{script.length}/{PRESENTER_SCRIPT_LIMIT} characters · {words}/{PRESENTER_WORD_LIMIT} words · Your exact script is spoken.</small>}
         {kind==="reel"&&<small>3 credits to prepare + 4 to finish = 7 total. Keep this tab visible while the reel finishes.</small>}
-        <div className={styles.submit}><button className={styles.createButton} disabled={!canCreate} onClick={()=>void run()}>Create {kind==="ad"?"ad":kind==="reel"?"reel":"presenter"} · {option.credits} credits</button><span>Saved as a draft for your approval.</span></div>
-        {(!data.canCreate||unavailable||needsPhotos||insufficient)&&<p role="status">{data.reason|| (unavailable?"This option is not available yet.":needsPhotos?"Choose a business scene, or ask Admin to add three product photos.":`You need ${option.credits} available credits. Your existing posts stay available.`)}</p>}
+        <div className={styles.submit}><button className={styles.createButton} disabled={!canCreate} onClick={()=>void run()}>Create {kind==="ad"?"post":kind==="reel"?"reel":"presenter"} · {option.credits} credits</button><span>Saved as a draft for your approval.</span></div>
+        {(!data.canCreate||unavailable||needsPhotos||insufficient)&&<p role="status">{data.reason|| (unavailable?"This option is not available yet.":needsPhotos?"Choose a business scene, or ask your workspace owner to add three product photos.":`You need ${option.credits} available credits. Your existing posts stay available.`)}</p>}
       </section>
       {(busy||message)&&<section className={weekly.progress} aria-live="polite"><p>{message}</p>{busy&&<><progress value={progress} max={100} aria-label="Creation progress"/><button onClick={()=>controller.current?.abort()}>Pause</button></>}</section>}
       {data.canManage && brand && <section className={styles.creator}>

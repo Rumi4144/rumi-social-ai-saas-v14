@@ -16,7 +16,10 @@ test('signed-out Google connection links lead to sign-in; signed-in requests pro
   assert.ok(module.exports.config.matcher.includes('/settings/:path*'));
   for (const pathname of ['/settings', '/settings/google-business']) {
     const req = { nextUrl: { pathname }, url: `https://rumisocialai.com${pathname}` };
-    assert.equal(module.exports.default(req).location, 'https://rumisocialai.com/login');
+    assert.equal(
+      module.exports.default(req).location,
+      `https://rumisocialai.com/login?callbackUrl=${encodeURIComponent(pathname)}`,
+    );
     assert.equal(module.exports.default({ ...req, auth: { user: { id: 'user' } } }).next, true);
   }
 });

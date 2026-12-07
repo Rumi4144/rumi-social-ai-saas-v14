@@ -25,7 +25,7 @@ export async function extraSummary(ctx: Context, id: string): Promise<ExtraSumma
   const pending = preparationJobs.filter(j=>["queued","running"].includes(j.status));
   const failure = preparationJobs.some(j=>j.status === "failed" || (j.result as {needsReview?:boolean}|null)?.needsReview);
   const item = output[0] || null;
-  return {id:record.id,kind:p.extraKind,title:p.extraKind === "presenter" ? "Talking presenter" : p.brief,createdAt:record.createdAt.toISOString(),status:item?.isReady ? "ready" : record.status,error:record.error || (failure ? "This creation needs Admin attention. Its saved work is preserved." : null),nextJobId:pending.find(j=>j.status === "queued")?.id || null,pendingJobs:pending.length,item};
+  return {id:record.id,kind:p.extraKind,title:p.extraKind === "presenter" ? "Talking presenter" : p.brief,createdAt:record.createdAt.toISOString(),status:item?.isReady ? "ready" : record.status,error:record.error || (failure ? "This creation needs a closer look. Its saved work is preserved." : null),nextJobId:pending.find(j=>j.status === "queued")?.id || null,pendingJobs:pending.length,item};
 }
 export async function extrasView(ctx: Context): Promise<ExtrasResponse> {
   const [brands,sub,records] = await Promise.all([
@@ -50,7 +50,7 @@ export async function prepareExtra(ctx: Context,input: ExtraRequest) {
   const product=input.productId ? brand.products.find(p=>p.id===input.productId && p.imageUrl && p.sourceUrl) : undefined;
   if(input.productId && !product)throw new WeeklyError("Choose a saved product from this business.",400);
   const photos=product ? (await brandSources(ctx.organizationId,brand)).filter(p=>p.sourceUrl===product.sourceUrl && p.productName===product.name) : [];
-  if(input.kind==="reel" && product && !photoGroups(photos).some(g=>g.length>=3))throw new WeeklyError("This product needs three saved photos for a reel. Choose a business scene or ask Admin to import its gallery.",409);
+  if(input.kind==="reel" && product && !photoGroups(photos).some(g=>g.length>=3))throw new WeeklyError("This product needs three saved photos for a reel. Choose a business scene, or ask your workspace owner to import its gallery.",409);
   return prisma.$transaction(async tx=>{
     await tx.$queryRaw`SELECT id FROM "Subscription" WHERE "organizationId" = ${ctx.organizationId} FOR UPDATE`;
     const existing=await tx.job.findFirst({where:{id,organizationId:ctx.organizationId,type:"EXTRA_CREATION"}});

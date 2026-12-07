@@ -90,7 +90,7 @@ export default function WeeklyCard({ item, canManage, onChanged, onFinish, busy 
       </div>}
       {canFinish && !finishOpen && <button className={styles.finish} disabled={pending || busy} onClick={() => setFinishOpen(true)}>{reelFeedback?.running ? "Preparing reel…" : item.kind === "ai_video" ? "Finish AI video · up to 120 credits" : "Finish reel · 4 credits"}</button>}
       {canFinish && finishOpen && <section className={styles.reelFeedback} aria-label="Finish reel confirmation">
-        <p>{item.kind === "ai_video" ? "Create three moving product scenes, music and captions for up to 120 Rumi credits?" : "Finish three photo scenes, music and captions for 4 Rumi credits?"} Saved paid requests resume without a second charge. Review the finished draft before posting.</p>
+        <p>{item.kind === "ai_video" ? "Spend up to 120 credits to finish this AI video (scenes, music, captions)." : "Spend 4 credits to finish this reel (scenes, music, captions)."} Already paid requests resume free—then review before approving.</p>
         <div className={styles.actions}><button className={styles.primary} disabled={pending || busy} onClick={() => { setFinishOpen(false); onFinish?.(item); }}>{item.kind === "ai_video" ? "Start AI video · up to 120 credits" : "Start reel · 4 credits"}</button><button disabled={pending || busy} onClick={() => setFinishOpen(false)}>Cancel</button></div>
       </section>}
       {reelFeedback && <section className={styles.reelFeedback} aria-label="Reel preparation">
