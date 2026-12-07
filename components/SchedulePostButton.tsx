@@ -286,7 +286,17 @@ export default function SchedulePostButton({
             {loading && <p>Loading connected accounts...</p>}
 
             {!loading && connectionsLoaded && connections.length === 0 && (
-              <p>{savedConnections.length ? "This post is already scheduled or posted to all available accounts. See the status above." : "No connected social accounts found."}</p>
+              savedConnections.length ? (
+                <p>This post is already scheduled or posted to all available accounts. See the status above.</p>
+              ) : (
+                <p>
+                  No accounts connected yet. Connect Instagram or Facebook in{" "}
+                  <a href="/settings" target="_blank" rel="noopener noreferrer">
+                    Settings
+                  </a>
+                  , then refresh here.
+                </p>
+              )
             )}
 
             {selectableAccounts.length > 1 && (
@@ -352,7 +362,7 @@ export default function SchedulePostButton({
             onClick={schedule}
             disabled={busy || completed || loading || connections.length === 0 || (!!tikTokSelected && !tikTokOptions) || (xSelected && !xCaption.ready)}
           >
-            {completed ? "✓ Submitted" : busy ? "Preparing your post…" : postNow ? "Approve and post now" : allowPostNow || xSelected ? "Approve and schedule" : "Schedule Post"}
+            {completed ? "✓ Submitted" : busy ? "Preparing your post…" : postNow ? "Post now" : allowPostNow || xSelected ? "Schedule post" : "Schedule Post"}
           </button>
 
           {completed && <p role="status" aria-live="polite">Submitted. Delivery status updates above.</p>}

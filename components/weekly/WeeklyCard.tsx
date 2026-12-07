@@ -48,7 +48,7 @@ export default function WeeklyCard({ item, canManage, onChanged, onFinish, busy 
     try {
       const response = await fetch(`/api/weekly/items/${encodeURIComponent(item.id)}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(action === "approve" ? { action, headline: item.headline, caption: item.caption, mediaUrl: item.mediaUrl } : { action, comment }) });
       const data = await response.json(); if (!response.ok) throw new Error(data.error || "Could not save your review.");
-      setMessage(action === "approve" ? "Approved. You can download, post or schedule it." : "Your changes have been sent to Admin.");
+      setMessage(action === "approve" ? "Approved. Download it now, or open Details to post or schedule." : "Change request sent. We’ll update this post for you to re-approve.");
       setChangesOpen(false); onChanged();
     } catch (error) { setMessage(error instanceof Error ? error.message : "Could not save your review."); }
     finally { setPending(false); }
@@ -63,7 +63,7 @@ export default function WeeklyCard({ item, canManage, onChanged, onFinish, busy 
       const extension = blob.type.startsWith("video/") ? "mp4" : "jpg";
       const name = response.headers.get("content-disposition")?.match(/filename="?([^";]+)/)?.[1];
       anchor.href = url; anchor.download = name || `rumi-${item.date}-${item.id}.${extension}`; anchor.click();
-      setTimeout(() => URL.revokeObjectURL(url), 60_000); setMessage("Download ready. Copy the caption to post it yourself.");
+      setTimeout(() => URL.revokeObjectURL(url), 60_000); setMessage("Download ready. Open Details → Copy caption if you’re posting yourself.");
     } catch (error) { setMessage(error instanceof Error ? error.message : "Could not download this post."); }
     finally { setPending(false); }
   }
@@ -110,7 +110,7 @@ export default function WeeklyCard({ item, canManage, onChanged, onFinish, busy 
       {item.changeRequest && <p className={styles.notice}><strong>Requested change:</strong> {item.changeRequest.comment}</p>}
       {item.deliveries.length > 0 && <ul className={styles.deliveries}>{item.deliveries.map(delivery => <li key={delivery.id}><strong>{platformNames[delivery.platform] || delivery.platform}{delivery.account ? ` · ${delivery.account}` : ""}</strong>: {delivery.status === "published" ? "Posted" : delivery.status === "scheduled" ? `Scheduled ${new Date(delivery.scheduledFor).toLocaleString()}` : delivery.status === "failed" ? "Posting failed" : delivery.status === "verification_pending" ? "Check the existing post before retrying" : delivery.status === "retry" ? "Waiting to retry" : delivery.status === "processing" ? "Processing" : "Posting"}{delivery.error && delivery.status !== "published" && <span>{delivery.error}</span>}</li>)}</ul>}
       {item.type === "story_post" && approved && <p>Download this Story and post it from your social app.</p>}
-      {changesOpen && <form className={styles.changeForm} onSubmit={event => { event.preventDefault(); void review("request_changes"); }}><label htmlFor={`changes-${item.id}`}>What should we change?</label><textarea id={`changes-${item.id}`} value={comment} onChange={event => setComment(event.target.value)} maxLength={2000} required minLength={3} placeholder="For example: use the blue guitar photo and a brighter background." /><button disabled={pending || comment.trim().length < 3}>Send to Admin</button></form>}
+      {changesOpen && <form className={styles.changeForm} onSubmit={event => { event.preventDefault(); void review("request_changes"); }}><label htmlFor={`changes-${item.id}`}>What should we change?</label><textarea id={`changes-${item.id}`} value={comment} onChange={event => setComment(event.target.value)} maxLength={2000} required minLength={3} placeholder="For example: use the blue guitar photo and a brighter background." /><button disabled={pending || comment.trim().length < 3}>Send change request</button></form>}
       {deliveryOpen && canManage && <SchedulePostButton key={item.deliveries.map(d => `${d.id}:${d.status}`).join(",")} contentItemId={item.id} initialStatus="approved" initialScheduledFor={plannedDate} isVideo={item.mediaKind === "video"} videoAssetId={item.mediaKind === "video" ? item.assetId || undefined : undefined} allowPostNow openByDefault excludedConnectionIds={excludedAccounts} onSubmitted={onChanged} />}
       </section>}
       <p role="status" className={styles.message}>{message}</p>

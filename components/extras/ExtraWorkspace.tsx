@@ -92,7 +92,7 @@ export default function ExtraWorkspace(){
         <UploadReel key={brand.id} brandId={brand.id} brandName={brand.name} onSaved={changed} />
       </section>}
       <h2>Your extra creations</h2>
-      {!data.extras.length&&<p>Your finished ads, reels and presenters will appear here.</p>}
+      {!data.extras.length&&<p>Extras you create appear here for the same approve → download or post flow as This Week.</p>}
       <div className={weekly.grid}>{data.extras.map(extra=><section key={extra.id} className={styles.saved}>
         {extra.item?<WeeklyCard item={extra.item} canManage={data.canManage} busy={busy} onChanged={changed} onFinish={()=>void run(extra)}/>:<p>{extra.title}</p>}
         {extra.error&&<p className={weekly.notice}>{extra.error}</p>}

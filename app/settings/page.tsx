@@ -50,6 +50,14 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
 
   const googleConnections = await prisma.socialConnection.findMany({ where: { organizationId: ctx.organizationId, provider: "google_business", status: "connected" } });
   const xConnections = await prisma.socialConnection.findMany({ where: { organizationId: ctx.organizationId, provider: "x", status: { in: ["linked", "connected"] } }, select: { accountName: true, status: true } });
+  const hasLiveConnection =
+    instagramConnections.length +
+      facebookConnections.length +
+      youtubeConnections.length +
+      tiktokConnections.length +
+      googleConnections.length +
+      xConnections.length >
+    0;
 
   return (
     <>
@@ -62,6 +70,12 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         <Link className="button" href="/team">Team access</Link>
       </nav>
       <h2>Connected accounts</h2>
+      {!hasLiveConnection && (
+        <p>
+          Connect Instagram or Facebook to post approved This Week items from Rumi. You can still download and post
+          yourself anytime.
+        </p>
+      )}
       {query.facebook === "connected" && <p role="status">Facebook connected. Review any failed posts before trying them again.</p>}
       {query.facebook === "cancelled" && <p role="status">Facebook sign-in was cancelled. The previous connection was kept.</p>}
       {query.facebook === "disconnected" && <p role="status">Facebook disconnected from Rumi. Pending Facebook posts were stopped. Your published posts and account history remain.</p>}
@@ -129,8 +143,8 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
               </>
             ) : (
               <>
-                <p>Not connected</p>
-                <button type="button">Connect</button>
+                <p>Coming soon</p>
+                <p>These connections aren&apos;t available yet. Use Instagram, Facebook, or another live option above.</p>
               </>
             )}
           </div>

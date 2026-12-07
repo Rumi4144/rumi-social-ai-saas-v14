@@ -11,9 +11,9 @@ export default async function Billing() {
   const allowed = canManageBilling(ctx.role, ctx.isSuperAdmin), hasSubscription = Boolean(subscription?.stripeSubscriptionId && !["canceled", "incomplete_expired"].includes(subscription.status));
   return <div>
     <div className="eyebrow">YOUR WEEK, READY TO REVIEW</div><h1>Plans & Rumi credits</h1>
-    <p>Choose your weekly mix. Review each post, download it individually, or approve it for scheduling to your connected accounts.</p>
+    <p>{current.oneTime ? "Your free trial is one seven-day pack—no automatic subscription. Approve and download anytime, or choose a plan below when you want another week." : "Choose your weekly mix. Review each post, download it individually, or approve it for scheduling to your connected accounts."}</p>
     <section className="card" style={{ marginBottom: 24 }}><h2>{current.label} · {subscription?.credits ?? 0} credits available</h2>
-      <p>{current.oneTime ? "Your trial includes one seven-day pack." : `Up to ${current.weeklyPosts} posts each week across this workspace’s brands.`} Images, reels and AI videos each count as one post.</p>
+      <p>{current.oneTime ? "Your trial includes one seven-day pack. Approve and download this week anytime. Choose a plan below when you want another week—saved posts stay available." : `Up to ${current.weeklyPosts} posts each week across this workspace’s brands.`} Images, reels and AI videos each count as one post.</p>
       <p><Link href="/dashboard">Open This Week →</Link> · <Link href="/usage">Credit activity</Link></p>
       {subscription?.stripeCustomerId && <BillingAction portal disabled={!allowed}>Manage subscription</BillingAction>}
       {!allowed && <p>Your workspace owner or administrator manages the plan.</p>}
