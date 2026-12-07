@@ -214,7 +214,7 @@ export default async function Home() {
           <Link className="button" href="/signup">Start free</Link>
           <p className="landing-plan-note">
             After the trial, you can keep preparing weeks when you&apos;re ready.{" "}
-            <a href="mailto:rumi@rumiguitars.com">Contact us</a> if you want help choosing what comes next.
+            <Link href="/contact">Contact us</Link> if you want help choosing what comes next.
           </p>
         </article>
       </section>

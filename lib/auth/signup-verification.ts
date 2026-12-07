@@ -84,7 +84,18 @@ export async function requestSignup(input: z.infer<typeof publicSignupSchema>, r
     const response = await fetch("https://api.resend.com/emails", {
       method: "POST", headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY!.trim()}`, "Content-Type": "application/json" },
       body: JSON.stringify({ from: resetSender(), to: [parsed.email], subject: "Unlock your free week of posts",
-        text: `Confirm your email to unlock your free week with Rumi Social AI.\n\n${url}\n\nThe link expires in 30 minutes and can be used once. Open it, then select Verify email. If you did not request this account, ignore this message. No account has been created yet.` }),
+        text: [
+          "Welcome to Rumi Social AI.",
+          "",
+          "Confirm your email to unlock your free week of posts—100 trial credits, no card required.",
+          "",
+          `Open this link: ${url}`,
+          "",
+          "Then select Verify email on the page. The link expires in 30 minutes and can be used once.",
+          "If you do not see the message soon, check your spam or promotions folder.",
+          "",
+          "If you did not request this account, ignore this message. No account has been created yet.",
+        ].join("\n") }),
       signal: AbortSignal.timeout(10000),
     });
     if (!response.ok) throw Error("SIGNUP_EMAIL_UNAVAILABLE");
