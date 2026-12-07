@@ -7,7 +7,7 @@ export async function GET() {
   try {
     const ctx = await tenantContext();
 
-    if(ctx.role==="viewer")return NextResponse.json({error:"Ask a workspace administrator to connect TikTok."},{status:403});
+    if(ctx.role==="viewer")return NextResponse.json({error:"Ask a workspace owner or team member to connect TikTok."},{status:403});
     const clientKey = process.env.TIKTOK_CLIENT_KEY;
     const appUrl = process.env.NEXT_PUBLIC_APP_URL;
 

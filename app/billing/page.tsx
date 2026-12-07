@@ -16,7 +16,7 @@ export default async function Billing() {
       <p>{current.oneTime ? "Your trial includes one seven-day pack. Approve and download this week anytime. Choose a plan below when you want another week—saved posts stay available." : `Up to ${current.weeklyPosts} posts each week across this workspace’s brands.`} Images, reels and AI videos each count as one post.</p>
       <p><Link href="/dashboard">Open This Week →</Link> · <Link href="/usage">Credit activity</Link></p>
       {subscription?.stripeCustomerId && <BillingAction portal disabled={!allowed}>Manage subscription</BillingAction>}
-      {!allowed && <p>Your workspace owner or administrator manages the plan.</p>}
+      {!allowed && <p>Your workspace owner manages the plan. Ask them if you need a change.</p>}
     </section>
     <div className="plans">
       <section className="card"><h2>Trial</h2><div className="price">Free</div><p>{TRIAL_PACKAGE.monthlyCredits} one-time credits</p><p>One seven-day pack: 6 image posts + 1 photo-motion reel, or 7 images.</p><p>Review, download and post individually. No automatic subscription.</p><p>{costForWeeklyMix(TRIAL_PACKAGE.mix)} credits for the complete suggested pack.</p></section>
