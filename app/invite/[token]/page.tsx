@@ -1,6 +1,7 @@
 "use client";
 
-import { use, useState } from "react";
+import { FormEvent, use, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 export default function InvitePage({
@@ -16,7 +17,7 @@ export default function InvitePage({
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
 
-  async function accept(e: React.FormEvent) {
+  async function accept(e: FormEvent) {
     e.preventDefault();
     setSaving(true);
     setMessage("");
@@ -45,7 +46,7 @@ export default function InvitePage({
         return;
       }
 
-      setMessage("Invitation accepted. Taking you to sign in...");
+      setMessage("You're in. Taking you to sign in…");
 
       setTimeout(() => {
         router.push("/login");
@@ -58,76 +59,49 @@ export default function InvitePage({
   }
 
   return (
-    <main
-      style={{
-        maxWidth: 620,
-        margin: "80px auto",
-        padding: 24,
-      }}
-    >
-      <section
-        style={{
-          background: "white",
-          border: "1px solid rgba(0,0,0,.12)",
-          borderRadius: 24,
-          padding: 32,
-        }}
-      >
-        <div className="eyebrow">RUMI SOCIAL AI · INVITATION</div>
-
-        <h1>Join your workspace</h1>
-
+    <div className="loginwrap">
+      <form className="loginbox" onSubmit={accept}>
+        <div className="eyebrow">TEAM INVITE</div>
+        <h1>Join your workspace.</h1>
         <p>
-          Create your account password to accept this invitation and access your
-          organization.
+          Create your password to accept the invite and start reviewing posts with your team.
         </p>
 
-        <form
-          onSubmit={accept}
-          style={{
-            display: "grid",
-            gap: 18,
-            marginTop: 26,
-          }}
-        >
-          <label>
-            <strong>Your Name</strong>
-            <input
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              required
-              minLength={2}
-              style={{
-                display: "block",
-                width: "100%",
-                marginTop: 6,
-              }}
-            />
-          </label>
+        <label htmlFor="invite-name">Your name</label>
+        <input
+          id="invite-name"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          autoComplete="name"
+          required
+          minLength={2}
+        />
 
-          <label>
-            <strong>Create Password</strong>
-            <input
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-              minLength={8}
-              style={{
-                display: "block",
-                width: "100%",
-                marginTop: 6,
-              }}
-            />
-          </label>
+        <label htmlFor="invite-password">Create password</label>
+        <input
+          id="invite-password"
+          type="password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          autoComplete="new-password"
+          required
+          minLength={8}
+        />
 
-          <button type="submit" className="button" disabled={saving}>
-            {saving ? "Accepting..." : "Accept Invitation"}
-          </button>
+        <button type="submit" className="button" disabled={saving}>
+          {saving ? "Accepting…" : "Accept invite"}
+        </button>
 
-          {message && <p>{message}</p>}
-        </form>
-      </section>
-    </main>
+        {message && (
+          <p className="status" role="status" aria-live="polite">
+            {message}
+          </p>
+        )}
+
+        <p>
+          Already have an account? <Link href="/login">Sign in</Link>.
+        </p>
+      </form>
+    </div>
   );
 }
