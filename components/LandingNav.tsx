@@ -1,16 +1,22 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 
 export default function LandingNav() {
   const [open, setOpen] = useState(false);
   const menuId = useId();
+  const toggleRef = useRef<HTMLButtonElement>(null);
+  const firstLinkRef = useRef<HTMLAnchorElement>(null);
 
   useEffect(() => {
     if (!open) return;
+    firstLinkRef.current?.focus();
     function onKey(event: KeyboardEvent) {
-      if (event.key === "Escape") setOpen(false);
+      if (event.key === "Escape") {
+        setOpen(false);
+        toggleRef.current?.focus();
+      }
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -23,7 +29,7 @@ export default function LandingNav() {
   return (
     <nav className={`landing-nav${open ? " is-open" : ""}`} aria-label="Account">
       <div id={menuId} className="landing-nav-links">
-        <a href="#how-it-works" onClick={close}>
+        <a ref={firstLinkRef} href="#how-it-works" onClick={close}>
           How it works
         </a>
         <a href="#trial" onClick={close}>
@@ -41,6 +47,7 @@ export default function LandingNav() {
           Start free
         </Link>
         <button
+          ref={toggleRef}
           type="button"
           className="landing-nav-toggle"
           aria-expanded={open}

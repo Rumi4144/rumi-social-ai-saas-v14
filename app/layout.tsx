@@ -76,6 +76,9 @@ export default async function RootLayout({
   return (
     <html lang="en">
       <body className={session?.user ? "authenticated" : "public-page"}>
+        <a className="skip-link" href="#main-content">
+          Skip to content
+        </a>
         {userId && <ActivityTracker userId={String(userId)} />}
         {session?.user && (
         <MobileNavigation>
@@ -146,31 +149,32 @@ export default async function RootLayout({
           <div className="sidefoot">Standalone SaaS V2 · Beta</div>
         </MobileNavigation>
         )}
-        <main>
+        <main id="main-content">
           <ScrollToTop />
           {children}
-          <footer className="site-footer">
-            {!session?.user && (
-              <div className="site-footer-cta">
-                <span>Ready for a week of posts?</span>
-                <Link className="button" href="/signup">Start free</Link>
-                <Link href="/login">Sign in</Link>
-              </div>
-            )}
-            <div className="site-footer-links">
-              {!session?.user && (
-                <>
-                  <a href="/#how-it-works">How it works</a>
-                  <a href="/#trial">Free trial</a>
-                  <a href="mailto:rumi@rumiguitars.com">Contact</a>
-                </>
-              )}
-              <Link href="/privacy">Privacy Policy</Link>
-              <Link href="/terms">Terms of Service</Link>
-              <a href="https://www.youtube.com/t/terms" target="_blank" rel="noreferrer">YouTube Terms of Service</a>
-            </div>
-          </footer>
         </main>
+        <footer className="site-footer">
+          {!session?.user && (
+            <div className="site-footer-cta">
+              <span>Ready for a week of posts?</span>
+              <Link className="button" href="/signup">Start free</Link>
+              <Link href="/login">Sign in</Link>
+            </div>
+          )}
+          <div className="site-footer-links">
+            {!session?.user && (
+              <>
+                <a href="/#how-it-works">How it works</a>
+                <a href="/#trial">Free trial</a>
+                <a href="/get-started">Get started</a>
+                <a href="mailto:rumi@rumiguitars.com">Contact</a>
+              </>
+            )}
+            <Link href="/privacy">Privacy Policy</Link>
+            <Link href="/terms">Terms of Service</Link>
+            <a href="https://www.youtube.com/t/terms" target="_blank" rel="noreferrer">YouTube Terms of Service</a>
+          </div>
+        </footer>
       </body>
     </html>
   );

@@ -136,7 +136,14 @@ body.authenticated>main{margin-left:250px;width:calc(100% - 250px);max-width:150
 @media(max-width:1100px){.grid,.plans{grid-template-columns:repeat(2,minmax(0,1fr))}.rolegrid{grid-template-columns:repeat(2,minmax(0,1fr))}.studio{grid-template-columns:minmax(280px,340px) minmax(0,1fr)}}
 @media(max-width:900px){body>aside.application-sidebar{width:100%;padding:0;border-right:0;border-bottom:1px solid var(--rumi-line)}.mobile-menu-toggle{background:white;color:var(--rumi-ink);min-height:60px}.mobile-menu-toggle span{color:var(--rumi-teal)}body.authenticated>main{margin-left:0;width:100%;padding:24px 20px}.studio{grid-template-columns:minmax(0,1fr)}.preview{min-height:460px;padding:24px}.previewcopy{left:24px;right:24px;bottom:24px;padding:20px}.previewcopy h2{font-size:clamp(25px,5vw,38px)}.calendar{grid-template-columns:repeat(2,minmax(0,1fr))}.usagehero{gap:20px;flex-wrap:wrap}.clientcard{grid-template-columns:45px minmax(0,1fr)}.clientcard>.button{grid-column:2}.landing nav{flex-wrap:wrap;gap:12px}}
 @media(max-width:600px){body.authenticated>main{padding:22px 16px}.grid,.plans,.assetgrid,.settingsgrid,.systemgrid,.rolegrid,.adminpanels,.workspacegrid,.clientgrid,.portalitems,.goalgrid,.calendar{grid-template-columns:minmax(0,1fr)}.card,.form,.controls,.onboardcard,.hero{padding:22px}.landhero{padding:48px 22px 28px}.landhero h1{font-size:clamp(38px,10vw,58px)}.landhero p{font-size:17px}.landing nav{padding:20px}.landing nav a{margin-left:0}.promise{margin:28px 20px;padding:24px}.promise h2{font-size:28px}.flow{margin:24px 20px;grid-template-columns:repeat(2,minmax(0,1fr))}.portal{padding:28px 16px}.qrow{grid-template-columns:minmax(0,1fr);gap:8px}.qrow button{justify-self:start}.pipeline{grid-template-columns:repeat(2,minmax(0,1fr))}.button{max-width:100%;white-space:normal;text-align:center}.usagehero strong{font-size:42px}.whitelabel{padding:22px}.landing .demolink{display:inline-block;margin:16px 0 0}}
-@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important;animation:none!important}.spinner{animation:none!important;border-top-color:#222}}
+.skip-link{position:absolute;left:12px;top:-48px;z-index:1000;padding:10px 14px;border-radius:10px;background:var(--rumi-teal,#126b5e);color:#fff;font-weight:700;text-decoration:none}
+.skip-link:focus{top:12px}
+.signup-next{margin:18px 0 24px;padding-left:1.2rem;color:var(--rumi-muted,#5b736f);line-height:1.7}
+.loginbox .textlink{background:none;border:0;padding:0;color:var(--rumi-teal,#126b5e);font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.landing-plan-note{margin:14px 0 0;color:var(--rumi-muted);font-size:14px;line-height:1.55}
+body.authenticated > .site-footer{margin-left:250px;width:calc(100% - 250px);max-width:1500px;padding:24px clamp(20px,3vw,48px);box-sizing:border-box}
+@media(max-width:900px){body.authenticated > .site-footer{margin-left:0;width:100%}}
 /* Native workflow controls receive the same finish as named buttons. */
 main button:not(.button):not(.mobile-menu-toggle){font:inherit;min-height:38px;border:1px solid #ccdcd6;border-radius:9px;padding:9px 13px;background:#fff;color:#174b40;max-width:100%;white-space:normal}main button:not(.button):hover:not(:disabled){border-color:#8ebfac;background:#eff8f3}main input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),main select,main textarea{font:inherit;color:var(--rumi-ink);border:1px solid #ccdcd6;border-radius:9px;padding:10px 12px;max-width:100%;min-width:0}main input[type=file]{padding:8px}main table{width:100%;border-collapse:collapse;font-size:13px}main th{text-align:left;color:var(--rumi-muted);background:#edf5f1}main td,main th{padding:12px;border-bottom:1px solid var(--rumi-line)}main pre{max-width:100%;overflow-x:auto}main code{overflow-wrap:anywhere}.application-sidebar button{font:inherit;color:var(--rumi-muted)}
 /* Master Admin activity history */
@@ -341,7 +348,7 @@ body.public-page .landing, body.public-page main.loginwrap {
 .landing-price{font-size:28px;letter-spacing:-.04em;color:var(--rumi-ink);font-weight:700}
 .landing-price small{font-size:14px;font-weight:550;color:var(--rumi-muted)}
 .promise .button{margin-top:8px}
-body.public-page>main>.site-footer{max-width:1120px;margin:0;padding:28px 8vw 56px;border-top:1px solid var(--rumi-line);color:var(--rumi-muted);font-size:13px}
+body.public-page>.site-footer{max-width:1120px;margin:0;padding:28px 8vw 56px;border-top:1px solid var(--rumi-line);color:var(--rumi-muted);font-size:13px}
 @media(max-width:900px){.landing-steps,.landing-offers,.landing-plans{grid-template-columns:1fr 1fr}}
 @media(max-width:600px){.landing-steps,.landing-offers,.landing-plans{grid-template-columns:minmax(0,1fr);padding:8px 22px 24px}.landing-actions .demolink{margin:0}}
 
@@ -759,7 +766,7 @@ body.public-page .landing .landing-offers article:hover {
     box-shadow: none;
   }
 }
-body.public-page > main > .site-footer {
+body.public-page > .site-footer {
   width: min(1120px, calc(100% - 40px));
   margin: 0 auto;
   padding: 28px 0 48px;
@@ -767,24 +774,24 @@ body.public-page > main > .site-footer {
   color: var(--rumi-muted);
   font-size: 13px;
 }
-body.public-page > main > .site-footer .site-footer-cta {
+body.public-page > .site-footer .site-footer-cta {
   padding-bottom: 4px;
 }
-body.public-page > main > .site-footer .site-footer-cta .button {
+body.public-page > .site-footer .site-footer-cta .button {
   padding: 10px 16px;
   background: var(--rumi-teal);
   color: #fff;
 }
-body.public-page > main > .site-footer .site-footer-cta a:not(.button) {
+body.public-page > .site-footer .site-footer-cta a:not(.button) {
   color: var(--rumi-teal);
   font-weight: 650;
   text-decoration: none;
 }
-body.public-page > main > .site-footer .site-footer-links a {
+body.public-page > .site-footer .site-footer-links a {
   color: var(--rumi-muted);
   text-decoration: none;
 }
-body.public-page > main > .site-footer .site-footer-links a:hover {
+body.public-page > .site-footer .site-footer-links a:hover {
   color: var(--rumi-teal);
 }
 @media (max-width: 900px) {
@@ -813,7 +820,7 @@ body.public-page > main > .site-footer .site-footer-links a:hover {
   body.public-page .landing .landing-offers,
   body.public-page .landing .landing-plans,
   body.public-page .landing .promise,
-  body.public-page > main > .site-footer {
+  body.public-page > .site-footer {
     width: min(1120px, calc(100% - 32px));
   }
   body.public-page .landing .landing-plans,
