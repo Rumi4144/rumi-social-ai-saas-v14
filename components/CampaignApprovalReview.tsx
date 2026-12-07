@@ -144,13 +144,16 @@ export default function CampaignApprovalReview({
             </p>
             {blocked && (
               <p role="alert">
-                Approval isn&apos;t available yet—some media can&apos;t be reviewed, or there are no posts here. You can
-                still request changes.
+                {items.length === 0
+                  ? "There are no posts in this review yet. You can still request changes."
+                  : failedMedia.length > 0
+                    ? "Some media can't be reviewed yet. You can still request changes."
+                    : "Approval isn't available yet. You can still request changes."}
               </p>
             )}
             {allowComments && (
               <label htmlFor="portal-feedback">
-                Feedback
+                Optional note for the team
                 <textarea
                   id="portal-feedback"
                   value={comment}

@@ -23,6 +23,7 @@ export default function Login() {
   const [msg, setMsg] = useState("");
   const [signingIn, setSigningIn] = useState(false);
   const [emailPrefill, setEmailPrefill] = useState(false);
+  const [returnPath, setReturnPath] = useState("/post-login");
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -31,6 +32,7 @@ export default function Login() {
       setEmail(prefill);
       setEmailPrefill(true);
     }
+    setReturnPath(safeCallbackUrl(params.get("callbackUrl")));
   }, []);
 
   async function go(e: FormEvent<HTMLFormElement>) {
@@ -73,7 +75,11 @@ export default function Login() {
         <div className="eyebrow">SIGN IN</div>
 
         <h1>Welcome back.</h1>
-        <p>Sign in to review this week&apos;s posts and keep publishing with confidence.</p>
+        <p>
+          {returnPath !== "/post-login"
+            ? "Sign in to continue where you left off."
+            : "Sign in to review this week's posts and keep publishing with confidence."}
+        </p>
 
         <label htmlFor="login-email">Email</label>
         <input

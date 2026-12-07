@@ -104,11 +104,49 @@ export default function OnboardingPage() {
           {review.products.length > 0 && <ul>{review.products.slice(0, 5).map(product => <li key={product.sourceUrl}>{product.name} · {product.photoCount} photos</li>)}</ul>}
           {review.warnings.map(warning => <p key={warning}>{warning}</p>)}
         </section>}
-        <label style={fieldStyle}>What do you offer? <small>(optional with a website)</small><textarea style={inputStyle} value={description} onChange={event => setDescription(event.target.value)} maxLength={8000} rows={4} placeholder="What you sell or help people with, and what makes your business different." /></label>
-        <details><summary>Additional business details (optional)</summary><div style={{ display: "grid", gap: 18, marginTop: 18 }}>
-          <label style={fieldStyle}>Industry<select style={inputStyle} value={industry} onChange={event => setIndustry(event.target.value)}><option value="">Choose an industry</option>{INDUSTRIES.map(value => <option key={value}>{value}</option>)}</select></label>
-          <label style={fieldStyle}>Your customers<textarea style={inputStyle} value={targetAudience} onChange={event => setAudience(event.target.value)} rows={3} maxLength={4000} placeholder="Who should these posts speak to?" /></label>
-        </div></details>
+        <label style={fieldStyle} htmlFor="onboarding-description">
+          What do you offer? <small>(optional with a website)</small>
+          <textarea
+            id="onboarding-description"
+            style={inputStyle}
+            value={description}
+            onChange={(event) => setDescription(event.target.value)}
+            maxLength={8000}
+            rows={4}
+            placeholder="What you sell or help people with, and what makes your business different."
+          />
+        </label>
+        <details>
+          <summary>Additional business details (optional)</summary>
+          <div style={{ display: "grid", gap: 18, marginTop: 18 }}>
+            <label style={fieldStyle} htmlFor="onboarding-industry">
+              Industry
+              <select
+                id="onboarding-industry"
+                style={inputStyle}
+                value={industry}
+                onChange={(event) => setIndustry(event.target.value)}
+              >
+                <option value="">Choose an industry</option>
+                {INDUSTRIES.map((value) => (
+                  <option key={value}>{value}</option>
+                ))}
+              </select>
+            </label>
+            <label style={fieldStyle} htmlFor="onboarding-customers">
+              Your customers
+              <textarea
+                id="onboarding-customers"
+                style={inputStyle}
+                value={targetAudience}
+                onChange={(event) => setAudience(event.target.value)}
+                rows={3}
+                maxLength={4000}
+                placeholder="Who should these posts speak to?"
+              />
+            </label>
+          </div>
+        </details>
         <p>Your weekly posts are prepared for you. Approve each post, then download it or send it to your connected accounts.</p>
         <button type="submit" className="button" disabled={brand.trim().length < 2 || (!website.trim() && description.trim().length < 10)}>{busy === "save" ? "Saving your business…" : "Continue to my first week"}</button>
       </fieldset>
