@@ -246,7 +246,7 @@ test('without an image provider reels still need three original views; product t
   const f = fixture(); const view = await f.service.weeklyView(f.context); assert.equal(view.prepare.mix.images, 7); assert.equal(view.prepare.mix.motionReels, 0);
   await assert.rejects(f.service.prepareWeekly(f.context, f.request({ mix: { images: 6, motionReels: 1, aiVideos: 0 } })), /not configured/); assert.equal(f.state.ledger.length, 0);
   const g = fixture({ gallery: true });
-  await assert.rejects(g.service.prepareWeekly(g.context,g.request()), /AI photos must be configured/);
+  await assert.rejects(g.service.prepareWeekly(g.context,g.request()), /AI photos aren’t available yet/);
   assert.equal(g.state.ledger.length,0);
   } finally { if (previousAI === undefined) delete process.env.OPENAI_API_KEY; else process.env.OPENAI_API_KEY = previousAI; if (previous === undefined) delete process.env.BLOB_READ_WRITE_TOKEN; else process.env.BLOB_READ_WRITE_TOKEN = previous; }
 });
