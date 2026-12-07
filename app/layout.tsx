@@ -125,6 +125,7 @@ export default async function RootLayout({
             <Link href="/dashboard">This Week</Link>
             <Link href="/extras">Create extra</Link>
             <Link href="/scheduled">Scheduled</Link>
+            <Link href="/billing">Plan &amp; credits</Link>
             <Link href="/settings">Settings</Link>
             {isSuperAdmin && <>
               <Link href="/admin">★ Master Admin</Link>

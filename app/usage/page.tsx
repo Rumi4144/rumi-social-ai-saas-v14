@@ -16,7 +16,7 @@ const REASON_LABELS: Record<string, string> = {
   presenter_video: "Prepared a presenter video",
   reel_scene_photo: "Prepared a reel scene photo",
   reel_scene_photo_refund: "Refunded a reel scene photo",
-  extra_ad: "Prepared an extra ad",
+  extra_ad: "Prepared an extra post",
   extra_reel: "Prepared an extra reel",
   extra_presenter: "Prepared an extra presenter",
   extra_presenter_refund: "Refunded a presenter",
@@ -107,7 +107,10 @@ export default async function Usage() {
           ))}
         </section>
       ) : (
-        <p>No credit activity yet. Preparing This Week or finishing a reel will show up here.</p>
+        <p>
+          No credit activity yet. Preparing This Week, finishing a reel, or{" "}
+          <Link href="/extras">creating an extra post</Link> will show up here.
+        </p>
       )}
     </>
   );

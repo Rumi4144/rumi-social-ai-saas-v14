@@ -17,7 +17,7 @@ export default function SignOutButton() {
         textAlign: "left",
       }}
     >
-      Sign Out
+      Sign out
     </button>
   );
 }
