@@ -26,7 +26,7 @@ async function request(path: string, body?: object) {
     ...(body ? { body: JSON.stringify(body) } : {}),
   });
   if (!response.ok) {
-    let message = response.status === 401 || response.status === 403 ? "Runway credentials need attention. Contact your administrator." :
+    let message = response.status === 401 || response.status === 403 ? "Runway credentials need attention. Contact support." :
       response.status === 429 ? "Runway is busy or out of API credits. Try later." :
       response.status === 400 ? "Runway rejected the image or prompt. Check your input." : "Runway could not complete this request.";
     if(response.status===400){

@@ -144,13 +144,23 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
               </>
             ) : (
               <>
-                <p>Coming soon</p>
-                <p>These connections aren&apos;t available yet. Use Instagram, Facebook, or another live option above.</p>
+                <p>Not available yet</p>
+                <p>
+                  {x} isn&apos;t connectable yet. Use Instagram, Facebook, YouTube, TikTok, X, or Google Business Profile
+                  above—or <Link href="/dashboard">download from This Week</Link> and post yourself.
+                </p>
               </>
             )}
           </div>
         ))}
       </div>
+      <p>
+        <Link href="/dashboard">← This Week</Link>
+        {" · "}
+        <Link href="/scheduled">Scheduled &amp; delivery</Link>
+        {" · "}
+        <Link href="/contact">Contact</Link>
+      </p>
     </>
   );
 }

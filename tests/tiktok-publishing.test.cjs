@@ -20,7 +20,7 @@ test('TikTok distinguishes private-account test restrictions from approval error
   assert.doesNotMatch(error.message,/sensitive|private-log|approval is required/);return true;
  });
  code='unauthorized_client';await assert.rejects(api.tikTokJson('video/init','token'),/Direct Post approval \(unauthorized_client\)/);
- code='url_ownership_unverified';await assert.rejects(api.tikTokJson('video/init','token'),/URL properties/);
+ code='url_ownership_unverified';await assert.rejects(api.tikTokJson('video/init','token'),/Contact support/);
 });
 
 test('TikTok requires explicit privacy and consent, valid disclosure and current creator limits',()=>{

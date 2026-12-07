@@ -38,6 +38,9 @@ export default function LandingNav() {
         <a href="#faq" onClick={close}>
           FAQ
         </a>
+        <Link href="/contact" onClick={close}>
+          Contact
+        </Link>
         <Link href="/login" onClick={close}>
           Sign in
         </Link>
