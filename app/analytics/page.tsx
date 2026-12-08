@@ -34,16 +34,24 @@ export default async function Analytics() {
           {" · "}
           <Link href="/scheduled">Open Scheduled &amp; delivery</Link>
           {" · "}
+          <Link href="/library">Browse Library</Link>
+          {" · "}
           <Link href="/settings">Connect accounts</Link>
         </p>
       ) : (
         <p>
           Social reach, engagement and click reporting are not connected yet.{" "}
           <Link href="/scheduled">Check delivery status →</Link>
+          {" · "}
+          <Link href="/library">Browse Library</Link>
+          {" · "}
+          <Link href="/contact">Contact</Link> if you need reporting sooner.
         </p>
       )}
       <p>
         <Link href="/dashboard">← This Week</Link>
+        {" · "}
+        <Link href="/library">Library</Link>
         {" · "}
         <Link href="/scheduled">Scheduled &amp; delivery</Link>
         {" · "}

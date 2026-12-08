@@ -99,7 +99,14 @@ export default function WeeklyCard({ item, canManage, onChanged, onFinish, busy 
         <div className={styles.actions}><button className={styles.primary} disabled={pending || busy} onClick={() => { setFinishOpen(false); onFinish?.(item); }}>{item.kind === "ai_video" ? "Start AI video · up to 120 credits" : "Start reel · 4 credits"}</button><button disabled={pending || busy} onClick={() => setFinishOpen(false)}>Cancel</button></div>
       </section>}
       {reelFeedback && <section className={styles.reelFeedback} aria-label="Reel preparation">
-        {reelFeedback.error ? <p role="alert" className={styles.reelError}>{reelFeedback.error}</p> : <p role="status">{reelFeedback.message}</p>}
+        {reelFeedback.error ? (
+          <p role="alert" className={styles.reelError}>
+            {reelFeedback.error} Check <a href="/billing">Plan &amp; credits</a>, open{" "}
+            <a href="/library">Library</a>, or <a href="/contact">contact support</a> if this keeps failing.
+          </p>
+        ) : (
+          <p role="status">{reelFeedback.message}</p>
+        )}
         {reelFeedback.running && <><progress value={reelFeedback.progress} max={100} aria-label="Reel preparation progress" />{onPauseReel && <button className={styles.finish} onClick={onPauseReel}>Pause this reel</button>}</>}
       </section>}
       {detailsOpen && <section className={styles.postDetails} aria-label={`Post details: ${item.headline}`}>
