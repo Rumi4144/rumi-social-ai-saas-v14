@@ -46,6 +46,12 @@ export default function InstagramConnection({
       </p>
       <p role="status" aria-live="polite" style={tone === "alert" ? alertStyle : tone === "warn" ? warnStyle : statusStyle}>
         {message}
+        {tone === "alert" && (
+          <>
+            {" "}
+            <a href="/contact">Contact support</a> if reconnecting does not help.
+          </>
+        )}
       </p>
       <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
         <button type="button" disabled={busy} onClick={check}>

@@ -108,11 +108,24 @@ export default function ProductReelBuilder({ campaignId, contentItemId, disabled
         <button type="button" disabled={working || disabled || checking || !consent || !job.configured} onClick={() => void generate()}>{working ? "Starting scenes…" : job.status === "draft" ? "Create moving product reel" : "Continue queued scenes"}</button>
       </>}
       {job.status === "ready" && <button type="button" disabled={disabled || working || checking} onClick={() => ready.current(job)}>Open reel with music</button>}
-      {job.error && <p role="status">{job.error}</p>}
+      {job.error && (
+        <p role="alert">
+          {job.error} Check <a href="/billing">Plan &amp; credits</a>, open <a href="/library">Library</a>, or{" "}
+          <a href="/contact">contact support</a>.
+        </p>
+      )}
       {job.status !== "draft" && job.status !== "ready" && <p>Your request is saved. Keep this page open for automatic checks, or return to this post later.</p>}
       {["draft", "ready", "partial"].includes(job.status) && <button type="button" disabled={working || disabled || checking} onClick={() => { checkAbort.current?.abort(); applyWhenReady.current = false; setJob(null); setConsent(false); setMessage(""); requestId.current = undefined; }}>Plan another product reel</button>}
     </>}
     <button type="button" disabled={checking || working || disabled} onClick={() => void check(job?.id || requestId.current)}>{checking ? "Checking…" : "Check saved status"}</button>
-    <p role="status">{message}</p>
+    <p role={/could not|failed|error/i.test(message) ? "alert" : "status"}>
+      {message}
+      {/could not|failed/i.test(message) && (
+        <>
+          {" "}
+          <a href="/billing">Credits</a> · <a href="/library">Library</a> · <a href="/contact">Contact</a>
+        </>
+      )}
+    </p>
   </section>;
 }

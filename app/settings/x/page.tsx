@@ -35,7 +35,13 @@ export default async function XSettings({ searchParams }: { searchParams: Promis
     <a href="/settings">Back to connections</a>
     <h1>{readyToPost ? "X connected" : "Connect X (Twitter)"}</h1>
     {!readyToPost && <p>Connect X to publish approved text, photos and finished reels, now or at a scheduled time.</p>}
-    {query.reason && <p style={alertStyle} role="alert">{errors[query.reason] || errors.connection}</p>}
+    {query.reason && (
+      <p style={alertStyle} role="alert">
+        {errors[query.reason] || errors.connection}{" "}
+        <a href="/contact">Contact support</a> if reconnecting does not help. Your other connected accounts stay
+        available.
+      </p>
+    )}
     {query.status === "disconnected" && <p style={warnStyle} role="status">X disconnected. Its stored account details and tokens were removed, and queued X posts were cancelled.</p>}
     {query.status === "revoke_manually" && <p style={warnStyle} role="status">X disconnected from Rumi. Also remove this app in <a href="https://x.com/settings/connected_apps" target="_blank" rel="noreferrer">X connected apps</a>.</p>}
     {accounts.map(account => <div key={account.id} style={{ marginTop: 20 }}>

@@ -92,13 +92,24 @@ export default function RunwayVideo() {
         <label style={{ display: "flex", alignItems: "flex-start", gap: 10 }}><input type="checkbox" checked={newRequestConsent} disabled={busy} onChange={e => setNewRequestConsent(e.target.checked)} style={{ appearance: "auto", width: 18, height: 18, padding: 0, flex: "0 0 auto" }} />I understand the earlier charge is unresolved and authorize a separate video for {cost} additional Rumi credits.</label>
       </div>}
       <button className="button" onClick={generate} disabled={!configured || !consent || busy || starting || blockedByUncertainty || credits < cost || prompt.trim().length < 10 || !(source === "library" ? assetId : imageUrl)}>{busy ? "Starting video…" : requestId.current ? "Check the same generation request" : `Generate video · ${cost} Rumi credits`}</button>
-      {message && <p role="status">{message}</p>}
+      {message && (
+        <p role={/could not|unavailable|choose a|under 2 mb|unresolved/i.test(message) ? "alert" : "status"}>
+          {message}
+          {/could not|unavailable/i.test(message) && (
+            <>
+              {" "}
+              Check <a href="/billing">credits</a>, open <a href="/library">Library</a>, or{" "}
+              <a href="/contact">contact support</a>.
+            </>
+          )}
+        </p>
+      )}
       <button onClick={() => refresh().catch(error => setMessage(error.message))}>Refresh status</button>
     </div>
     {jobs.length > 0 && <div style={{ display: "grid", gap: 20, marginTop: 28 }}><h3>Your generated videos</h3>{jobs.map(job => <article key={job.id}>
       <strong>{job.duration} second video · {job.status === "succeeded" ? "Ready" : job.status === "saving" ? "Saving video" : job.status === "running" ? `Generating · ${job.progress}%` : job.status}</strong>
-      <p>{job.prompt}</p>{job.error && <p role="status">{job.error}</p>}
-      {job.videoUrl && <><video src={job.videoUrl} controls preload="metadata" style={{ maxWidth: "100%", width: 420, maxHeight: 420 }} /><p><a className="button" href={`${job.videoUrl}&download=1`}>Download MP4</a> <a href="/scheduled">Scheduled &amp; delivery</a> · <a href="/dashboard">This Week</a></p><VideoLogoEditor src={job.videoUrl}/></>}
+      <p>{job.prompt}</p>{job.error && <p role="alert">{job.error}{" "}<a href="/billing">Check credits</a> · <a href="/contact">Contact</a></p>}
+      {job.videoUrl && <><video src={job.videoUrl} controls preload="metadata" style={{ maxWidth: "100%", width: 420, maxHeight: 420 }} /><p><a className="button" href={`${job.videoUrl}&download=1`}>Download MP4</a> <a href="/library">Library</a> · <a href="/scheduled">Scheduled &amp; delivery</a> · <a href="/dashboard">This Week</a></p><VideoLogoEditor src={job.videoUrl}/></>}
       <small>Request ID: {job.id}</small>
     </article>)}</div>}
   </section>;

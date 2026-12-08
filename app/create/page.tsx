@@ -558,7 +558,10 @@ export default function Create() {
               </div>
 
               {importError && (
-                <p className="status">{importError}</p>
+                <p className="status" role="alert">
+                  {importError} Try another page, open <a href="/brand">Brand Brain</a>, browse{" "}
+                  <a href="/library">Library</a>, or <a href="/contact">contact support</a>.
+                </p>
               )}
 
               {productTitle && (
@@ -995,6 +998,10 @@ export default function Create() {
         <a href="/extras">Create extra</a>
         {" · "}
         <a href="/campaigns">Campaigns</a>
+        {" · "}
+        <a href="/library">Library</a>
+        {" · "}
+        <a href="/brand">Brand Brain</a>
         {" · "}
         <a href="/contact">Contact</a>
       </p>

@@ -92,14 +92,15 @@ export default async function Publishing() {
         ) : (
           <p>
             Facebook is not connected.{" "}
-            <Link href="/settings">Connect it in Settings</Link> before publishing.
+            <Link href="/settings">Connect it in Settings</Link> before publishing. You can still download from{" "}
+            <Link href="/library">Library</Link> or <Link href="/dashboard">This Week</Link>.
           </p>
         )}
       </section>
 
       <section style={{ marginTop: "24px" }}>
         <h2>Instagram</h2>
-        <p>{instagramConnection ? `Connected as @${instagramConnection.accountName || "Instagram"}` : <>Instagram is not connected. <Link href="/settings">Connect it in Settings</Link> before publishing.</>}</p>
+        <p>{instagramConnection ? `Connected as @${instagramConnection.accountName || "Instagram"}` : <>Instagram is not connected. <Link href="/settings">Connect it in Settings</Link> before publishing. You can still download from <Link href="/library">Library</Link>.</>}</p>
         <p>Instagram feed posts require an image.</p>
       </section>
 
@@ -243,9 +244,13 @@ export default async function Publishing() {
       <p>
         <Link href="/dashboard">← This Week</Link>
         {" · "}
+        <Link href="/library">Library</Link>
+        {" · "}
         <Link href="/scheduled">Scheduled &amp; delivery</Link>
         {" · "}
         <Link href="/settings">Settings</Link>
+        {" · "}
+        <Link href="/campaigns">Campaigns</Link>
         {" · "}
         <Link href="/contact">Contact</Link>
       </p>

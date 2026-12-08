@@ -62,7 +62,13 @@ export default function CreativeStudio({ brand }: { brand: StudioBrand }) {
         {treatment === "cinematic" && <p>For a layered design, add up to three matching product views or service photos. With one photo, turn on detail close-ups only if cropping suits the subject.</p>}
         <label>Product or service photos · up to 3<input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={async e => { const files = [...(e.target.files || [])].slice(0, 3); setPhotoError(""); if (files.some(file => !["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 5_000_000)) { setPhotoError("Choose JPEG, PNG or WebP photos under 5 MB each."); return; } try { const urls = await Promise.all(files.map(file => new Promise<string>((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(String(reader.result)); reader.onerror = () => reject(Error("Could not read photo.")); reader.readAsDataURL(file); }))); setPhotos(urls); } catch { setPhotoError("Could not read those photos. Please try again."); } }} /></label>
         <label><input type="checkbox" checked={detailCrops} onChange={e => setDetailCrops(e.target.checked)} /> Include detail close-ups from a single photo</label>
-        {photos.length > 0 && <button type="button" onClick={() => setPhotos([])}>Remove photos</button>}{photoError && <p role="alert">{photoError}</p>}
+        {photos.length > 0 && <button type="button" onClick={() => setPhotos([])}>Remove photos</button>}
+        {photoError && (
+          <p role="alert">
+            {photoError} Choose another photo, browse <a href="/library">Library</a>, or update{" "}
+            <a href="/brand">Brand Brain</a>.
+          </p>
+        )}
         <p>Your preview updates as you edit. Photos stay in this browser until you download the creative.</p>
         {headline.trim() ? <a className="button" href={previewUrl} download={`${brand.name.replace(/[^a-z0-9]+/gi, "-").toLowerCase()}-creative.svg`}>Download creative · SVG</a> : <p>Enter a headline to download your creative.</p>}
       </section>
@@ -70,15 +76,17 @@ export default function CreativeStudio({ brand }: { brand: StudioBrand }) {
         <CreativeSvgPreview svg={svg} />
       </section>
     </div>
-    <section className="card" style={{ marginTop: 28 }}><h2>Finished reels</h2><p>Combine campaign photos or presenter clips with captions, music or nature sounds, and your workspace’s branded ending.</p><a className="button" href="/studio/reels">Open reel editor</a></section>
-    <section className="card" style={{ marginTop: 28 }}><h2>AI presenter videos</h2><p>Introduce a product, service, or campaign topic with a short spoken script. Lower-cost WaveSpeed presenters are the default, with a cost estimate before generation.</p><a className="button" href="/studio/presenters">Open presenter studio</a></section>
+    <section className="card" style={{ marginTop: 28 }}><h2>Finished reels</h2><p>Combine campaign photos or presenter clips with captions, music or nature sounds, and your workspace’s branded ending. Finished clips also appear in Library.</p><a className="button" href="/studio/reels">Open reel editor</a>{" · "}<a href="/library">Open Library</a></section>
+    <section className="card" style={{ marginTop: 28 }}><h2>AI presenter videos</h2><p>Introduce a product, service, or campaign topic with a short spoken script. Lower-cost WaveSpeed presenters are the default, with a cost estimate before generation.</p><a className="button" href="/studio/presenters">Open presenter studio</a>{" · "}<a href="/billing">Check credits</a></section>
     <RunwayVideo />
     <p>
       <a href="/dashboard">← This Week</a>
       {" · "}
       <a href="/extras">Create extra</a>
       {" · "}
-      <a href="/library">Creative Library</a>
+      <a href="/brand">Brand Brain</a>
+      {" · "}
+      <a href="/library">Library</a>
       {" · "}
       <a href="/contact">Contact</a>
     </p>

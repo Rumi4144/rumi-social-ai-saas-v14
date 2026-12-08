@@ -58,11 +58,14 @@ export default function ReplacePicture({ item, onClose, onSaved }: { item: Weekl
     {loading ? <p role="status">Loading pictures…</p> : photos.length ? <div className={styles.pictureGrid}>{photos.map(photo => <button key={photo.id} className={styles.pictureChoice} aria-pressed={selected === photo.id} disabled={pending} onClick={() => { setSelected(photo.id); setFile(null); setError(""); if (fileInput.current) fileInput.current.value = ""; }}><img src={photo.src} alt="" loading="lazy" /><span>{photo.label}</span></button>)}</div> : <p className={styles.notice}>No saved pictures yet for this business. Upload one above, or browse finished media in <a href="/library" target="_blank" rel="noopener noreferrer">Library</a> after you prepare posts.</p>}
     {choice && <div className={styles.pictureSelected}><img src={choice} alt="Selected replacement picture" /><span>{file?.name || photos.find(photo => photo.id === selected)?.label}</span></div>}
     {error && (
-      <p role="alert" className={styles.notice}>
-        {error} Choose another picture, browse{" "}
-        <a href="/library" target="_blank" rel="noopener noreferrer">Library</a>, or{" "}
-        <a href="/contact">contact support</a> if this keeps failing.
-      </p>
+      <>
+        <p role="alert" className={styles.notice}>{error}</p>
+        <p className={styles.notice}>
+          Choose another picture, browse{" "}
+          <a href="/library" target="_blank" rel="noopener noreferrer">Library</a>, or{" "}
+          <a href="/contact">contact support</a> if this keeps failing.
+        </p>
+      </>
     )}
     <div className={styles.pictureFooter}><span>{pending ? "Preparing your updated post…" : "You’ll approve the updated post again before posting."}</span><button className={styles.primary} disabled={pending || (!selected && !file)} onClick={() => void save()}>{pending ? "Preparing…" : "Use this picture"}</button></div>
   </dialog>;
