@@ -125,6 +125,7 @@ export default async function RootLayout({
             <Link href="/dashboard">This Week</Link>
             <Link href="/extras">Create extra</Link>
             <Link href="/scheduled">Scheduled &amp; delivery</Link>
+            <Link href="/library">Library</Link>
             <Link href="/billing">Plan &amp; credits</Link>
             <Link href="/settings">Settings</Link>
             {isSuperAdmin && <>
@@ -141,7 +142,6 @@ export default async function RootLayout({
               <Link href="/ai-test-lab/options">AI Options</Link>
               <Link href="/calendar">Campaign Calendar</Link>
               <Link href="/publishing">Publishing Center</Link>
-              <Link href="/library">Creative Library</Link>
               <Link href="/analytics">Analytics</Link>
               <Link href="/brand">Brand Brain</Link>
               <Link href="/agency">Agency Mode</Link>
@@ -173,6 +173,7 @@ export default async function RootLayout({
               <span>Keep your week moving</span>
               <Link className="button" href="/dashboard">This Week</Link>
               <Link href="/extras">Create extra</Link>
+              <Link href="/library">Library</Link>
               <Link href="/scheduled">Scheduled &amp; delivery</Link>
             </div>
           )}

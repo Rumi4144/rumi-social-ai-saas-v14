@@ -7,6 +7,7 @@ import InstagramConnection from "./InstagramConnection";
 import { canManageInstagram, instagramMessage } from "@/lib/social/instagram-connection";
 import { prisma } from "@/lib/prisma";
 import { tenantContext } from "@/lib/auth/context";
+import styles from "@/components/account.module.css";
 
 export const dynamic = "force-dynamic";
 
@@ -72,25 +73,26 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
       </nav>
       <h2>Connected accounts</h2>
       {!hasLiveConnection && (
-        <p>
+        <p className={styles.notice} data-tone="warn" role="status">
           Connect Instagram or Facebook to post approved This Week items from Rumi. You can still{" "}
-          <Link href="/dashboard">download from This Week</Link> and post yourself anytime.
+          <Link href="/dashboard">download from This Week</Link> or browse the{" "}
+          <Link href="/library">Library</Link> and post yourself anytime.
         </p>
       )}
-      {query.facebook === "connected" && <p role="status">Facebook connected. Review any failed posts before trying them again.</p>}
-      {query.facebook === "cancelled" && <p role="status">Facebook sign-in was cancelled. The previous connection was kept.</p>}
-      {query.facebook === "disconnected" && <p role="status">Facebook disconnected from Rumi. Pending Facebook posts were stopped. Your published posts and account history remain.</p>}
-      {query.facebook === "error" && <p role="alert">{facebookMessage(query.reason)}</p>}
-      {query.instagram === "connected" && <p role="status">Instagram connected. Review any failed posts before trying them again.</p>}
-      {query.instagram === "cancelled" && <p role="status">Instagram sign-in was cancelled. The previous connection was kept.</p>}
-      {query.instagram === "disconnected" && <p role="status">Instagram disconnected from Rumi and its saved access token removed. Pending posts were stopped. Your published posts and account history remain.</p>}
-      {query.instagram === "error" && <p role="alert">{instagramMessage(query.reason)}</p>}
-      {query.youtube === "disconnected" ? <p role="status">YouTube disconnected. Its stored channel data and upload history were deleted. Your videos remain on YouTube.</p> : null}
-      {query.youtube === "revoke_manually" ? <p role="status">Stored YouTube data was deleted. Please also revoke Rumi Social AI access in <a href="https://security.google.com/settings/security/permissions" target="_blank" rel="noreferrer">Google security settings</a>.</p> : null}
+      {query.facebook === "connected" && <p className={styles.notice} role="status">Facebook connected. Review any failed posts before trying them again.</p>}
+      {query.facebook === "cancelled" && <p className={styles.notice} data-tone="warn" role="status">Facebook sign-in was cancelled. The previous connection was kept.</p>}
+      {query.facebook === "disconnected" && <p className={styles.notice} data-tone="warn" role="status">Facebook disconnected from Rumi. Pending Facebook posts were stopped. Your published posts and account history remain.</p>}
+      {query.facebook === "error" && <p className={styles.notice} data-tone="alert" role="alert">{facebookMessage(query.reason)}</p>}
+      {query.instagram === "connected" && <p className={styles.notice} role="status">Instagram connected. Review any failed posts before trying them again.</p>}
+      {query.instagram === "cancelled" && <p className={styles.notice} data-tone="warn" role="status">Instagram sign-in was cancelled. The previous connection was kept.</p>}
+      {query.instagram === "disconnected" && <p className={styles.notice} data-tone="warn" role="status">Instagram disconnected from Rumi and its saved access token removed. Pending posts were stopped. Your published posts and account history remain.</p>}
+      {query.instagram === "error" && <p className={styles.notice} data-tone="alert" role="alert">{instagramMessage(query.reason)}</p>}
+      {query.youtube === "disconnected" ? <p className={styles.notice} data-tone="warn" role="status">YouTube disconnected. Its stored channel data and upload history were deleted. Your videos remain on YouTube.</p> : null}
+      {query.youtube === "revoke_manually" ? <p className={styles.notice} data-tone="warn" role="status">Stored YouTube data was deleted. Please also revoke Rumi Social AI access in <a href="https://security.google.com/settings/security/permissions" target="_blank" rel="noreferrer">Google security settings</a>.</p> : null}
 
-      {query.googleBusiness === "connected" && <p role="status">Google Business Profile connected. Text and photo posts can now be scheduled for your selected location.</p>}
-      {query.googleBusiness === "disconnected" && <p role="status">Google Business Profile disconnected and stored connection credentials removed. You can also remove app access in <a href="https://myaccount.google.com/connections" target="_blank" rel="noreferrer">Google account settings</a>.</p>}
-      {query.tiktok === "error" && <p role="alert">TikTok could not finish connecting. Confirm Content Posting API and video.publish are enabled in the TikTok developer app, then reconnect.</p>}
+      {query.googleBusiness === "connected" && <p className={styles.notice} role="status">Google Business Profile connected. Text and photo posts can now be scheduled for your selected location.</p>}
+      {query.googleBusiness === "disconnected" && <p className={styles.notice} data-tone="warn" role="status">Google Business Profile disconnected and stored connection credentials removed. You can also remove app access in <a href="https://myaccount.google.com/connections" target="_blank" rel="noreferrer">Google account settings</a>.</p>}
+      {query.tiktok === "error" && <p className={styles.notice} data-tone="alert" role="alert">TikTok could not finish connecting. Confirm Content Posting API and video.publish are enabled in the TikTok developer app, then reconnect.</p>}
       <div className="settingsgrid">
         {[
           "Instagram Business",
@@ -156,6 +158,8 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
       </div>
       <p>
         <Link href="/dashboard">← This Week</Link>
+        {" · "}
+        <Link href="/library">Library</Link>
         {" · "}
         <Link href="/scheduled">Scheduled &amp; delivery</Link>
         {" · "}

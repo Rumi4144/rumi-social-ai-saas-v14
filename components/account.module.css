@@ -1,0 +1,149 @@
+.recovery {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 28px;
+  border: 1px solid #d1e0d8;
+  border-radius: 22px;
+  background: linear-gradient(180deg, #f7fbf8 0%, #fff 50%);
+  box-shadow: 0 1px 0 rgba(23, 108, 94, 0.04);
+}
+
+.recovery .eyebrow {
+  color: #176c5e;
+}
+
+.recovery h1 {
+  margin: 8px 0 12px;
+  letter-spacing: -0.03em;
+  color: #173c35;
+}
+
+.recovery p {
+  line-height: 1.6;
+  color: #45675e;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 18px 0 8px;
+}
+
+.actions a.button {
+  min-height: 44px;
+}
+
+.links {
+  margin: 12px 0 0;
+  font-size: 14px;
+}
+
+.notice {
+  margin: 0 0 18px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #edf7f2;
+  color: #145a48;
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.notice[data-tone="alert"] {
+  background: #fff0e9;
+  color: #783720;
+}
+
+.notice[data-tone="warn"] {
+  background: #fff5df;
+  color: #75501d;
+}
+
+.empty {
+  border: 1px solid #d6e3dc;
+  border-radius: 18px;
+  padding: 24px;
+  background: #fff;
+  margin: 18px 0;
+}
+
+.empty h2 {
+  margin: 0 0 8px;
+  font-size: 20px;
+  color: #173c35;
+}
+
+.empty p {
+  margin: 0;
+  max-width: 42rem;
+  line-height: 1.6;
+  color: #45675e;
+}
+
+.emptyActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  margin-top: 14px;
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  padding: 4px 9px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  background: #dff3ea;
+  color: #145a48;
+}
+
+.badge[data-state="current"] {
+  background: #176c5e;
+  color: #fff;
+}
+
+.badge[data-state="muted"] {
+  background: #eef2f0;
+  color: #526b61;
+}
+
+.memberGrid {
+  display: grid;
+  gap: 12px;
+  margin: 18px 0;
+}
+
+.member {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding: 14px 16px;
+  border: 1px solid #d1e0d8;
+  border-radius: 14px;
+  background: #fff;
+}
+
+.member strong {
+  display: block;
+  color: #173c35;
+}
+
+.member span {
+  color: #526b61;
+  font-size: 13px;
+}
+
+.workspaceCard {
+  position: relative;
+}
+
+.workspaceCard[data-current="true"] {
+  border-color: #9fcbb8;
+  background: linear-gradient(180deg, #f3faf7, #fff);
+}

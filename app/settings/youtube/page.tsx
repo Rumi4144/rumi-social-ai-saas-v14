@@ -34,6 +34,8 @@ export default async function YouTubeConsent() {
         <Link href="/settings">← Back to Settings</Link>
         {" · "}
         <Link href="/dashboard">This Week</Link>
+        {" · "}
+        <Link href="/library">Library</Link>
       </p>
     </div>
   );
