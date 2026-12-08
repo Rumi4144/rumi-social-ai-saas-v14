@@ -49,7 +49,7 @@ function statusDetail(job: Delivery) {
     return "Waiting to retry";
   }
   if (job.status === "failed") return "Posting failed";
-  if (job.status === "scheduled") return new Date(job.scheduledFor).toLocaleString();
+  if (job.status === "scheduled") return `Scheduled · ${new Date(job.scheduledFor).toLocaleString()}`;
   return job.status;
 }
 
