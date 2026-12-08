@@ -177,7 +177,16 @@ export default function Brand() {
         <button type="button" className="button" disabled={learning || loading || saving || loadError || !form.websiteUrl.trim()} onClick={learnWebsite}>{learning ? "Reading your website…" : "Fill from my website"}</button>
         <label style={{display:"flex",gap:8,alignItems:"center"}}><input type="checkbox" style={{width:"auto"}} checked={replaceFilled} disabled={learning} onChange={e=>setReplaceFilled(e.target.checked)} /> Also update fields that already contain text</label>
         {sources.length>0 && <details><summary>Website pages used</summary>{sources.map(source=><p key={source}><a href={source} target="_blank" rel="noreferrer">{source}</a></p>)}</details>}
-        {status && <p role={loadError || /could not/i.test(status) ? "alert" : "status"}>{status}{(/could not|try again/i.test(status)) && <>{" "}<a href="/contact">Contact support</a></>}</p>}
+        {status && (
+          <>
+            <p role={loadError || /could not/i.test(status) ? "alert" : "status"}>{status}</p>
+            {/could not|try again/i.test(status) && (
+              <p>
+                <a href="/contact">Contact support</a>
+              </p>
+            )}
+          </>
+        )}
         <label>Business description</label>
         <textarea rows={3} value={form.description} onChange={e=>set("description",e.target.value)} placeholder="Describe your services or products using verified facts." />
         <label>Target audience</label>
@@ -347,15 +356,16 @@ export default function Brand() {
         </p>
 
         {status && (
-          <p className="status" role={/could not|try again/i.test(status) ? "alert" : "status"}>
-            {status}
+          <>
+            <p className="status" role={/could not|try again/i.test(status) ? "alert" : "status"}>
+              {status}
+            </p>
             {/could not|try again/i.test(status) && (
-              <>
-                {" "}
+              <p>
                 <a href="/contact">Contact support</a>
-              </>
+              </p>
             )}
-          </p>
+          </>
         )}
       </div>
       <p>

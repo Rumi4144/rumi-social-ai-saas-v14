@@ -164,23 +164,24 @@ export default function OnboardingPage() {
         <button type="submit" className="button" disabled={brand.trim().length < 2 || (!website.trim() && description.trim().length < 10)}>{busy === "save" ? "Saving your business…" : "Continue to my first week"}</button>
       </fieldset>
       {message && message !== "Sign in to set up your business." && (
-        <p
-          role={/could not|failed|try again|error/i.test(message) ? "alert" : "status"}
-          style={{
-            marginTop: 18,
-            ...(/could not|failed|try again|error/i.test(message) ? alertStyle : noticeStyle),
-          }}
-        >
-          {message}
+        <>
+          <p
+            role={/could not|failed|try again|error/i.test(message) ? "alert" : "status"}
+            style={{
+              marginTop: 18,
+              ...(/could not|failed|try again|error/i.test(message) ? alertStyle : noticeStyle),
+            }}
+          >
+            {message}
+          </p>
           {/could not|failed|try again|error/i.test(message) && (
-            <>
-              {" "}
+            <p style={{ marginTop: 10, ...noticeStyle }}>
               <a href="/brand">Open Brand Brain</a>
               {" · "}
               <a href="/contact">Contact support</a>
-            </>
+            </p>
           )}
-        </p>
+        </>
       )}
       {busy === "read" && <p role="status" style={{ ...noticeStyle, marginTop: 18 }}>Collecting website information and original images. This can take a minute.</p>}
     </form>
