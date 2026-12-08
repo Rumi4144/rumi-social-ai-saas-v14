@@ -44,7 +44,7 @@ export default function FacebookConnection({
         {" · "}
         Facebook Page: {accountName || "Saved Page"}
       </p>
-      <p role={tone === "alert" ? "alert" : "status"} aria-live="polite" style={tone === "alert" ? alertStyle : tone === "warn" ? warnStyle : statusStyle}>
+      <p role="status" aria-live="polite" style={tone === "alert" ? alertStyle : tone === "warn" ? warnStyle : statusStyle}>
         {message}
         {tone === "alert" && (
           <>

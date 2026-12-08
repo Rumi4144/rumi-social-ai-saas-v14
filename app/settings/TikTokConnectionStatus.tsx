@@ -40,7 +40,7 @@ export default function TikTokConnectionStatus({ connectionId }: { connectionId:
   }, [connectionId]);
   return (
     <>
-      <p role={tone === "alert" ? "alert" : "status"} style={tone === "alert" ? alertStyle : tone === "warn" ? warnStyle : statusStyle}>
+      <p role="status" style={tone === "alert" ? alertStyle : tone === "warn" ? warnStyle : statusStyle}>
         {message}
         {tone === "alert" && (
           <>
