@@ -216,6 +216,10 @@ export default async function Publishing() {
             <Link href="/dashboard">Start from This Week</Link>
             {" · "}
             <Link href="/scheduled">Open Scheduled &amp; delivery</Link>
+            {" · "}
+            <Link href="/library">Browse Library</Link>
+            {" · "}
+            <Link href="/settings">Connect accounts</Link>
           </p>
         ) : (
           <div className="queue">

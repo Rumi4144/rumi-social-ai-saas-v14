@@ -181,7 +181,12 @@ export default function CampaignApprovalReview({
                 Request changes
               </button>
             </div>
-            {error && <p role="alert">{error}</p>}
+            {error && (
+              <p role="alert">
+                {error} You can try again, or{" "}
+                <a href="/contact">contact support</a> if the review will not submit.
+              </p>
+            )}
           </>
         )}
       </section>

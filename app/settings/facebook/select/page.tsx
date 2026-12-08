@@ -119,6 +119,13 @@ export default async function FacebookPageSelector({
       </div>
       <button type="submit" style={{ marginTop: 20 }}>Connect selected Pages</button>
       </form>
+      <p>
+        <a href="/settings">← Cancel and return to Settings</a>
+        {" · "}
+        <a href="/dashboard">This Week</a>
+        {" · "}
+        <a href="/contact">Contact</a>
+      </p>
     </>
   );
 }

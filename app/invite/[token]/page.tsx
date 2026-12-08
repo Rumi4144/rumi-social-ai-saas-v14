@@ -135,6 +135,8 @@ export default function InvitePage({
               </Link>
             </p>
             <p>
+              <Link href="/contact">Contact support</Link>
+              {" · "}
               <Link href="/">Back to the homepage</Link>
             </p>
           </>
@@ -154,6 +156,8 @@ export default function InvitePage({
               </Link>
             </p>
             <p>
+              <Link href="/contact">Contact support</Link>
+              {" · "}
               <Link href="/">Back to the homepage</Link>
             </p>
           </>
@@ -173,6 +177,8 @@ export default function InvitePage({
               </Link>
             </p>
             <p>
+              <Link href="/contact">Need a new invite? Contact support</Link>
+              {" · "}
               <Link href="/">Back to the homepage</Link>
             </p>
           </>
@@ -188,12 +194,14 @@ export default function InvitePage({
             <ol className="signup-next">
               <li>Sign in with your invite email</li>
               <li>Open This Week with your team</li>
-              <li>Review and approve posts together</li>
+              <li>Review posts, Library, and Scheduled together</li>
             </ol>
             <Link className="button" href={`/login?email=${encodeURIComponent(acceptedEmail)}`}>
               Continue to sign in
             </Link>
             <p>
+              <Link href="/contact">Contact</Link>
+              {" · "}
               <Link href="/">Back to the homepage</Link>
             </p>
           </>

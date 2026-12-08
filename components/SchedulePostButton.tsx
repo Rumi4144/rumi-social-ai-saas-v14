@@ -369,7 +369,18 @@ export default function SchedulePostButton({
           </button>
 
           {completed && <p className={styles.success} role="status" aria-live="polite">Submitted. Delivery status updates above.</p>}
-          {error && <p className={styles.errorAlert} role="alert">{error}</p>}
+          {error && (
+            <>
+              <p className={styles.errorAlert} role="alert">{error}</p>
+              <p className={styles.helper}>
+                Your post stays here. Refresh accounts, open{" "}
+                <a href="/settings" target="_blank" rel="noopener noreferrer">Settings</a>
+                {" "}or{" "}
+                <a href="/scheduled">Scheduled &amp; delivery</a>, or{" "}
+                <a href="/contact">contact support</a> if this keeps happening.
+              </p>
+            </>
+          )}
         </div>
       )}
     </div>

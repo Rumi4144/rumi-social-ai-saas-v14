@@ -68,10 +68,11 @@ export default async function Usage() {
         </div>
       </div>
       {!process.env.STRIPE_SECRET_KEY && (
-        <p>
+        <p className={styles.notice} data-tone="warn" role="status">
           Online credit purchases are not available yet. Ask your workspace owner, open{" "}
           <Link href="/billing">Plan &amp; credits</Link>, or{" "}
-          <Link href="/contact">contact support</Link> if you need more credits.
+          <Link href="/contact">contact support</Link> if you need more credits. Your saved posts and Library stay
+          available.
         </p>
       )}
       <div className="costgrid">

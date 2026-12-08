@@ -41,13 +41,15 @@ export default async function GetStartedPage() {
           <li>100 trial credits for one prepared week of posts</li>
           <li>You approve every post before anything goes live</li>
           <li>Download, schedule, or publish when you&apos;re ready</li>
+          <li>Keep finished photos and videos in your Library</li>
         </ol>
         <Link className="button" href="/signup">
           Continue to signup
         </Link>
         <p>
-          Already registered? <Link href="/login">Sign in</Link>. Or see the{" "}
-          <Link href="/#faq">FAQ</Link> / <Link href="/">homepage</Link>.
+          Already registered? <Link href="/login">Sign in</Link>. Need a hand?{" "}
+          <Link href="/contact">Contact</Link>. Or see the <Link href="/#faq">FAQ</Link> /{" "}
+          <Link href="/">homepage</Link>.
         </p>
       </div>
     </div>

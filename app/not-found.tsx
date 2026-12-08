@@ -13,9 +13,20 @@ export default async function NotFound() {
           The link may have expired, or the page may have moved. Let&apos;s get you back to a useful place.
         </p>
         {session?.user ? (
-          <Link className="button" href="/dashboard">
-            Back to this week
-          </Link>
+          <>
+            <Link className="button" href="/dashboard">
+              Back to this week
+            </Link>
+            <p>
+              <Link href="/library">Library</Link>
+              {" · "}
+              <Link href="/scheduled">Scheduled &amp; delivery</Link>
+              {" · "}
+              <Link href="/settings">Settings</Link>
+              {" · "}
+              <Link href="/contact">Contact</Link>
+            </p>
+          </>
         ) : (
           <>
             <Link className="button" href="/">

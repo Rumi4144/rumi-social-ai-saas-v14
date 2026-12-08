@@ -83,7 +83,7 @@ export default function UploadReel({ brandId, brandName, onSaved }: Props) {
       }
       attempt.current = null;
       form.reset();
-      setMessage("Reel saved. Review and approve it under Your creations.");
+      setMessage("Reel saved. Review and approve it under Your creations, or find it later in Library.");
       onSaved();
     } catch (reason) {
       setMessage("");
@@ -97,7 +97,7 @@ export default function UploadReel({ brandId, brandName, onSaved }: Props) {
   return (
     <details className={styles.upload}>
       <summary className={styles.uploadSummary}>Upload existing video (MP4)</summary>
-      <p>Upload a finished MP4 for {brandName}. It appears below with your other creations for review.</p>
+      <p>Upload a finished MP4 for {brandName}. It appears below with your other creations for review, and stays available in Library after it saves.</p>
       <form className={styles.uploadForm} onSubmit={event => { event.preventDefault(); void submit(event.currentTarget); }}>
         <fieldset disabled={busy}>
           <label>Video file<input type="file" name="video" accept="video/mp4,.mp4" required /></label>
@@ -107,7 +107,15 @@ export default function UploadReel({ brandId, brandName, onSaved }: Props) {
         </fieldset>
       </form>
       {message && <p className={styles.uploadStatus} role="status">{message}</p>}
-      {error && <p className={styles.uploadError} role="alert">{error}</p>}
+      {error && (
+        <>
+          <p className={styles.uploadError} role="alert">{error}</p>
+          <p>
+            Your other creations stay below. Check file type (MP4), open{" "}
+            <a href="/library">Library</a>, or <a href="/contact">contact support</a> if uploads keep failing.
+          </p>
+        </>
+      )}
     </details>
   );
 }

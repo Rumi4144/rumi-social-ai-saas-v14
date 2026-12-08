@@ -15,8 +15,12 @@
 .summary strong { font-size:15px; }
 .summary span { font-size:13px; color:#4f6c60; }
 .empty { border:1px solid #d6e3dc; border-radius:22px; padding:30px; background:white; margin-bottom:24px; }
-.empty h2 { margin-top:0; }
-.empty p { max-width:750px; line-height:1.6; }
+.empty h2 { margin-top:0; color:#173c35; }
+.empty p { max-width:750px; line-height:1.6; color:#45675e; }
+.emptyActions { display:flex; flex-wrap:wrap; gap:10px 16px; margin-top:16px; font-size:14px; font-weight:650; }
+.toolbarLinks { display:flex; flex-wrap:wrap; gap:8px 12px; align-items:center; }
+.toolbarLinks a { font-size:14px; font-weight:650; color:#145a48; text-decoration:none; }
+.toolbarLinks a:hover { text-decoration:underline; }
 .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(215px,1fr)); gap:16px; align-items:start; }
 .post { min-width:0; border:1px solid #d1e0d8; border-radius:14px; background:white; overflow:hidden; box-shadow:0 4px 14px #173a2808; }
 .post[data-ready] { border-color:#b7d4c8; box-shadow:0 6px 18px #173a2810; }

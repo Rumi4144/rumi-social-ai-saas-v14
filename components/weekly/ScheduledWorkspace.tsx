@@ -22,13 +22,17 @@ export default function ScheduledWorkspace({ items, canManage }: { items: Weekly
       </header>
       <div className={styles.toolbar}>
         <button onClick={() => router.refresh()}>Refresh status</button>
-        <a href="/settings">Manage connected accounts</a>
-        <a href="/extras">Create extra →</a>
+        <nav className={styles.toolbarLinks} aria-label="Delivery shortcuts">
+          <a href="/library">Library →</a>
+          <a href="/settings">Manage connected accounts</a>
+          <a href="/extras">Create extra →</a>
+        </nav>
       </div>
       {needsHelp > 0 && (
         <p className={styles.notice} role="status">
           {needsHelp === 1 ? "1 post needs help posting." : `${needsHelp} posts need help posting.`} Open Details on the
-          card, review the delivery status, then retry or check the destination account.
+          card, review the delivery status, then retry or check the destination account in{" "}
+          <a href="/settings">Settings</a>. Need a hand? <a href="/contact">Contact support</a>.
         </p>
       )}
       {items.length ? (
@@ -42,21 +46,22 @@ export default function ScheduledWorkspace({ items, canManage }: { items: Weekly
           <h2>Nothing in the delivery queue</h2>
           <p>
             Approve a This Week post, connect an account in Settings, then choose Post or schedule. You can still download
-            approved posts anytime.
+            approved posts anytime from Library.
           </p>
-          <p>
+          <p className={styles.emptyActions}>
             <a href="/dashboard">Review this week →</a>
-            {" · "}
+            <a href="/library">Open Library</a>
             <a href="/settings">Manage connected accounts</a>
-            {" · "}
             <a href="/extras">Create extra</a>
-            {" · "}
             <a href="/billing">Plan &amp; credits</a>
+            <a href="/contact">Contact</a>
           </p>
         </section>
       )}
       <footer className={styles.plan}>
         <a href="/dashboard">← This Week</a>
+        {" · "}
+        <a href="/library">Library</a>
         {" · "}
         <a href="/extras">Create extra</a>
         {" · "}

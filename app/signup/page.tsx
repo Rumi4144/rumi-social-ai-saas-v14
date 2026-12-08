@@ -111,6 +111,8 @@ export default function Signup() {
               . Links expire after 30 minutes.
             </p>
             <p>
+              <Link href="/contact">Contact</Link>
+              {" · "}
               <Link href="/">Back to the homepage</Link>
             </p>
           </>
@@ -192,7 +194,9 @@ export default function Signup() {
             </small>
             <p>
               Already registered? <Link href="/login">Sign in</Link>. Or{" "}
-              <Link href="/">back to the homepage</Link>.
+              <Link href="/">back to the homepage</Link>
+              {" · "}
+              <Link href="/contact">Contact</Link>.
             </p>
           </form>
         )}

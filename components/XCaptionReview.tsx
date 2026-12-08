@@ -38,8 +38,12 @@ export default function XCaptionReview({ state, disabled = false }: { state: Ret
   const id = useId();
   return <section aria-label="X caption review" className={styles.options}>
     <strong>Caption for X</strong>
-    {state.loading && <p role="status">Preparing X caption…</p>}
-    {state.error && <><p role="alert">{state.error}</p><button type="button" onClick={state.refresh} disabled={disabled || state.loading}>Retry X caption</button></>}
+    {state.loading && <p className={styles.helper} role="status">Preparing X caption…</p>}
+    {state.error && <>
+      <p className={styles.errorAlert} role="alert">{state.error}</p>
+      <button type="button" onClick={state.refresh} disabled={disabled || state.loading}>Retry X caption</button>
+      <p className={styles.helper}>Your post stays open. You can deselect X and continue with another account, or try the caption again.</p>
+    </>}
     {state.draft && <>
       <p className={styles.caption}>{state.draft.text || "Media only"}</p>
       <details>
@@ -51,7 +55,7 @@ export default function XCaptionReview({ state, disabled = false }: { state: Ret
           <button type="button" onClick={state.refresh} disabled={disabled || state.loading}>Reset X caption</button>
         </div>
       </details>
-      {!state.metrics.valid && <p role="alert">{state.metrics.weightedLength > 280 ? "Shorten this X caption to 280 characters or fewer." : "Add valid text or select a photo or video."}</p>}
+      {!state.metrics.valid && <p className={styles.errorAlert} role="alert">{state.metrics.weightedLength > 280 ? "Shorten this X caption to 280 characters or fewer." : "Add valid text or select a photo or video."}</p>}
     </>}
   </section>;
 }
