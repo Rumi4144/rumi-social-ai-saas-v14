@@ -28,6 +28,8 @@ export default function Error({
             Sign in
           </Link>
           <p>
+            <Link href="/contact">Contact support</Link>
+            {" · "}
             <Link href="/">Back to homepage</Link>
             {" · "}
             <Link href="/signup">Start free</Link>
@@ -47,20 +49,22 @@ export default function Error({
         <p>
           {process.env.NODE_ENV === "development"
             ? error.message
-            : "You can safely try again."}
+            : "You can safely try again. Your saved posts and Library stay available."}
         </p>
 
         <button className="button" onClick={reset}>
           Try again
         </button>
         <p>
-          <Link href="/">Back to homepage</Link>
+          <Link href="/dashboard">This Week</Link>
           {" · "}
-          <Link href="/signup">Start free</Link>
+          <Link href="/library">Library</Link>
           {" · "}
-          <Link href="/login">Sign in</Link>
+          <Link href="/settings">Settings</Link>
           {" · "}
-          <a href="mailto:rumi@rumiguitars.com">Contact</a>
+          <Link href="/contact">Contact</Link>
+          {" · "}
+          <Link href="/">Homepage</Link>
         </p>
       </div>
     </div>

@@ -165,16 +165,33 @@ export default function OnboardingPage() {
       </fieldset>
       {message && message !== "Sign in to set up your business." && (
         <p
-          role="status"
+          role={/could not|failed|try again|error/i.test(message) ? "alert" : "status"}
           style={{
             marginTop: 18,
             ...(/could not|failed|try again|error/i.test(message) ? alertStyle : noticeStyle),
           }}
         >
           {message}
+          {/could not|failed|try again|error/i.test(message) && (
+            <>
+              {" "}
+              <a href="/brand">Open Brand Brain</a>
+              {" · "}
+              <a href="/contact">Contact support</a>
+            </>
+          )}
         </p>
       )}
       {busy === "read" && <p role="status" style={{ ...noticeStyle, marginTop: 18 }}>Collecting website information and original images. This can take a minute.</p>}
     </form>
+    <p style={{ marginTop: 28 }}>
+      <a href="/dashboard">← This Week</a>
+      {" · "}
+      <a href="/brand">Brand Brain</a>
+      {" · "}
+      <a href="/library">Library</a>
+      {" · "}
+      <a href="/contact">Contact</a>
+    </p>
   </>;
 }

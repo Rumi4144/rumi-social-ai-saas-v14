@@ -37,8 +37,16 @@ export default async function System() {
           integration tests.
         </p>
       </div>
+      {!services.every(([, status]) => status === "Operational" || status === "Configured") && (
+        <p role="status">
+          Some services still need configuration. Customer This Week, Library, and downloads stay available where
+          already set up. <Link href="/contact">Contact support</Link> if you need help finishing setup.
+        </p>
+      )}
       <p>
         <Link href="/dashboard">← This Week</Link>
+        {" · "}
+        <Link href="/library">Library</Link>
         {" · "}
         <Link href="/admin">Master Admin</Link>
         {" · "}

@@ -73,7 +73,9 @@ export default function Brand() {
         }));
       } catch {
         setLoadError(true);
-        setStatus("Could not load your saved Brand Brain. Refresh this page before saving.");
+        setStatus(
+          "Could not load your saved Brand Brain. Refresh this page before saving, or contact support if it keeps failing.",
+        );
       } finally { setLoading(false); }
     }
 
@@ -149,6 +151,8 @@ export default function Brand() {
         {" · "}
         <a href="/extras">Create extra</a>
         {" · "}
+        <a href="/library">Library</a>
+        {" · "}
         <a href="/contact">Contact</a>
       </p>
 
@@ -160,13 +164,20 @@ export default function Brand() {
         />
 
         {loading && <p role="status">Loading your saved business profile…</p>}
+        {loadError && (
+          <p role="alert">
+            Brand Brain could not load. Refresh to try again, open{" "}
+            <a href="/onboarding">Onboarding</a>, or <a href="/contact">contact support</a>. Avoid saving until it
+            reloads successfully.
+          </p>
+        )}
         <label>Business website</label>
         <input type="url" disabled={learning} value={form.websiteUrl} onChange={e=>set("websiteUrl",e.target.value)} placeholder="https://your-business.com" />
         <p>Use your website to fill Brand Brain, then review and save the details.</p>
         <button type="button" className="button" disabled={learning || loading || saving || loadError || !form.websiteUrl.trim()} onClick={learnWebsite}>{learning ? "Reading your website…" : "Fill from my website"}</button>
         <label style={{display:"flex",gap:8,alignItems:"center"}}><input type="checkbox" style={{width:"auto"}} checked={replaceFilled} disabled={learning} onChange={e=>setReplaceFilled(e.target.checked)} /> Also update fields that already contain text</label>
         {sources.length>0 && <details><summary>Website pages used</summary>{sources.map(source=><p key={source}><a href={source} target="_blank" rel="noreferrer">{source}</a></p>)}</details>}
-        {status && <p role="status">{status}</p>}
+        {status && <p role={loadError || /could not/i.test(status) ? "alert" : "status"}>{status}{(/could not|try again/i.test(status)) && <>{" "}<a href="/contact">Contact support</a></>}</p>}
         <label>Business description</label>
         <textarea rows={3} value={form.description} onChange={e=>set("description",e.target.value)} placeholder="Describe your services or products using verified facts." />
         <label>Target audience</label>
@@ -335,12 +346,24 @@ export default function Brand() {
           </button>
         </p>
 
-        {status && <p className="status">{status}</p>}
+        {status && (
+          <p className="status" role={/could not|try again/i.test(status) ? "alert" : "status"}>
+            {status}
+            {/could not|try again/i.test(status) && (
+              <>
+                {" "}
+                <a href="/contact">Contact support</a>
+              </>
+            )}
+          </p>
+        )}
       </div>
       <p>
         <a href="/dashboard">← This Week</a>
         {" · "}
         <a href="/extras">Create extra</a>
+        {" · "}
+        <a href="/library">Library</a>
         {" · "}
         <a href="/settings">Settings</a>
         {" · "}

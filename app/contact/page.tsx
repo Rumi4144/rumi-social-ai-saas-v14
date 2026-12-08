@@ -43,9 +43,13 @@ export default async function ContactPage() {
             {" · "}
             <Link href="/library">Library</Link>
             {" · "}
+            <Link href="/scheduled">Scheduled &amp; delivery</Link>
+            {" · "}
             <Link href="/settings">Settings</Link>
             {" · "}
             <Link href="/billing">Plan &amp; credits</Link>
+            {" · "}
+            <Link href="/brand">Brand Brain</Link>
           </>
         ) : (
           <>

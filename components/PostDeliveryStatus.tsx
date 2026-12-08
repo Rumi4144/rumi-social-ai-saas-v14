@@ -137,10 +137,27 @@ export default function PostDeliveryStatus({
           </div>
         </article>
       ))}
-      {error && <p className={styles.deliveryError}>{error}</p>}
+      {error && (
+        <p className={styles.deliveryError} role="alert">
+          {error}{" "}
+          <a href="/scheduled">Open Scheduled &amp; delivery</a>
+          {" · "}
+          <a href="/settings">Check Settings</a>
+          {" · "}
+          <a href="/contact">Contact</a>
+        </p>
+      )}
       {showQueueHint && (
         <p className={styles.deliveryHint}>
-          Track all deliveries in <a href="/scheduled">Scheduled &amp; delivery</a>.
+          Track all deliveries in <a href="/scheduled">Scheduled &amp; delivery</a>
+          {jobs.some((job) => ["failed", "verification_pending"].includes(job.status)) && (
+            <>
+              {" · "}
+              Review the destination account in <a href="/settings">Settings</a> or{" "}
+              <a href="/contact">contact support</a> if a post keeps failing.
+            </>
+          )}
+          .
         </p>
       )}
     </div>

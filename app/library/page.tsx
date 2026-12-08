@@ -129,7 +129,9 @@ export default async function Library({
           <p className={styles.emptyActions}>
             {filtered ? <Link href="/library">Clear filters</Link> : <Link href="/dashboard">Prepare This Week →</Link>}
             <Link href="/extras">Create extra</Link>
+            <Link href="/brand">Brand Brain</Link>
             <Link href="/scheduled">Scheduled &amp; delivery</Link>
+            <Link href="/contact">Contact</Link>
           </p>
         </section>
       )}
@@ -192,6 +194,10 @@ export default async function Library({
         <Link href="/dashboard">← This Week</Link>
         {" · "}
         <Link href="/extras">Create extra</Link>
+        {" · "}
+        <Link href="/brand">Brand Brain</Link>
+        {" · "}
+        <Link href="/campaigns">Campaigns</Link>
         {" · "}
         <Link href="/scheduled">Scheduled &amp; delivery</Link>
         {" · "}

@@ -397,6 +397,10 @@ export default async function Campaign({
         {" · "}
         <a href="/campaigns">All campaigns</a>
         {" · "}
+        <a href="/library">Library</a>
+        {" · "}
+        <a href="/brand">Brand Brain</a>
+        {" · "}
         <a href="/scheduled">Scheduled &amp; delivery</a>
         {" · "}
         <a href="/contact">Contact</a>

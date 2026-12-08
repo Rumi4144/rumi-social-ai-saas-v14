@@ -299,7 +299,7 @@ export default function ReelEditor({ initialCampaignId, initialContentItemId, in
   return <div className={styles.editor}><div className="eyebrow">{quick ? "AUTOMATIC REEL" : "REEL EDITOR"}</div>{embedded ? <h3>Create and post your reel</h3> : <h1>Make a finished reel.</h1>}{quick ? <p>Choose a campaign post. Arrange saved photos for free, or create three moving scenes from a product website using the generation option below. Review your reel, export it, then choose your accounts and posting time here.</p> : <><p>Combine real photos, presenter clips or AI scenes with captions, transitions, music and your brand’s closing screen. Editing and export use no AI credits.</p><p><a href="/studio/reels/quick">Create reel automatically</a></p></>}
     {!embedded && <label>Campaign<select aria-label="Campaign" value={campaignId} disabled={busy || loadingPhotos || loadingCampaigns} onChange={event => {setRequestedPostId("");setCampaignId(event.target.value);}}><option value="">{loadingCampaigns ? "Loading campaigns…" : "Choose campaign"}</option>{campaigns.map(campaign => <option key={campaign.id} value={campaign.id}>{campaign.title}</option>)}</select></label>}
     {!organizationId && <p role="status">{loadingCampaigns ? "Loading your campaigns…" : loadingProject ? "Opening campaign…" : message}</p>}
-    {!loadingCampaigns && !campaigns.length && <section className="card"><h2>No campaigns available in this workspace</h2><p>Prepare This Week or create an extra reel with available credits. Advanced campaign drafts stay available from Campaigns.</p><a href="/dashboard">This Week</a> · <a href="/extras">Create extra</a> · <a href="/campaigns">Open Campaigns</a> · <a href="/create">Create a campaign</a></section>}
+    {!loadingCampaigns && !campaigns.length && <section className="card"><h2>No campaigns available in this workspace</h2><p>Prepare This Week or create an extra reel with available credits. Advanced campaign drafts stay available from Campaigns. Finished media also appears in Library.</p><a href="/dashboard">This Week</a> · <a href="/extras">Create extra</a> · <a href="/campaigns">Open Campaigns</a> · <a href="/create">Create a campaign</a> · <a href="/library">Library</a> · <a href="/contact">Contact</a></section>}
     {!organizationId && <button type="button" disabled={loadingCampaigns || loadingProject} onClick={refreshCampaigns}>Refresh campaigns</button>}
     {campaignId && organizationId && <section className="card">
       <label>Campaign post<select aria-label="Campaign post" value={contentItemId} disabled={busy || loadingProject || loadingPhotos} onChange={event => setRequestedPostId(event.target.value)}>{posts.map(post => <option key={post.id} value={post.id}>{post.headline || "Untitled post"}</option>)}</select></label>
@@ -379,7 +379,26 @@ export default function ReelEditor({ initialCampaignId, initialContentItemId, in
             }} />
             <p><a href="/publishing">Check posting status</a></p>
           </section>}
-        <p role="status">{message}</p>{!embedded && <a href={`/campaigns/${campaignId}`}>Return to campaign</a>}
+        <p role={/could not|failed|try again|error/i.test(message) ? "alert" : "status"}>
+          {message}
+          {/could not|failed|try again/i.test(message) && (
+            <>
+              {" "}
+              <a href="/library">Library</a> · <a href="/billing">Credits</a> · <a href="/contact">Contact</a>
+            </>
+          )}
+        </p>
+        {!embedded && (
+          <p>
+            <a href={`/campaigns/${campaignId}`}>Return to campaign</a>
+            {" · "}
+            <a href="/library">Library</a>
+            {" · "}
+            <a href="/dashboard">This Week</a>
+            {" · "}
+            <a href="/contact">Contact</a>
+          </p>
+        )}
       </section>
     </div>}
     {!quick && campaignId && organizationId && <><a href={`/studio/presenters?campaignId=${encodeURIComponent(campaignId)}`}>Create an AI presenter with a real product photo</a><WeeklyReels key={campaignId} project={project} campaignId={campaignId} organizationId={organizationId} music={music} musicStyle={musicStyle} musicVolume={musicVolume} originalAudio={originalAudio} musicFile={musicFile} voiceFile={voiceFile}/></>}

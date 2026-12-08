@@ -40,7 +40,7 @@ export default async function CampaignsPage() {
           <h2>No campaigns yet</h2>
           <p>
             Prepare a week from This Week, create an extra post, or use Create Everything for an advanced campaign
-            draft.
+            draft. Finished media also appears in Library after you prepare posts.
           </p>
           <p>
             <Link href="/dashboard">Prepare This Week →</Link>
@@ -48,6 +48,10 @@ export default async function CampaignsPage() {
             <Link href="/extras">Create extra</Link>
             {" · "}
             <Link href="/create">Create Everything</Link>
+            {" · "}
+            <Link href="/library">Open Library</Link>
+            {" · "}
+            <Link href="/brand">Brand Brain</Link>
           </p>
         </section>
       ) : (
@@ -101,7 +105,11 @@ export default async function CampaignsPage() {
         {" · "}
         <Link href="/create">Create Everything</Link>
         {" · "}
+        <Link href="/library">Library</Link>
+        {" · "}
         <Link href="/scheduled">Scheduled &amp; delivery</Link>
+        {" · "}
+        <Link href="/contact">Contact</Link>
       </p>
     </>
   );
