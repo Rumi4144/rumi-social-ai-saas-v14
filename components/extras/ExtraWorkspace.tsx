@@ -87,7 +87,18 @@ export default function ExtraWorkspace(){
   }
 
   return <div className={weekly.workspace}>
-    <header className={weekly.header}><div><h1>Create extra</h1><p>One extra post, reel or presenter. Use your available Rumi credits and review it before posting.</p></div><a href="/dashboard">← This Week</a></header>
+    <header className={weekly.header}>
+      <div>
+        <span className={weekly.eyebrow}>Beyond this week</span>
+        <h1>Create extra</h1>
+        <p>One extra post, reel or presenter. Use your available Rumi credits and review it before posting. Finished media also lands in Library.</p>
+      </div>
+      <nav className={weekly.toolbarLinks} aria-label="Create extra shortcuts">
+        <a href="/dashboard">← This Week</a>
+        <a href="/library">Library</a>
+        <a href="/scheduled">Scheduled &amp; delivery</a>
+      </nav>
+    </header>
     {error&&<div role="alert" className={weekly.failure}>{error}{!data&&<button onClick={changed}>Try again</button>}</div>}
     {!data?<p role="status">Loading your credits…</p>:<>
       <section className={styles.creator} aria-label="Create an extra post">
@@ -118,7 +129,8 @@ export default function ExtraWorkspace(){
         </div>
         {!data.extras.length&&<div className={styles.emptyResults}>
           <strong>No extras yet</strong>
-          <p>Finished image posts, reels, and presenters appear here with a preview. Approve, then download or post—the same flow as This Week.</p>
+          <p>Finished image posts, reels, and presenters appear here with a preview. Approve, then download or post—the same flow as This Week. Saved media also shows in Library.</p>
+          <p className={weekly.emptyActions}><a href="/dashboard">Review This Week →</a><a href="/library">Open Library</a><a href="/billing">Check credits</a></p>
         </div>}
         <div className={weekly.grid}>{data.extras.map(extra=>{
           const state=creationState(extra);
@@ -137,9 +149,13 @@ export default function ExtraWorkspace(){
       <footer className={weekly.plan}>
         <a href="/dashboard">← This Week</a>
         {" · "}
+        <a href="/library">Library</a>
+        {" · "}
         <a href="/scheduled">Scheduled &amp; delivery</a>
         {" · "}
         <a href="/billing">Plan &amp; credits</a>
+        {" · "}
+        <a href="/settings">Settings</a>
         {" · "}
         <a href="/contact">Contact</a>
       </footer>

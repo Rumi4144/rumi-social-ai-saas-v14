@@ -22,8 +22,11 @@ export default function ScheduledWorkspace({ items, canManage }: { items: Weekly
       </header>
       <div className={styles.toolbar}>
         <button onClick={() => router.refresh()}>Refresh status</button>
-        <a href="/settings">Manage connected accounts</a>
-        <a href="/extras">Create extra →</a>
+        <nav className={styles.toolbarLinks} aria-label="Delivery shortcuts">
+          <a href="/library">Library →</a>
+          <a href="/settings">Manage connected accounts</a>
+          <a href="/extras">Create extra →</a>
+        </nav>
       </div>
       {needsHelp > 0 && (
         <p className={styles.notice} role="status">
@@ -47,6 +50,8 @@ export default function ScheduledWorkspace({ items, canManage }: { items: Weekly
           <p>
             <a href="/dashboard">Review this week →</a>
             {" · "}
+            <a href="/library">Library</a>
+            {" · "}
             <a href="/settings">Manage connected accounts</a>
             {" · "}
             <a href="/extras">Create extra</a>
@@ -57,6 +62,8 @@ export default function ScheduledWorkspace({ items, canManage }: { items: Weekly
       )}
       <footer className={styles.plan}>
         <a href="/dashboard">← This Week</a>
+        {" · "}
+        <a href="/library">Library</a>
         {" · "}
         <a href="/extras">Create extra</a>
         {" · "}

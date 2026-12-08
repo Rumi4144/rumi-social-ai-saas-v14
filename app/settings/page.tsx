@@ -114,36 +114,36 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
               <>
                 {instagramConnections.map(connection => <InstagramConnection key={connection.id} connectionId={connection.id} accountName={connection.accountName} canManage={canManageInstagram(ctx.role)}/>)}
                 {instagramConnections.length > 0 && canManageInstagram(ctx.role) && <p><a className="button" href="/api/social/instagram/connect">Add Instagram account</a></p>}
-                {!instagramConnections.length && <><p>Not connected</p>{canManageInstagram(ctx.role) ? <a className="button" href="/api/social/instagram/connect">Connect Instagram</a> : <p>Ask a workspace owner or team member to connect Instagram.</p>}</>}
+                {!instagramConnections.length && <><p>Not connected yet · Connect to post approved photos and reels.</p>{canManageInstagram(ctx.role) ? <a className="button" href="/api/social/instagram/connect">Connect Instagram</a> : <p>Ask a workspace owner or team member to connect Instagram.</p>}</>}
               </>
             ) : x === "Facebook Page" ? (
               <>
                 {facebookConnections.map(connection => <FacebookConnection key={connection.id} connectionId={connection.id} accountName={connection.accountName} canManage={canManageFacebook(ctx.role)}/>)}
                 {facebookConnections.length > 0 && canManageFacebook(ctx.role) && <p><a className="button" href="/api/social/facebook/connect">Add Facebook Page</a></p>}
-                {!facebookConnections.length && <><p>Not connected</p>{canManageFacebook(ctx.role) ? <a className="button" href="/api/social/facebook/connect">Connect Facebook</a> : <p>Ask a workspace owner or team member to connect Facebook.</p>}</>}
+                {!facebookConnections.length && <><p>Not connected yet · Connect to post approved This Week items.</p>{canManageFacebook(ctx.role) ? <a className="button" href="/api/social/facebook/connect">Connect Facebook</a> : <p>Ask a workspace owner or team member to connect Facebook.</p>}</>}
               </>
             ) : x === "YouTube" ? (
               <>
-                {!youtubeConnections.length && <p>Not connected</p>}
-                {youtubeConnections.map(connection => <div key={connection.id} style={{ marginBottom: 24 }}><p>Channel: {connection.accountName || "YouTube"}</p><YouTubeDisconnect connectionId={connection.id} /></div>)}
+                {!youtubeConnections.length && <p>Not connected yet · Connect to upload approved videos.</p>}
+                {youtubeConnections.map(connection => <div key={connection.id} style={{ marginBottom: 24 }}><p><strong>Connected</strong> · Channel: {connection.accountName || "YouTube"}</p><YouTubeDisconnect connectionId={connection.id} /></div>)}
                 {ctx.role !== "viewer" && <a className="button" href="/settings/youtube">{youtubeConnections.length ? "Add YouTube channel" : "Connect YouTube"}</a>}
               </>
             ) : x === "Google Business Profile" ? (
               <>
-                {!googleConnections.length && <p>Not connected</p>}
-                {googleConnections.map(connection => <div key={connection.id} style={{ marginBottom: 24 }}><p>Location: {connection.accountName || "Business location"}</p>{ctx.role !== "viewer" && <form action="/api/social/google-business/disconnect" method="POST"><input type="hidden" name="connectionId" value={connection.id}/><button type="submit">Disconnect this location</button></form>}</div>)}
+                {!googleConnections.length && <p>Not connected yet · Connect a location for text and photo posts.</p>}
+                {googleConnections.map(connection => <div key={connection.id} style={{ marginBottom: 24 }}><p><strong>Connected</strong> · Location: {connection.accountName || "Business location"}</p>{ctx.role !== "viewer" && <form action="/api/social/google-business/disconnect" method="POST"><input type="hidden" name="connectionId" value={connection.id}/><button type="submit">Disconnect this location</button></form>}</div>)}
                 {ctx.role !== "viewer" && <a className="button" href="/settings/google-business">{googleConnections.length ? "Add business location" : "Connect"}</a>}
               </>
             ) : x === "X (Twitter)" ? (
               <>
-                <p>{xConnections.length ? `Linked: ${xConnections.map(account => `@${account.accountName}`).join(", ")}` : "Not connected"}</p>
+                <p>{xConnections.length ? <><strong>{xConnections.some(account => account.status === "connected") ? "Connected" : "Linked"}</strong> · {xConnections.map(account => `@${account.accountName}`).join(", ")}</> : "Not connected yet"}</p>
                 <p>{xConnections.some(account => account.status === "connected") ? "Publish approved text, photos and reels to X." : "Enable posting to send approved text, photos and reels to X."}</p>
                 <a className="button" href="/settings/x">{xConnections.some(account => account.status === "linked") ? "Enable X posting" : xConnections.length ? "Manage X connection" : "Connect X"}</a>
               </>
             ) : x === "TikTok" ? (
               <>
-                {!tiktokConnections.length && <p>Not connected</p>}
-                {tiktokConnections.map(connection => <div key={connection.id} style={{ marginBottom: 24 }}><p>Account: {connection.accountName || "TikTok"}</p><TikTokConnectionStatus connectionId={connection.id}/>{ctx.role !== "viewer" && <form action="/api/social/tiktok/disconnect" method="POST"><input type="hidden" name="connectionId" value={connection.id}/><button type="submit">Disconnect this account</button></form>}</div>)}
+                {!tiktokConnections.length && <p>Not connected yet · Connect to post approved reels.</p>}
+                {tiktokConnections.map(connection => <div key={connection.id} style={{ marginBottom: 24 }}><p><strong>Connected</strong> · Account: {connection.accountName || "TikTok"}</p><TikTokConnectionStatus connectionId={connection.id}/>{ctx.role !== "viewer" && <form action="/api/social/tiktok/disconnect" method="POST"><input type="hidden" name="connectionId" value={connection.id}/><button type="submit">Disconnect this account</button></form>}</div>)}
                 {ctx.role !== "viewer" && <a className="button" href="/api/social/tiktok/connect">{tiktokConnections.length ? "Add TikTok account" : "Connect TikTok"}</a>}
               </>
             ) : (
@@ -151,7 +151,8 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
                 <p>Not available yet</p>
                 <p>
                   {x} isn&apos;t connectable yet. Use Instagram, Facebook, YouTube, TikTok, X, or Google Business Profile
-                  above—or <Link href="/dashboard">download from This Week</Link> and post yourself.
+                  above—or <Link href="/dashboard">download from This Week</Link> / browse{" "}
+                  <Link href="/library">Library</Link> and post yourself.
                 </p>
               </>
             )}

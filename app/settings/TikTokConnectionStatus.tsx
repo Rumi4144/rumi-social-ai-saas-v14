@@ -1,7 +1,51 @@
 "use client";
-import {useEffect,useState} from "react";
-export default function TikTokConnectionStatus({connectionId}:{connectionId:string}){
- const [message,setMessage]=useState("Checking video-posting permission…");
- useEffect(()=>{const controller=new AbortController();fetch(`/api/social/tiktok/creator?connectionId=${encodeURIComponent(connectionId)}`,{cache:"no-store",signal:controller.signal}).then(async response=>{const data=await response.json();if(controller.signal.aborted)return;setMessage(response.ok?(data.publicPostingApproved?"Video posting is available. Review the settings when you post a reel.":"Private test posting is available. Public posting still needs TikTok approval."):(data.error||"Could not check TikTok posting permission."));}).catch(()=>{if(!controller.signal.aborted)setMessage("Could not check TikTok posting permission.");});return()=>controller.abort();},[connectionId]);
- return <><p role="status">{message}</p><a className="button" href="/api/social/tiktok/connect">Reconnect TikTok</a></>;
+import { useEffect, useState } from "react";
+
+const statusStyle = { margin: "8px 0 12px", padding: "10px 12px", borderRadius: 10, background: "#edf7f2", color: "#145a48", fontSize: 13, lineHeight: 1.55 } as const;
+const warnStyle = { ...statusStyle, background: "#fff5df", color: "#75501d" } as const;
+const alertStyle = { ...statusStyle, background: "#fff0e9", color: "#783720" } as const;
+
+export default function TikTokConnectionStatus({ connectionId }: { connectionId: string }) {
+  const [message, setMessage] = useState("Checking video-posting permission…");
+  const [tone, setTone] = useState<"ok" | "warn" | "alert">("ok");
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch(`/api/social/tiktok/creator?connectionId=${encodeURIComponent(connectionId)}`, {
+      cache: "no-store",
+      signal: controller.signal,
+    })
+      .then(async (response) => {
+        const data = await response.json();
+        if (controller.signal.aborted) return;
+        if (response.ok) {
+          if (data.publicPostingApproved) {
+            setMessage("Video posting is available. Review the settings when you post a reel.");
+            setTone("ok");
+          } else {
+            setMessage("Private test posting is available. Public posting still needs TikTok approval.");
+            setTone("warn");
+          }
+        } else {
+          setMessage(data.error || "Could not check TikTok posting permission.");
+          setTone("alert");
+        }
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) {
+          setMessage("Could not check TikTok posting permission.");
+          setTone("alert");
+        }
+      });
+    return () => controller.abort();
+  }, [connectionId]);
+  return (
+    <>
+      <p role="status" style={tone === "alert" ? alertStyle : tone === "warn" ? warnStyle : statusStyle}>
+        {message}
+      </p>
+      <a className="button" href="/api/social/tiktok/connect">
+        Reconnect TikTok
+      </a>
+    </>
+  );
 }

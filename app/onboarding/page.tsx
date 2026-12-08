@@ -6,6 +6,9 @@ import { INDUSTRIES } from "@/lib/industries";
 type WebsiteReview = { reviewId: string; website: string; logoUrl: string | null; products: { name: string; sourceUrl: string; photoCount: number }[]; warnings: string[] };
 const fieldStyle = { display: "grid", gap: 8 };
 const inputStyle = { width: "100%", minWidth: 0 };
+const noticeStyle = { margin: "0 0 16px", padding: "14px 16px", borderRadius: 14, background: "#edf7f2", color: "#145a48", fontSize: 14, lineHeight: 1.55, maxWidth: 900 } as const;
+const warnStyle = { ...noticeStyle, background: "#fff5df", color: "#75501d" } as const;
+const alertStyle = { ...noticeStyle, background: "#fff0e9", color: "#783720" } as const;
 
 export default function OnboardingPage() {
   const router = useRouter();
@@ -48,20 +51,30 @@ export default function OnboardingPage() {
   return <>
     <section className="hero v2"><div><div className="eyebrow">WELCOME TO RUMI SOCIAL AI</div><h1>Your first week starts here.</h1>
       <p>Add your website and business name. We can collect your actual logo and product photos, then prepare a week for you to review.</p></div></section>
-    {!loaded && <p role="status">Loading your business…</p>}
+    {!loaded && <p role="status" style={noticeStyle}>Loading your business…</p>}
     {loaded && !canManage && message === "Sign in to set up your business." && (
-      <p>
-        Sign in to set up your business.{" "}
-        <a href="/login">Sign in</a>
-        {" · "}
-        <a href="/signup">Start free</a>
-      </p>
+      <section style={warnStyle} role="status">
+        <strong style={{ display: "block", marginBottom: 6 }}>Sign in to set up your business</strong>
+        <p style={{ margin: 0 }}>
+          Your first week starts after a short business setup.{" "}
+          <a href="/login">Sign in</a>
+          {" · "}
+          <a href="/signup">Start free</a>
+          {" · "}
+          <a href="/contact">Contact</a>
+        </p>
+      </section>
     )}
     {loaded && !canManage && message !== "Sign in to set up your business." && (
-      <p>
-        Ask your workspace owner to finish setup, then you can review posts together.{" "}
-        <a href="/dashboard">Return to This Week</a>.
-      </p>
+      <section style={warnStyle} role="status">
+        <strong style={{ display: "block", marginBottom: 6 }}>Waiting on workspace setup</strong>
+        <p style={{ margin: 0 }}>
+          Ask your workspace owner to finish setup, then you can review posts together.{" "}
+          <a href="/dashboard">Return to This Week</a>
+          {" · "}
+          <a href="/contact">Contact support</a>
+        </p>
+      </section>
     )}
     <form onSubmit={finish} className="card" style={{ marginTop: 24, maxWidth: 900 }}>
       <fieldset disabled={!loaded || !canManage || Boolean(busy)} style={{ border: 0, padding: 0, display: "grid", gap: 20, minWidth: 0 }}>
@@ -97,12 +110,12 @@ export default function OnboardingPage() {
           <small>No website yet? Add a short description below.</small>
         </label>
         <div><button type="button" onClick={readWebsite} disabled={!website.trim() || brand.trim().length < 2}>{busy === "read" ? "Reading your website…" : "Read my website"}</button></div>
-        {review && <section style={{ padding: 20, background: "#eef7f2", borderRadius: 16 }}>
-          <h2>What we found on your website</h2>
+        {review && <section style={{ padding: 20, background: "#eef7f2", borderRadius: 16, border: "1px solid #cfe0d7" }}>
+          <h2 style={{ marginTop: 0 }}>What we found on your website</h2>
           {review.logoUrl && <img src={review.logoUrl} alt={`${brand} logo found on the website`} style={{ maxWidth: 220, maxHeight: 100, objectFit: "contain", background: "white", padding: 12, borderRadius: 8 }} />}
           <p>{review.products.length} {review.products.length === 1 ? "product" : "products"} found · {review.products.reduce((sum, product) => sum + product.photoCount, 0)} original product photos.</p>
           {review.products.length > 0 && <ul>{review.products.slice(0, 5).map(product => <li key={product.sourceUrl}>{product.name} · {product.photoCount} photos</li>)}</ul>}
-          {review.warnings.map(warning => <p key={warning}>{warning}</p>)}
+          {review.warnings.map(warning => <p key={warning} style={{ ...warnStyle, marginTop: 10 }}>{warning}</p>)}
         </section>}
         <label style={fieldStyle} htmlFor="onboarding-description">
           What do you offer? <small>(optional with a website)</small>
@@ -147,11 +160,21 @@ export default function OnboardingPage() {
             </label>
           </div>
         </details>
-        <p>Your weekly posts are prepared for you. Approve each post, then download it or send it to your connected accounts.</p>
+        <p>Your weekly posts are prepared for you. Approve each post, then download it or send it to your connected accounts. Finished media also appears in Library.</p>
         <button type="submit" className="button" disabled={brand.trim().length < 2 || (!website.trim() && description.trim().length < 10)}>{busy === "save" ? "Saving your business…" : "Continue to my first week"}</button>
       </fieldset>
-      {message && message !== "Sign in to set up your business." && <p role="status" style={{ marginTop: 18 }}>{message}</p>}
-      {busy === "read" && <p role="status">Collecting website information and original images. This can take a minute.</p>}
+      {message && message !== "Sign in to set up your business." && (
+        <p
+          role="status"
+          style={{
+            marginTop: 18,
+            ...(/could not|failed|try again|error/i.test(message) ? alertStyle : noticeStyle),
+          }}
+        >
+          {message}
+        </p>
+      )}
+      {busy === "read" && <p role="status" style={{ ...noticeStyle, marginTop: 18 }}>Collecting website information and original images. This can take a minute.</p>}
     </form>
   </>;
 }
