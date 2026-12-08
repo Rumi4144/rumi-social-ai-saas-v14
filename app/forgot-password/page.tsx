@@ -64,6 +64,8 @@ export default function ForgotPassword() {
               . Links expire after 30 minutes.
             </p>
             <p>
+              <Link href="/contact">Contact support</Link>
+              {" · "}
               <Link href="/">Back to the homepage</Link>
             </p>
           </>
@@ -100,6 +102,8 @@ export default function ForgotPassword() {
               <Link href="/login">Back to sign in</Link>
               {" · "}
               <Link href="/signup">Start free</Link>
+              {" · "}
+              <Link href="/contact">Contact</Link>
             </p>
           </form>
         )}

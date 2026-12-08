@@ -4,11 +4,16 @@ import { tenantContext } from "@/lib/auth/context";
 export default async function YouTubeConsent() {
   await tenantContext();
   return (
-    <div className="card">
+    <div className="card" style={{ maxWidth: 720 }}>
+      <div className="eyebrow">CONNECTIONS</div>
       <h1>Connect your YouTube channel</h1>
       <p>
         Rumi Social AI uses YouTube API Services to identify your channel and upload videos you select and approve. You
         can disconnect and delete the stored YouTube data in Settings anytime.
+      </p>
+      <p>
+        After connecting, approve a video from This Week or Create extra, then upload from Publishing or the post’s
+        schedule panel.
       </p>
       <form action="/api/social/youtube/connect" method="POST">
         <label>
@@ -27,7 +32,9 @@ export default async function YouTubeConsent() {
           .
         </label>
         <p>
-          <button type="submit">Continue to Google</button>
+          <button type="submit" className="button">
+            Continue to Google
+          </button>
         </p>
       </form>
       <p>
@@ -36,6 +43,8 @@ export default async function YouTubeConsent() {
         <Link href="/dashboard">This Week</Link>
         {" · "}
         <Link href="/library">Library</Link>
+        {" · "}
+        <Link href="/contact">Contact</Link>
       </p>
     </div>
   );

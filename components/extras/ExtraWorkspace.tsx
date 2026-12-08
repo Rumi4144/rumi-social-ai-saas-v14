@@ -99,7 +99,16 @@ export default function ExtraWorkspace(){
         <a href="/scheduled">Scheduled &amp; delivery</a>
       </nav>
     </header>
-    {error&&<div role="alert" className={weekly.failure}>{error}{!data&&<button onClick={changed}>Try again</button>}</div>}
+    {error&&<div role="alert" className={weekly.failure}>
+      <strong>Couldn’t load creations</strong>
+      <p>{error}</p>
+      <p className={weekly.emptyActions}>
+        <button type="button" onClick={changed}>Try again</button>
+        <a href="/library">Open Library</a>
+        <a href="/billing">Check credits</a>
+        <a href="/contact">Contact support</a>
+      </p>
+    </div>}
     {!data?<p role="status">Loading your credits…</p>:<>
       <section className={styles.creator} aria-label="Create an extra post">
         <div className={styles.top}><strong>{data.availableCredits} Rumi credits available</strong><a href="/billing">Plan & credits</a></div>

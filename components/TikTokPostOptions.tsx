@@ -19,14 +19,14 @@ export default function TikTokPostOptions({connectionId,contentItemId,assetId,di
   try{validateTikTokOptions(parsed.data,info.creator,info.post.duration);onChange(parsed.data);}catch{onChange(null);}
  },[value,info,onChange]);
  const change=(update:Partial<Draft>)=>setValue(old=>({...old,...update,consent:false}));
- if(error)return <section className={styles.options} aria-label="TikTok posting settings"><p role="alert">{error}</p><p>Your post stays here. You can deselect TikTok and continue with another account, or download the video and upload it in TikTok.</p><a href={sandbox?"/settings/tiktok-test":"/settings"} target="_blank" rel="noopener noreferrer">Check TikTok setup in a new tab</a></section>;
- if(!info)return <p role="status">Checking TikTok posting options…</p>;
+ if(error)return <section className={styles.options} aria-label="TikTok posting settings"><p className={styles.errorAlert} role="alert">{error}</p><p className={styles.helper}>Your post stays here. You can deselect TikTok and continue with another account, or download the video and upload it in TikTok.</p><a href={sandbox?"/settings/tiktok-test":"/settings"} target="_blank" rel="noopener noreferrer">Check TikTok setup in a new tab</a></section>;
+ if(!info)return <p className={styles.helper} role="status">Checking TikTok posting options…</p>;
  const creator=info.creator;
  const tooLong=info.post.duration>creator.max_video_post_duration_sec;
  return <section className={styles.options} aria-label="TikTok posting settings" style={{marginTop:16}}><h3>Post to TikTok · {creator.creator_nickname}</h3>
   <video controls playsInline preload="metadata" src={info.post.videoUrl} style={{width:"100%",maxWidth:300}}/>
   {!info.publicPostingApproved&&<p>Private test posts only. Public posting is waiting for TikTok approval.</p>}
-  {tooLong&&<p role="alert">This reel is {info.post.duration} seconds. This TikTok account allows up to {creator.max_video_post_duration_sec} seconds. Export a shorter reel.</p>}
+  {tooLong&&<p className={styles.errorAlert} role="alert">This reel is {info.post.duration} seconds. This TikTok account allows up to {creator.max_video_post_duration_sec} seconds. Export a shorter reel.</p>}
   <fieldset disabled={disabled||tooLong} style={{border:0,padding:0}}>
    <label className={styles.stacked}>TikTok caption<textarea value={value.title} onChange={event=>change({title:event.target.value})} maxLength={2200} rows={4}/></label><p>{value.title.length}/2200 characters</p>
    <label className={styles.stacked}>Who can watch<select value={value.privacy} onChange={event=>change({privacy:event.target.value})}><option value="" disabled>Choose visibility</option>{creator.privacy_level_options.map(option=><option key={option} value={option} disabled={value.brandedContent&&option==="SELF_ONLY"}>{privacyLabels[option]||option}</option>)}</select></label>

@@ -72,11 +72,13 @@ export default function ResetPassword() {
               Sign in
             </Link>
             <p>
+              <Link href="/contact">Contact</Link>
+              {" · "}
               <Link href="/">Back to the homepage</Link>
             </p>
           </>
         ) : !checked ? (
-          <p>One moment…</p>
+          <p role="status">One moment…</p>
         ) : !valid ? (
           <>
             <h1>This reset link needs a refresh.</h1>
@@ -89,6 +91,8 @@ export default function ResetPassword() {
             </Link>
             <p>
               <Link href="/login">Back to sign in</Link>
+              {" · "}
+              <Link href="/contact">Contact support</Link>
             </p>
           </>
         ) : (
@@ -136,6 +140,8 @@ export default function ResetPassword() {
               <Link href="/login">Sign in</Link>
               {" · "}
               <Link href="/forgot-password">Request a new link</Link>
+              {" · "}
+              <Link href="/contact">Contact</Link>
             </p>
           </form>
         )}

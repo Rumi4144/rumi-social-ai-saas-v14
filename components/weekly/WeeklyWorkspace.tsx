@@ -145,7 +145,16 @@ export default function WeeklyWorkspace({ isAdmin = false }: { isAdmin?: boolean
 
   return <div className={styles.workspace}>
     <header className={styles.header}><div><span className={styles.eyebrow}>{data?.brand?.name || "Your business"}</span><h1>This Week</h1><p>{data && !data.pack ? (data.plan.oneTime ? "Start with your free week of posts—you review everything before anything goes live." : "Prepare a week of posts when you're ready. You review everything before anything goes live.") : "Click a photo to enlarge it. Change its planned date below, then approve. Open Details for captions and posting."}</p></div>{isAdmin && <a href="/admin">Return to Admin →</a>}</header>
-    {error && <div role="alert" className={styles.failure}>{error}{!data && <div><button onClick={changed}>Try again</button></div>}</div>}
+    {error && <div role="alert" className={styles.failure}>
+      <strong>Couldn’t load this week</strong>
+      <p>{error}</p>
+      <p className={styles.emptyActions}>
+        <button onClick={changed}>Try again</button>
+        <a href="/library">Open Library</a>
+        <a href="/settings">Settings</a>
+        <a href="/contact">Contact support</a>
+      </p>
+    </div>}
     {!data ? !error && <p role="status">Loading your week…</p> : <>
       <div className={styles.toolbar}>
         {data.brands.length > 1 && <label>Business <select aria-label="Business" value={brandId || data.brand?.id || ""} disabled={busy} onChange={event => { setBrandId(event.target.value); setWeekStart(""); }}>{data.brands.map(brand => <option key={brand.id} value={brand.id}>{brand.name}</option>)}</select></label>}

@@ -84,17 +84,32 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
       {query.facebook === "connected" && <p style={noticeStyle} role="status">Facebook connected. Review any failed posts before trying them again.</p>}
       {query.facebook === "cancelled" && <p style={warnStyle} role="status">Facebook sign-in was cancelled. The previous connection was kept.</p>}
       {query.facebook === "disconnected" && <p style={warnStyle} role="status">Facebook disconnected from Rumi. Pending Facebook posts were stopped. Your published posts and account history remain.</p>}
-      {query.facebook === "error" && <p style={alertStyle} role="alert">{facebookMessage(query.reason)}</p>}
+      {query.facebook === "error" && (
+        <p style={alertStyle} role="alert">
+          {facebookMessage(query.reason)}{" "}
+          <Link href="/contact">Contact support</Link> if reconnecting does not help.
+        </p>
+      )}
       {query.instagram === "connected" && <p style={noticeStyle} role="status">Instagram connected. Review any failed posts before trying them again.</p>}
       {query.instagram === "cancelled" && <p style={warnStyle} role="status">Instagram sign-in was cancelled. The previous connection was kept.</p>}
       {query.instagram === "disconnected" && <p style={warnStyle} role="status">Instagram disconnected from Rumi and its saved access token removed. Pending posts were stopped. Your published posts and account history remain.</p>}
-      {query.instagram === "error" && <p style={alertStyle} role="alert">{instagramMessage(query.reason)}</p>}
+      {query.instagram === "error" && (
+        <p style={alertStyle} role="alert">
+          {instagramMessage(query.reason)}{" "}
+          <Link href="/contact">Contact support</Link> if reconnecting does not help.
+        </p>
+      )}
       {query.youtube === "disconnected" ? <p style={warnStyle} role="status">YouTube disconnected. Its stored channel data and upload history were deleted. Your videos remain on YouTube.</p> : null}
       {query.youtube === "revoke_manually" ? <p style={warnStyle} role="status">Stored YouTube data was deleted. Please also revoke Rumi Social AI access in <a href="https://security.google.com/settings/security/permissions" target="_blank" rel="noreferrer">Google security settings</a>.</p> : null}
 
       {query.googleBusiness === "connected" && <p style={noticeStyle} role="status">Google Business Profile connected. Text and photo posts can now be scheduled for your selected location.</p>}
       {query.googleBusiness === "disconnected" && <p style={warnStyle} role="status">Google Business Profile disconnected and stored connection credentials removed. You can also remove app access in <a href="https://myaccount.google.com/connections" target="_blank" rel="noreferrer">Google account settings</a>.</p>}
-      {query.tiktok === "error" && <p style={alertStyle} role="alert">TikTok could not finish connecting. Confirm Content Posting API and video.publish are enabled in the TikTok developer app, then reconnect.</p>}
+      {query.tiktok === "error" && (
+        <p style={alertStyle} role="alert">
+          TikTok could not finish connecting. Confirm Content Posting API and video.publish are enabled in the TikTok
+          developer app, then reconnect. <Link href="/contact">Contact support</Link> if this keeps happening.
+        </p>
+      )}
       <div className="settingsgrid">
         {[
           "Instagram Business",

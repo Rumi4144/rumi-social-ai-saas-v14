@@ -48,11 +48,20 @@ export default function VerifyEmail({ token }: { token: string }) {
         {verified ? (
           <>
             <p>
-              You&apos;re in—100 trial credits are ready. Sign in to prepare your first week of posts.
+              You&apos;re in—100 trial credits are ready. Sign in to prepare your first week of posts. Finished media will
+              also appear in Library after you create it.
             </p>
+            <ol className="signup-next">
+              <li>Sign in with your verified email</li>
+              <li>Finish a short business setup</li>
+              <li>Prepare This Week and review before anything goes live</li>
+            </ol>
             <Link className="button" href="/login">
               Sign in to continue
             </Link>
+            <p>
+              <Link href="/contact">Need help? Contact</Link>
+            </p>
           </>
         ) : (
           <>
@@ -76,6 +85,8 @@ export default function VerifyEmail({ token }: { token: string }) {
               <Link href="/signup">Request a new verification email</Link>
               {" · "}
               <Link href="/login">Sign in</Link>
+              {" · "}
+              <Link href="/contact">Contact</Link>
             </p>
           </>
         )}
