@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { studioPageContext } from "@/lib/studio/page-context";
 import StudioRecovery from "@/components/StudioRecovery";
 import { weeklyPackageSpec, weeklyMixQuote, WEEKLY_CREDIT_COST } from "@/lib/billing/packages";
+import styles from "@/components/account.module.css";
 
 export const dynamic = "force-dynamic";
 
@@ -111,15 +112,25 @@ export default async function Usage() {
           ))}
         </section>
       ) : (
-        <p>
-          No credit activity yet. Preparing This Week, finishing a reel, or{" "}
-          <Link href="/extras">creating an extra post</Link> will show up here.
-        </p>
+        <section className={styles.empty}>
+          <h2>No credit activity yet</h2>
+          <p>
+            Preparing This Week, finishing a reel, or creating an extra post will show up here with the balance after
+            each change.
+          </p>
+          <p className={styles.emptyActions}>
+            <Link href="/dashboard">Prepare This Week →</Link>
+            <Link href="/extras">Create extra</Link>
+            <Link href="/billing">Compare plans</Link>
+          </p>
+        </section>
       )}
       <p>
         <Link href="/dashboard">← This Week</Link>
         {" · "}
         <Link href="/billing">Plan &amp; credits</Link>
+        {" · "}
+        <Link href="/library">Library</Link>
         {" · "}
         <Link href="/extras">Create extra</Link>
         {" · "}

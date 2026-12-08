@@ -1,4 +1,5 @@
 import Link from "next/link";
+import styles from "./account.module.css";
 
 export default function StudioRecovery({
   recovery,
@@ -6,17 +7,19 @@ export default function StudioRecovery({
   recovery: { title: string; description: string; href: string; action: string };
 }) {
   return (
-    <section className="card">
-      <div className="eyebrow">RUMI SOCIAL AI</div>
-      <h1>{recovery.title}</h1>
+    <section className={styles.recovery} aria-labelledby="studio-recovery-title">
+      <div className="eyebrow">NEED A QUICK PATH BACK</div>
+      <h1 id="studio-recovery-title">{recovery.title}</h1>
       <p>{recovery.description}</p>
-      <p>
+      <div className={styles.actions}>
         <a className="button" href={recovery.href}>
           {recovery.action}
         </a>
-      </p>
-      <p>
+      </div>
+      <p className={styles.links}>
         <Link href="/dashboard">This Week</Link>
+        {" · "}
+        <Link href="/library">Library</Link>
         {" · "}
         <Link href="/settings">Settings</Link>
         {" · "}
