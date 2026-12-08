@@ -27,8 +27,8 @@ export default function ScheduledWorkspace({ items, canManage }: { items: Weekly
       </div>
       {needsHelp > 0 && (
         <p className={styles.notice} role="status">
-          {needsHelp === 1 ? "1 post needs help posting." : `${needsHelp} posts need help posting.`} Open Details to retry
-          or check the destination.
+          {needsHelp === 1 ? "1 post needs help posting." : `${needsHelp} posts need help posting.`} Open Details on the
+          card, review the delivery status, then retry or check the destination account.
         </p>
       )}
       {items.length ? (

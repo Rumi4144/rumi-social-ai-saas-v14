@@ -254,14 +254,23 @@ export default function SchedulePostButton({
 
   if (status === "scheduled" && !completed) {
     return (
-      <div role="status" aria-live="polite"><PostDeliveryStatus contentItemId={contentItemId} />
-        {queuedNow ? "✓ Queued for posting. Delivery status updates below." : "✓ Scheduled"}
-        {!queuedNow && savedTime ? ` · ${new Date(savedTime).toLocaleString()}` : ""}
+      <div className={styles.confirm} role="status" aria-live="polite">
+        <PostDeliveryStatus contentItemId={contentItemId} />
+        <p className={styles.confirmNote}>
+          {queuedNow ? "✓ Queued for posting. Delivery status updates below." : "✓ Scheduled"}
+          {!queuedNow && savedTime ? ` · ${new Date(savedTime).toLocaleString()}` : ""}
+        </p>
       </div>
     );
   }
 
-  if (status === "published" && !completed) return <PostDeliveryStatus contentItemId={contentItemId} />;
+  if (status === "published" && !completed) {
+    return (
+      <div className={styles.confirm}>
+        <PostDeliveryStatus contentItemId={contentItemId} />
+      </div>
+    );
+  }
 
   if (status !== "approved" && !completed) {
     return null;
@@ -274,22 +283,19 @@ export default function SchedulePostButton({
       </button>
 
       {open && (
-        <div
-        ref={schedulePanelRef}
-          className={styles.panel}
-        >
-          <strong>{allowPostNow ? "Post or schedule" : "Schedule post"}</strong>
+        <div ref={schedulePanelRef} className={styles.panel}>
+          <strong className={styles.panelTitle}>{allowPostNow ? "Post or schedule" : "Schedule post"}</strong>
           <PostDeliveryStatus contentItemId={contentItemId} refreshKey={completed ? 1 : 0} />
-          <p>Post to</p>
+          <p className={styles.sectionLabel}>Post to</p>
 
-          <div style={{ marginTop: 12 }}>
-            {loading && <p>Loading connected accounts…</p>}
+          <div className={styles.accounts}>
+            {loading && <p className={styles.helper}>Loading connected accounts…</p>}
 
             {!loading && connectionsLoaded && connections.length === 0 && (
               savedConnections.length ? (
-                <p>This post is already scheduled or posted to all available accounts. See the status above, or open <a href="/scheduled">Scheduled &amp; delivery</a>.</p>
+                <p className={styles.emptyHint}>This post is already scheduled or posted to all available accounts. See the status above, or open <a href="/scheduled">Scheduled &amp; delivery</a>.</p>
               ) : (
-                <p>
+                <p className={styles.emptyHint}>
                   No accounts connected yet. Connect Instagram or Facebook in{" "}
                   <a href="/settings" target="_blank" rel="noopener noreferrer">
                     Settings
@@ -327,55 +333,43 @@ export default function SchedulePostButton({
               </label>
             ))}
             {connectionsLoaded && !loading && !completed && !savedConnections.some(connection => connection.provider.toLowerCase() === "instagram") && (
-              <div style={{ marginBottom: 12 }}>
+              <div className={styles.connectHint}>
                 <strong>Instagram</strong> · Not connected{" "}
                 <a href="/api/social/instagram/connect" target="_blank" rel="noopener noreferrer">Connect Instagram</a>
                 <p>Connect in the new tab, then return here and refresh accounts. Your reel stays open.</p>
               </div>
             )}
             {!completed && <button type="button" disabled={busy || loading} onClick={() => setConnectionRefresh(value => value + 1)}>{loading ? "Loading accounts…" : "Refresh accounts"}</button>}
-            {connections.some(connection => connection.provider === "x" && connection.status !== "connected") && <p>Enable X posting in the new tab, then return here and refresh accounts. Your post stays open.</p>}
+            {connections.some(connection => connection.provider === "x" && connection.status !== "connected") && <p className={styles.helper}>Enable X posting in the new tab, then return here and refresh accounts. Your post stays open.</p>}
           </div>
 
           {xSelected && !completed && <XCaptionReview state={xCaption} disabled={busy} />}
 
-          {connections.filter(connection => connection.provider === "tiktok").length > 1 && <p>Select all includes one TikTok account per submission. Choose a different TikTok account if needed.</p>}
+          {connections.filter(connection => connection.provider === "tiktok").length > 1 && <p className={styles.helper}>Select all includes one TikTok account per submission. Choose a different TikTok account if needed.</p>}
           {tikTokSelected&&<TikTokPostOptions key={tikTokSelected.id} connectionId={tikTokSelected.id} contentItemId={contentItemId} assetId={videoAssetId} disabled={busy||completed} onChange={setTikTokOptions}/>}
           {youtubeSelected && <YouTubePostOptions disabled={busy || completed} privacy={privacy} onPrivacyChange={setPrivacy} madeForKids={madeForKids} onMadeForKidsChange={setMadeForKids} synthetic={synthetic} onSyntheticChange={setSynthetic} certified={youtubeCertified} onCertifiedChange={setYoutubeCertified} />}
-          {tikTokSelected&&!tikTokOptions&&!completed&&<p role="status">Complete TikTok’s visibility, disclosure and upload permission settings to enable posting.</p>}
+          {tikTokSelected&&!tikTokOptions&&!completed&&<p className={styles.helper} role="status">Complete TikTok’s visibility, disclosure and upload permission settings to enable posting.</p>}
           {allowPostNow && <label className={`${styles.field} ${styles.when}`}>When<select value={postNow ? "now" : "later"} disabled={busy || completed} onChange={event => setPostNow(event.target.value === "now")}><option value="now">Post now</option><option value="later">Schedule for later</option></select></label>}
           {!postNow && <input
             type="datetime-local"
             aria-label="Posting date and time"
+            className={styles.scheduleTime}
             disabled={busy || completed}
             value={scheduledFor}
             onChange={(e) => setScheduledFor(e.target.value)}
-            style={{
-              display: "block",
-              marginTop: 12,
-              marginBottom: 12,
-            }}
           />}
 
           <button
             type="button"
+            className={styles.submit}
             onClick={schedule}
             disabled={busy || completed || loading || connections.length === 0 || (!!tikTokSelected && !tikTokOptions) || (xSelected && !xCaption.ready)}
           >
             {completed ? "✓ Submitted" : busy ? "Preparing your post…" : postNow ? "Post now" : allowPostNow || xSelected ? "Schedule post" : "Schedule Post"}
           </button>
 
-          {completed && <p role="status" aria-live="polite">Submitted. Delivery status updates above.</p>}
-          {error && (
-            <p
-              style={{
-                marginTop: 10,
-                fontSize: 12,
-              }}
-            >
-              {error}
-            </p>
-          )}
+          {completed && <p className={styles.success} role="status" aria-live="polite">Submitted. Delivery status updates above.</p>}
+          {error && <p className={styles.errorAlert} role="alert">{error}</p>}
         </div>
       )}
     </div>
