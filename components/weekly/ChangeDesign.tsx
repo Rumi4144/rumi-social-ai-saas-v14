@@ -53,7 +53,16 @@ export default function ChangeDesign({ item, onClose, onSaved }: { item: WeeklyI
     {!loading && !!library?.choices.length && <nav className={styles.designPages} aria-label="Design pages"><button disabled={pending || loading || page === 0} onClick={() => setPage(value => value - 1)}>Previous designs</button><span>Page {library.page + 1} of {library.pageCount}</span><button disabled={pending || loading || page >= library.pageCount - 1} onClick={() => setPage(value => value + 1)}>More designs</button></nav>}
     {selected && <div className={styles.designSelected}><strong>{selected.label}</strong><button disabled={pending || enlarging} onClick={() => enlarged ? setEnlarged(null) : void enlarge()}>{enlarging ? "Opening preview…" : enlarged ? "Close large preview" : "Enlarge selected design"}</button>{enlarged && <img src={enlarged.src} alt={`${enlarged.label} full-size preview`} />}</div>}
     </div>
-    {error && <p role="alert" className={styles.notice}>{error} {!pending && <button onClick={() => setRetry(value => value + 1)}>Reload designs</button>}</p>}
+    {error && (
+      <p role="alert" className={styles.notice}>
+        {error}{" "}
+        {!pending && <button type="button" onClick={() => setRetry(value => value + 1)}>Reload designs</button>}
+        {" · "}
+        <a href="/library" target="_blank" rel="noopener noreferrer">Library</a>
+        {" · "}
+        <a href="/contact">Contact</a>
+      </p>
+    )}
     <div className={styles.pictureFooter}><span>{pending ? "Saving your new design…" : "Review and approve the new design before posting. No AI credits used."}</span><button className={styles.primary} disabled={pending || loading || !selected || selected.id === library?.currentDesign} onClick={() => void save()}>{pending ? "Saving…" : "Use this design"}</button></div>
   </dialog>;
 }

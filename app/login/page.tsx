@@ -122,7 +122,9 @@ export default function Login() {
 
         <p>
           New here? <Link href="/signup">Start free with 100 credits</Link>. Or{" "}
-          <Link href="/">back to the homepage</Link>.
+          <Link href="/">back to the homepage</Link>
+          {" · "}
+          <Link href="/contact">Contact</Link>.
         </p>
       </form>
     </div>
