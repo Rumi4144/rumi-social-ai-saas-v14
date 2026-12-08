@@ -7,9 +7,11 @@ import InstagramConnection from "./InstagramConnection";
 import { canManageInstagram, instagramMessage } from "@/lib/social/instagram-connection";
 import { prisma } from "@/lib/prisma";
 import { tenantContext } from "@/lib/auth/context";
-import styles from "@/components/account.module.css";
 
 export const dynamic = "force-dynamic";
+const noticeStyle = { margin: "0 0 18px", padding: "12px 14px", borderRadius: 12, background: "#edf7f2", color: "#145a48", fontSize: 14, lineHeight: 1.55 } as const;
+const alertStyle = { ...noticeStyle, background: "#fff0e9", color: "#783720" } as const;
+const warnStyle = { ...noticeStyle, background: "#fff5df", color: "#75501d" } as const;
 
 export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ youtube?: string; googleBusiness?: string; tiktok?:string; instagram?: string; facebook?: string; reason?: string }> }) {
   const query = await searchParams;
@@ -73,26 +75,26 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
       </nav>
       <h2>Connected accounts</h2>
       {!hasLiveConnection && (
-        <p className={styles.notice} data-tone="warn" role="status">
+        <p style={warnStyle} role="status">
           Connect Instagram or Facebook to post approved This Week items from Rumi. You can still{" "}
           <Link href="/dashboard">download from This Week</Link> or browse the{" "}
           <Link href="/library">Library</Link> and post yourself anytime.
         </p>
       )}
-      {query.facebook === "connected" && <p className={styles.notice} role="status">Facebook connected. Review any failed posts before trying them again.</p>}
-      {query.facebook === "cancelled" && <p className={styles.notice} data-tone="warn" role="status">Facebook sign-in was cancelled. The previous connection was kept.</p>}
-      {query.facebook === "disconnected" && <p className={styles.notice} data-tone="warn" role="status">Facebook disconnected from Rumi. Pending Facebook posts were stopped. Your published posts and account history remain.</p>}
-      {query.facebook === "error" && <p className={styles.notice} data-tone="alert" role="alert">{facebookMessage(query.reason)}</p>}
-      {query.instagram === "connected" && <p className={styles.notice} role="status">Instagram connected. Review any failed posts before trying them again.</p>}
-      {query.instagram === "cancelled" && <p className={styles.notice} data-tone="warn" role="status">Instagram sign-in was cancelled. The previous connection was kept.</p>}
-      {query.instagram === "disconnected" && <p className={styles.notice} data-tone="warn" role="status">Instagram disconnected from Rumi and its saved access token removed. Pending posts were stopped. Your published posts and account history remain.</p>}
-      {query.instagram === "error" && <p className={styles.notice} data-tone="alert" role="alert">{instagramMessage(query.reason)}</p>}
-      {query.youtube === "disconnected" ? <p className={styles.notice} data-tone="warn" role="status">YouTube disconnected. Its stored channel data and upload history were deleted. Your videos remain on YouTube.</p> : null}
-      {query.youtube === "revoke_manually" ? <p className={styles.notice} data-tone="warn" role="status">Stored YouTube data was deleted. Please also revoke Rumi Social AI access in <a href="https://security.google.com/settings/security/permissions" target="_blank" rel="noreferrer">Google security settings</a>.</p> : null}
+      {query.facebook === "connected" && <p style={noticeStyle} role="status">Facebook connected. Review any failed posts before trying them again.</p>}
+      {query.facebook === "cancelled" && <p style={warnStyle} role="status">Facebook sign-in was cancelled. The previous connection was kept.</p>}
+      {query.facebook === "disconnected" && <p style={warnStyle} role="status">Facebook disconnected from Rumi. Pending Facebook posts were stopped. Your published posts and account history remain.</p>}
+      {query.facebook === "error" && <p style={alertStyle} role="alert">{facebookMessage(query.reason)}</p>}
+      {query.instagram === "connected" && <p style={noticeStyle} role="status">Instagram connected. Review any failed posts before trying them again.</p>}
+      {query.instagram === "cancelled" && <p style={warnStyle} role="status">Instagram sign-in was cancelled. The previous connection was kept.</p>}
+      {query.instagram === "disconnected" && <p style={warnStyle} role="status">Instagram disconnected from Rumi and its saved access token removed. Pending posts were stopped. Your published posts and account history remain.</p>}
+      {query.instagram === "error" && <p style={alertStyle} role="alert">{instagramMessage(query.reason)}</p>}
+      {query.youtube === "disconnected" ? <p style={warnStyle} role="status">YouTube disconnected. Its stored channel data and upload history were deleted. Your videos remain on YouTube.</p> : null}
+      {query.youtube === "revoke_manually" ? <p style={warnStyle} role="status">Stored YouTube data was deleted. Please also revoke Rumi Social AI access in <a href="https://security.google.com/settings/security/permissions" target="_blank" rel="noreferrer">Google security settings</a>.</p> : null}
 
-      {query.googleBusiness === "connected" && <p className={styles.notice} role="status">Google Business Profile connected. Text and photo posts can now be scheduled for your selected location.</p>}
-      {query.googleBusiness === "disconnected" && <p className={styles.notice} data-tone="warn" role="status">Google Business Profile disconnected and stored connection credentials removed. You can also remove app access in <a href="https://myaccount.google.com/connections" target="_blank" rel="noreferrer">Google account settings</a>.</p>}
-      {query.tiktok === "error" && <p className={styles.notice} data-tone="alert" role="alert">TikTok could not finish connecting. Confirm Content Posting API and video.publish are enabled in the TikTok developer app, then reconnect.</p>}
+      {query.googleBusiness === "connected" && <p style={noticeStyle} role="status">Google Business Profile connected. Text and photo posts can now be scheduled for your selected location.</p>}
+      {query.googleBusiness === "disconnected" && <p style={warnStyle} role="status">Google Business Profile disconnected and stored connection credentials removed. You can also remove app access in <a href="https://myaccount.google.com/connections" target="_blank" rel="noreferrer">Google account settings</a>.</p>}
+      {query.tiktok === "error" && <p style={alertStyle} role="alert">TikTok could not finish connecting. Confirm Content Posting API and video.publish are enabled in the TikTok developer app, then reconnect.</p>}
       <div className="settingsgrid">
         {[
           "Instagram Business",
