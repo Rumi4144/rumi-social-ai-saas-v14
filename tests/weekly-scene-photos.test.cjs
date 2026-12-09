@@ -65,7 +65,7 @@ function workerFixture(extra = false, illustrativeImage = false) {
     '@/lib/ai/photo-review':{PhotoReviewPendingError,reviewPhoto:async p=>{state.reviews.push(p);if(state.interrupted){state.interrupted=false;throw new PhotoReviewPendingError();}return{status:state.decision,issues:state.decision==='passed'?[]:['Needs review'],replacementDirection:'Try a different setting',comparedAssetIds:[]};}},
     '@/lib/ai/campaign':{generateCampaign:async()=>{state.copies++;return{title:'Music every day',posts:[{planKey:'slot',day:1,type:illustrativeImage?'post':'reel_post',headline:input.headline,caption:input.caption,visualDirection:input.direction}],stories:[]};}},
     '@/lib/ai/visual-history':{recentBrandConcepts:async()=>[]},
-    '@/lib/ai/visual-plan':{buildVisualConcept:()=>({subjectCategory:'experience'}),recentVisualConcept:()=>({})},
+    '@/lib/ai/visual-plan':{buildVisualConcept:()=>({subjectCategory:'experience'}),recentVisualConcept:()=>({}),businessVisualMode:()=> 'service'},
     '@/lib/onboarding/website':{readWebsiteLogo:async url=>{state.logoReads.push(url);return'data:image/png;base64,LOGO';}},
   };
   const api=load('app/api/jobs/run/route.ts',mocks);
