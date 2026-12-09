@@ -115,8 +115,7 @@ export async function generateImage(input:Input){
    bytes=(await composeAd(bytes,payload.adCopy ?? undefined)).buffer;
    const output=completed(bytes,payload,payload.adCopy);
    result={...result,base64:output.base64,composited:true};
-   try{await prisma.job.update({where:{id},data:{status:'succeeded',result}});}
-   catch{await prisma.job.update({where:{id},data:{status:'succeeded',result}});}
+   await saveTask(id,{status:'succeeded',result});
    return output;
   }
   return completed(bytes,payload,payload.adCopy);
@@ -151,7 +150,6 @@ export async function generateImage(input:Input){
  if(payload.adCopy)bytes=(await composeAd(bytes,payload.adCopy ?? undefined)).buffer;
  const finished=completed(bytes,payload,payload.adCopy);
  result={...result,base64:finished.base64,composited:Boolean(payload.adCopy)};
- try{await prisma.job.update({where:{id},data:{status:'succeeded',result}});}
- catch{await prisma.job.update({where:{id},data:{status:'succeeded',result}});}
+ await saveTask(id,{status:'succeeded',result});
  return finished;
 }
