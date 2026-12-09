@@ -5,6 +5,7 @@ function fixture(){
  class ImageRejectedError extends Error{}
  let reject=false;
  const deps={
+ '@/lib/ai/campaign-planner':{planSevenDayCampaign:async()=>({days:[]})},
  '@/lib/weekly/preparation':require('./helpers/weekly-load.cjs').load('lib/weekly/preparation.ts'),
  '@/lib/weekly/plan':require('./helpers/weekly-load.cjs').load('lib/weekly/plan.ts'),
  'next/server':{NextResponse:{json:(body,options)=>({body,status:options?.status||200})}},

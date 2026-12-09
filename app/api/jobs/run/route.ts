@@ -7,6 +7,7 @@ import { prisma } from "@/lib/prisma";
 import { saveCreativeRevision } from "@/lib/creative/save-revision";
 import { recentBrandConcepts, regenerationVariationIndex } from "@/lib/ai/visual-history";
 import { generateCampaign } from "@/lib/ai/campaign";
+import type { CampaignDayPlan, CampaignPlan } from "@/lib/ai/campaign-planner";
 import { applyContentPlan, type ContentSlot } from "@/lib/campaign/content-plan";
 import { matchingWebsitePhoto, modelCodes, type PhotoEvidence } from "@/lib/campaign/photo-matching";
 import { pictureRecipe } from "@/lib/render/picture-recipe";
@@ -14,7 +15,7 @@ import { renderSocialSvg, type SocialSvgInput } from "@/lib/render/svg";
 import { automaticShowcaseStyle } from "@/lib/render/showcase";
 import { occasionVisualConcept, savedPostOccasion } from "@/lib/ai/occasion";
 import { buildVisualDirection } from "@/lib/ai/visual-director";
-import { buildVisualConcept, isSubjectCategory, recentVisualConcept, type VisualBusinessContext, type VisualConcept, type RecentVisualConcept } from "@/lib/ai/visual-plan";
+import { buildVisualConcept, businessVisualMode, isSubjectCategory, recentVisualConcept, type VisualBusinessContext, type VisualConcept, type RecentVisualConcept } from "@/lib/ai/visual-plan";
 import { imageToJpegDataUrl, logoToPngDataUrl, svgToPublishJpeg, weeklyDesignFonts } from "@/lib/render/raster";
 import type { WeeklySlot, WeeklyItemMapping } from "@/lib/weekly/types";
 import { photoGroups, weeklyProductKey, type WeeklyPhoto } from "@/lib/weekly/plan";
@@ -166,6 +167,9 @@ export async function POST(req: Request) {
         contentItemId: string;
         prompt: string;
         frozenImagePrompt?: string;
+        artPrompt?: string;
+        adCopy?: {headline:string;subheadline:string;badgeText:string};
+        productImageUrls?: string[];
         format?: "square" | "portrait" | "story";
         sourceImageUrl?: string;
         sourceEvidence?: PhotoEvidence;
@@ -284,17 +288,27 @@ export async function POST(req: Request) {
           websiteJpeg = resolved.jpeg;
         }
       } else {
-        const frozenPrompt=p.frozenImagePrompt || visualDirectorPrompt;
-        if(!p.frozenImagePrompt)await prisma.job.update({where:{id:job.id},data:{payload:{...p,frozenImagePrompt:frozenPrompt}}});
+        const visualPrompt = p.frozenImagePrompt || (p.artPrompt
+          ? `${p.artPrompt}\n\nPost-specific scene: ${p.prompt}\nBrand visual rules: ${visualBrand.visualRules || "none supplied"}`
+          : visualDirectorPrompt);
+        if(!p.frozenImagePrompt)await prisma.job.update({where:{id:job.id},data:{payload:{...p,frozenImagePrompt:visualPrompt}}});
         imageRequested=true;
-        const generated=await generateImage({organizationId:job.organizationId,requestId:`worker:${job.id}`,prompt:frozenPrompt,format});
+        const generated=await generateImage({
+          organizationId:job.organizationId,
+          requestId:`worker:${job.id}`,
+          prompt:visualPrompt,
+          requestDescription:p.prompt,
+          format,
+          ...(p.adCopy ? {adCopy:p.adCopy} : {}),
+          ...(p.productImageUrls?.length ? {productImageUrls:p.productImageUrls} : {}),
+        });
         dataUrl = `data:image/png;base64,${generated.base64}`;
         imageProvider = generated.provider;
         imageModel = generated.model;
         generatedSize = generated.size;
         const {selectReviewedPhoto} = await import('@/lib/ai/reviewed-photo');
         reviewedPhoto = await selectReviewedPhoto({organizationId: job.organizationId, campaignId: p.campaignId, contentItemId: p.contentItemId,
-          requestId: `worker:${job.id}`, generated, prompt: frozenPrompt, format, previousMediaUrl: visualContentItem.mediaUrl,
+          requestId: `worker:${job.id}`, generated, prompt: visualPrompt, format, previousMediaUrl: visualContentItem.mediaUrl,
           context: {brandId: visualBrand.id, brandName: visualBrand.name, headline: visualContentItem.headline || '', caption: visualContentItem.caption || '',
             business: [visualBrand.industry, visualBrand.description].filter(Boolean).join(': '), audience: visualBrand.targetAudience || '', voice: visualBrand.voice || '',
             visualRules: visualBrand.visualRules || '', goal: visualCampaign.goal || '', occasion: occasion || '', direction: p.prompt},
@@ -474,6 +488,7 @@ export async function POST(req: Request) {
     const recentConcepts = await recentBrandConcepts(job.organizationId, campaign.brandId);
 
     const cachedPack = job.result && typeof job.result === "object" && !Array.isArray(job.result) ? (job.result as unknown as { generatedPack?: Awaited<ReturnType<typeof generateCampaign>> }).generatedPack : undefined;
+    const cachedArtPlan = job.result && typeof job.result === "object" && !Array.isArray(job.result) ? (job.result as unknown as { artPlan?: CampaignPlan }).artPlan : undefined;
     const pack = cachedPack || await generateCampaign({
       brief: p.brief,
       goal: p.goal,
@@ -499,7 +514,25 @@ export async function POST(req: Request) {
 
     // Preserve the purchased copy before validation/rendering. An Admin retry
     // can resume this exact result without another model request or debit.
-    if ((p.weeklyPackId || p.extraCreationId) && !cachedPack) await prisma.job.update({ where: { id: job.id }, data: { result: { generatedPack: pack } as any } });
+    const needsArtPlan = p.days === 7 && (p.photoSource === "ai" || p.weeklySlots?.some(slot => slot.photoSource === "ai" || slot.reelPhotoSource === "ai"));
+    const { planSevenDayCampaign } = needsArtPlan && !cachedArtPlan ? await import("@/lib/ai/campaign-planner") : { planSevenDayCampaign: null };
+    const artPlan = needsArtPlan ? (cachedArtPlan || await planSevenDayCampaign!({
+      businessName: campaign.brand.name,
+      industry: campaign.brand.industry || businessContext.industry || "General business",
+      servicesOrProducts: [
+        campaign.brand.description || "",
+        campaign.brand.positioning || "",
+        p.brief || "",
+        ...pack.posts.map(post => `${post.headline}: ${post.caption} Visual: ${post.visualDirection}`),
+      ].filter(Boolean).join("\n").slice(0, 6000),
+      brandVoice: campaign.brand.voice || "Professional, warm, and clear",
+      productImageUrls: businessVisualMode(businessContext) === "product" ? (p.imageUrls || []).slice(0, 8) : [],
+    })) : undefined;
+
+    if (((p.weeklyPackId || p.extraCreationId) && !cachedPack) || (artPlan && !cachedArtPlan)) {
+      const priorResult = job.result && typeof job.result === "object" && !Array.isArray(job.result) ? job.result as Record<string, unknown> : {};
+      await prisma.job.update({ where: { id: job.id }, data: { result: { ...priorResult, generatedPack: pack, ...(artPlan ? { artPlan } : {}) } as any } });
+    }
 
     pack.posts = applyContentPlan(pack.posts, p.contentPlan);
     if(plannedDates.size&&pack.posts.some(post=>!plannedDates.has(post.day)))throw new Error("A campaign post does not match its planned calendar day.");
@@ -532,6 +565,7 @@ export async function POST(req: Request) {
 
       const photoChoices: PhotoEvidence[] = p.websitePhotoEvidence?.length ? p.websitePhotoEvidence : websitePhotos.map(imageUrl => ({ imageUrl, sourceUrl: "", title: "" }));
       for (const x of pack.posts) {
+      const artDayPlan: CampaignDayPlan | undefined = artPlan?.days[x.day - 1];
       const weeklySlot = p.weeklySlots?.find(slot => slot.key === x.planKey);
       const slotTopics = p.contentPlan?.find(slot => slot.planKey === x.planKey)?.topics;
       const assignedPhoto = weeklySlot?.sourceImageUrl ? photoChoices.find(photo => photo.imageUrl === weeklySlot.sourceImageUrl && photo.sourceUrl === weeklySlot.sourceUrl) : undefined;
@@ -605,6 +639,11 @@ export async function POST(req: Request) {
                 contentItemId: item.id,
                 ...(weeklySlot ? { designStyle: weeklySlot.layout, weeklyPackId: p.weeklyPackId, weeklySlotKey: weeklySlot.key } : {}),
                 businessContext,
+                ...(artDayPlan ? {
+                  adCopy: { headline: artDayPlan.headline, subheadline: artDayPlan.subheadline, badgeText: artDayPlan.badgeText },
+                  artPrompt: artDayPlan.fluxPrompt,
+                  ...(businessVisualMode(businessContext) === "product" && (p.imageUrls || []).length ? { productImageUrls: (p.imageUrls || []).slice(0, 8) } : {}),
+                } : {}),
                 visualConcept: concept,
                 variationIndex: creativeLayoutIndex,
                 recentConcepts: priorConcepts,

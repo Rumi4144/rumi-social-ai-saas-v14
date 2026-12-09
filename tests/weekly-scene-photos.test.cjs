@@ -60,11 +60,12 @@ function workerFixture(extra = false, illustrativeImage = false) {
       const claimed=await db.job.updateMany({where:{id,organizationId,status:'queued'},data:{status:'running',progress:10,attempts:{increment:1}}});
       return claimed.count===1;
     }},
+    '@/lib/ai/campaign-planner':{planSevenDayCampaign:async()=>({days:Array.from({length:7},(_,i)=>({day:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'][i],postType:'lifestyle',fluxPrompt:'A polished premium visual direction for this business. '+ ' '.repeat(80),headline:'MAKE ROOM',subheadline:'A little music belongs in everyday life',badgeText:'PLAY MORE',caption:'Discover a calm and creative moment with music today.'}))})},
     '@/lib/ai/image-provider':{ImageRejectedError,generateImage:async p=>{state.calls.push(p);return{base64:Buffer.from(p.requestId).toString('base64'),provider:'openai',model:'medium'};}},
     '@/lib/ai/photo-review':{PhotoReviewPendingError,reviewPhoto:async p=>{state.reviews.push(p);if(state.interrupted){state.interrupted=false;throw new PhotoReviewPendingError();}return{status:state.decision,issues:state.decision==='passed'?[]:['Needs review'],replacementDirection:'Try a different setting',comparedAssetIds:[]};}},
     '@/lib/ai/campaign':{generateCampaign:async()=>{state.copies++;return{title:'Music every day',posts:[{planKey:'slot',day:1,type:illustrativeImage?'post':'reel_post',headline:input.headline,caption:input.caption,visualDirection:input.direction}],stories:[]};}},
     '@/lib/ai/visual-history':{recentBrandConcepts:async()=>[]},
-    '@/lib/ai/visual-plan':{buildVisualConcept:()=>({subjectCategory:'experience'}),recentVisualConcept:()=>({})},
+    '@/lib/ai/visual-plan':{buildVisualConcept:()=>({subjectCategory:'experience'}),recentVisualConcept:()=>({}),businessVisualMode:()=> 'service'},
     '@/lib/onboarding/website':{readWebsiteLogo:async url=>{state.logoReads.push(url);return'data:image/png;base64,LOGO';}},
   };
   const api=load('app/api/jobs/run/route.ts',mocks);
