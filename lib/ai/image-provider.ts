@@ -104,9 +104,9 @@ export async function generateImage(input:Input){
  let result=(job.result||{}) as SavedResult;
  if(job.status==='failed')throw new ImageRejectedError();
  if(result.base64){
-  let bytes=Buffer.from(result.base64,'base64');
+  let bytes: Buffer<ArrayBufferLike>=Buffer.from(result.base64,'base64');
   if(payload.adCopy&&!result.composited){
-   bytes=(await composeAd(bytes,payload.adCopy)).buffer;
+   bytes=(await composeAd(bytes,payload.adCopy ?? undefined)).buffer;
    const output=completed(bytes,payload,payload.adCopy);
    result={...result,base64:output.base64,composited:true};
    try{await prisma.job.update({where:{id},data:{status:'succeeded',result}});}
