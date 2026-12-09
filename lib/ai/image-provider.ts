@@ -37,7 +37,7 @@ function wavespeedResultUrl(taskId:string){
 function isPng(bytes:Buffer){return bytes.length>=24&&bytes.length<=20_000_000&&bytes.subarray(0,8).equals(PNG_SIGNATURE);}
 export class ImageRejectedError extends Error {readonly status=422;constructor(){super("Image provider rejected this request.");}}
 export class ImagePendingError extends Error {constructor(){super('Image request saved. Retry this same request to check it; a second image will not be purchased.');}}
-function completed(bytes:Buffer,settings:Settings,adCopy?:AdTypography){
+function completed(bytes:Buffer<ArrayBufferLike>,settings:Settings,adCopy?:AdTypography|null){
  if(!isPng(bytes))throw new ImagePendingError();
  const size=`${bytes.readUInt32BE(16)}x${bytes.readUInt32BE(20)}`;
  return {base64:bytes.toString('base64'),provider:settings.provider,model:settings.model,size,quality:settings.quality,...(adCopy?{adCopy}:{})};
@@ -140,9 +140,9 @@ export async function generateImage(input:Input){
   await prisma.job.update({where:{id},data:{status:'running',result}});
  }
  if(!result.base64)throw new ImagePendingError();
- let bytes=Buffer.from(result.base64,'base64');
+ let bytes: Buffer<ArrayBufferLike>=Buffer.from(result.base64,'base64');
  if(!isPng(bytes))throw new ImagePendingError();
- if(payload.adCopy)bytes=(await composeAd(bytes,payload.adCopy)).buffer;
+ if(payload.adCopy)bytes=(await composeAd(bytes,payload.adCopy ?? undefined)).buffer;
  const finished=completed(bytes,payload,payload.adCopy);
  result={...result,base64:finished.base64,composited:Boolean(payload.adCopy)};
  try{await prisma.job.update({where:{id},data:{status:'succeeded',result}});}
