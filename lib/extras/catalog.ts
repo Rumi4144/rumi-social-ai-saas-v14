@@ -1,4 +1,5 @@
 import { WEEKLY_CREDIT_COST } from "../billing/packages";
+import { presenterCost } from "../presenter/plan";
 
 const preparation = WEEKLY_CREDIT_COST.packCopy + WEEKLY_CREDIT_COST.postPreparation;
 export const extraOptions = {
@@ -7,6 +8,7 @@ export const extraOptions = {
   presenter: { label: "Talking presenter", description: "An AI presenter speaking your short script.", credits: 30 },
 } as const;
 export type ExtraKind = keyof typeof extraOptions;
+export const MULTISHOT_PRESENTER_CREDITS = presenterCost(15, false);
 export const presenterChoices = { alex: { name: "Alex", image: "/presenters/extra-alex.png", voice: "Wise_Woman" }, morgan: { name: "Morgan", image: "/presenters/extra-morgan.png", voice: "Friendly_Person" } } as const;
 export type PresenterChoice = keyof typeof presenterChoices;
 export const PRESENTER_SCRIPT_LIMIT = 180;
