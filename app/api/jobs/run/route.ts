@@ -308,7 +308,7 @@ export async function POST(req: Request) {
         generatedSize = generated.size;
         const {selectReviewedPhoto} = await import('@/lib/ai/reviewed-photo');
         reviewedPhoto = await selectReviewedPhoto({organizationId: job.organizationId, campaignId: p.campaignId, contentItemId: p.contentItemId,
-          requestId: `worker:${job.id}`, generated, prompt: frozenPrompt, format, previousMediaUrl: visualContentItem.mediaUrl,
+          requestId: `worker:${job.id}`, generated, prompt: visualPrompt, format, previousMediaUrl: visualContentItem.mediaUrl,
           context: {brandId: visualBrand.id, brandName: visualBrand.name, headline: visualContentItem.headline || '', caption: visualContentItem.caption || '',
             business: [visualBrand.industry, visualBrand.description].filter(Boolean).join(': '), audience: visualBrand.targetAudience || '', voice: visualBrand.voice || '',
             visualRules: visualBrand.visualRules || '', goal: visualCampaign.goal || '', occasion: occasion || '', direction: p.prompt},
