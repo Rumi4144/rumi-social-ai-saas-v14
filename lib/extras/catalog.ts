@@ -1,5 +1,5 @@
 import { WEEKLY_CREDIT_COST } from "../billing/packages";
-import { presenterCost } from "../presenter/plan";
+import { presenterCost, PRESENTER_DELIVERIES } from "../presenter/plan";
 
 const preparation = WEEKLY_CREDIT_COST.packCopy + WEEKLY_CREDIT_COST.postPreparation;
 export const extraOptions = {
@@ -13,3 +13,5 @@ export const presenterChoices = { alex: { name: "Alex", image: "/presenters/extr
 export type PresenterChoice = keyof typeof presenterChoices;
 export const PRESENTER_SCRIPT_LIMIT = 180;
 export const PRESENTER_WORD_LIMIT = 35;
+export const PRESENTER_DELIVERY_LABELS:Record<keyof typeof PRESENTER_DELIVERIES,string>={natural:"Natural English",spanish:"Light Spanish accent · English",relaxed:"Relaxed English",british:"British English",australian:"Australian English",french:"Light French accent · English",persian:"Persian accent · English",cowboy:"Southern American accent · English",newyork:"New York accent · English"};
+export type PresenterDelivery=keyof typeof PRESENTER_DELIVERIES;
