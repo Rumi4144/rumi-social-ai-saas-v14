@@ -89,7 +89,14 @@ export async function planSevenDayCampaign(brief: CampaignBrief): Promise<Campai
         role: "user",
         content: JSON.stringify({
           business: cleanBrief,
-          layoutsByDay: campaignDays.map((day, index) => visualApproach(day, adLayouts[index])),
+          layoutsByDay: (() => {
+            const profile = `${cleanBrief.industry} ${cleanBrief.servicesOrProducts}`.toLowerCase();
+            const serviceBusiness = /hypno|therap|counsel|coach|consult|wellness|healthcare|legal|accounting|financial advice|home service|salon|clinic|dentist|education/.test(profile);
+            const serviceLayouts: typeof adLayouts[number][] = ["service_moment", "lifestyle", "detail_macro", "abstract_ripple", "in_use", "service_moment", "lifestyle"];
+            const productLayouts: typeof adLayouts[number][] = ["product_hero", "detail_macro", "lifestyle", "in_use", "feature_spec", "product_hero", "abstract_ripple"];
+            const layouts = serviceBusiness ? serviceLayouts : productLayouts;
+            return campaignDays.map((day, index) => visualApproach(day, layouts[index]));
+          })(),
           exactRequirements: {
             artDirection: BASE_ART_DIRECTION,
             zeroTextInRawImage: true,
