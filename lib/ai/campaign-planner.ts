@@ -67,7 +67,7 @@ export async function planSevenDayCampaign(brief: CampaignBrief): Promise<Campai
   }
 
   const client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY, maxRetries: 1, timeout: 60000 });
-  const response = await client.chat.completions.parse({
+  const response = await client.chat.completions.create({
     model: process.env.CAMPAIGN_PLANNER_MODEL || "gpt-4o-mini",
     temperature: 0.7,
     response_format: zodResponseFormat(CampaignPlanSchema, "seven_day_campaign"),
@@ -107,9 +107,11 @@ export async function planSevenDayCampaign(brief: CampaignBrief): Promise<Campai
       },
     ],
   });
-  const parsed = response.choices[0]?.message.parsed;
-  if (!parsed) throw new Error("CAMPAIGN_PLAN_EMPTY");
-  const plan = CampaignPlanSchema.parse(parsed);
+  const content = response.choices[0]?.message.content;
+  if (typeof content !== "string") throw new Error("CAMPAIGN_PLAN_EMPTY");
+  let decoded: unknown;
+  try { decoded = JSON.parse(content); } catch { throw new Error("CAMPAIGN_PLAN_INVALID_JSON"); }
+  const plan = CampaignPlanSchema.parse(decoded);
   if (plan.days.some((entry, index) => entry.day !== campaignDays[index])) {
     throw new Error("CAMPAIGN_PLAN_DAY_ORDER_INVALID");
   }
