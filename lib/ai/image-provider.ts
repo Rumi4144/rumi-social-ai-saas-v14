@@ -7,7 +7,7 @@ import {composeAd, type AdTypography} from './ad-compositor';
 const PNG_SIGNATURE = Buffer.from([137,80,78,71,13,10,26,10]);
 const STYLE_DIRECTION = "Vertical 4:5 premium commercial artwork, dark luxury studio atmosphere, warm amber and golden spotlights, deep but detailed shadow contrast, soft bokeh depth, luminous golden concentric soundwave or energy ripples radiating outward from the central subject, quiet clean negative space in the upper third. Photorealistic materials and believable lighting. Absolutely no text, letters, numbers, logos, watermarks, labels, signs, signatures, or interface elements.";
 type Settings = { provider:string; model:string; quality?:string; size?:string; styled?:boolean };
-type SavedResult = { taskId?:string; pollingUrl?:string; url?:string; base64?:string };
+type SavedResult = { taskId?:string; pollingUrl?:string; url?:string; base64?:string; composited?:boolean };
 type Input = {
  organizationId:string; requestId:string; prompt:string; requestDescription?:string; format:string;
  adCopy?:AdTypography; productImageUrls?:string[];
@@ -102,8 +102,19 @@ export async function generateImage(input:Input){
  const payload=job.payload as Settings & {fingerprint:string;prompt:string;adCopy?:AdTypography|null;productImageUrls?:string[]};
  if(payload.fingerprint!==fingerprint)throw new Error('This image request belongs to a different description.');
  let result=(job.result||{}) as SavedResult;
- if(result.base64)return completed(Buffer.from(result.base64,'base64'),payload);
  if(job.status==='failed')throw new ImageRejectedError();
+ if(result.base64){
+  let bytes=Buffer.from(result.base64,'base64');
+  if(payload.adCopy&&!result.composited){
+   bytes=(await composeAd(bytes,payload.adCopy)).buffer;
+   const output=completed(bytes,payload);
+   result={...result,base64:output.base64,composited:true};
+   try{await prisma.job.update({where:{id},data:{status:'succeeded',result}});}
+   catch{await prisma.job.update({where:{id},data:{status:'succeeded',result}});}
+   return output;
+  }
+  return completed(bytes,payload);
+ }
  if(claimed){
   try{
    result=await submit(input,payload);
@@ -113,7 +124,13 @@ export async function generateImage(input:Input){
    throw new ImagePendingError();
   }
  }
- if(!result.base64&&!result.url)result=await poll(payload,result);
+ if(!result.base64&&!result.url){
+  try{result=await poll(payload,result);}
+  catch(error){
+   if(error instanceof ImageRejectedError){await prisma.job.update({where:{id},data:{status:'failed',error:'Image provider rejected this request.'}});throw error;}
+   throw error;
+  }
+ }
  if(result.url&&!result.base64){
   const image=await fetchPublicBytes(result.url,20_000_000);
   if(!image.contentType.toLowerCase().startsWith('image/png')||!isPng(image.bytes))throw new ImagePendingError();
@@ -125,7 +142,7 @@ export async function generateImage(input:Input){
  if(!isPng(bytes))throw new ImagePendingError();
  if(payload.adCopy)bytes=(await composeAd(bytes,payload.adCopy)).buffer;
  const finished=completed(bytes,payload);
- result={...result,base64:finished.base64};
+ result={...result,base64:finished.base64,composited:Boolean(payload.adCopy)};
  try{await prisma.job.update({where:{id},data:{status:'succeeded',result}});}
  catch{await prisma.job.update({where:{id},data:{status:'succeeded',result}});}
  return finished;
