@@ -52,7 +52,15 @@ export function bflPollingUrl(value: string) {
   return url.toString();
 }
 export async function labQuote(input: LabInput, media?: LabMedia) {
-  if (input.model === "flux") return 0.009;
+  if (input.model === "flux") {
+    if (!media?.product) return 0.009;
+    const estimate = await json("https://api.wavespeed.ai/api/v3/model/price", process.env.WAVESPEED_API_KEY!, {
+      model_id: "wavespeed-ai/flux-2-klein-4b/edit",
+      inputs: { images: [media.product], prompt: input.prompt, aspect_ratio: "4:5", output_format: "png" },
+    });
+    if (estimate.data?.currency !== "USD") throw new Error("Could not confirm the product-edit price in USD.");
+    return labCost(estimate.data?.discounted_price);
+  }
   if (isFlare(input.model)) return flareQuote(input.model, input.prompt);
   if (input.model !== "speech" && !media) throw new Error("Choose a presenter photo and a voice recording.");
   const response = await json("https://api.wavespeed.ai/api/v3/model/price", process.env.WAVESPEED_API_KEY!, {
