@@ -1,4 +1,4 @@
-import type { Job } from "@prisma/client";
+import type { ContentItem, Job } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { labQuote, labSubmit, LabProviderError, type LabMedia } from "@/lib/ai-lab/providers";
 import { LabPriceLimitError } from "@/lib/ai-lab/catalog";
@@ -51,7 +51,7 @@ async function refund(parent:Job,message:string){
     await tx.creditLedger.create({data:{organizationId:parent.organizationId,delta:-paid.delta,balanceAfter:sub.credits,reason:"extra_presenter_refund",referenceId:parent.id}});
   });
 }
-async function advanceMultiShot(parent:Job,p:ExtraManifest,item:NonNullable<Awaited<ReturnType<typeof prisma.contentItem.findFirst>>>,choice:typeof presenterChoices[keyof typeof presenterChoices]){
+async function advanceMultiShot(parent:Job,p:ExtraManifest,item:ContentItem,choice:typeof presenterChoices[keyof typeof presenterChoices]){
   if(!runwayConfigured()){await refund(parent,"Multi-shot video generation is unavailable.");return;}
   const productImage=p.productImage||"";
   if(!validImage(productImage)){await refund(parent,"The saved product photo is no longer available.");return;}
@@ -61,7 +61,7 @@ async function advanceMultiShot(parent:Job,p:ExtraManifest,item:NonNullable<Awai
     const base=new URL(process.env.NEXT_PUBLIC_APP_URL||"https://rumisocialai.com");
     if(base.protocol!=="https:"||base.username||base.password){await refund(parent,"The presenter image host is unavailable.");return;}
     const characterImage=new URL(choice.image,base).href;
-    const payload:PresenterPayload={mode:"presenter",stage:"presenter",prompt:presenterMultiShotConcept(p.brief,"natural",15),duration:15,ratio:"720:1280",model:"product_ugc",cost:0,campaignId:p.campaignId,contentItemId:item.id,productImage,productInfo:`${p.productName||"Guitar"}${p.productId?"":""}`,characterImage};
+    const payload:PresenterPayload={mode:"presenter",stage:"presenter",prompt:presenterMultiShotConcept(p.brief,"natural",15),duration:15,ratio:"720:1280",model:"product_ugc",cost:0,campaignId:p.campaignId,contentItemId:item.id,productImage,productInfo:p.productName||"Guitar",characterImage};
     video=await prisma.job.create({data:{id,organizationId:parent.organizationId,type:"RUNWAY_VIDEO",status:"starting",payload:payload as any}});
     video=await startPresenter(video,characterImage);
   }else if(["running","saving"].includes(video.status)){
