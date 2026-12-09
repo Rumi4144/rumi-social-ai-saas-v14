@@ -13,7 +13,13 @@ import type { WeeklySlot } from "@/lib/weekly/types";
 
 type Context = { organizationId: string; role: string; userId: string };
 export function extraId(org: string, requestId: string) { return `extra-${createHash("sha256").update(JSON.stringify([org, requestId])).digest("hex").slice(0,40)}`; }
-export function extraFingerprint(input: ExtraRequest) { return createHash("sha256").update(JSON.stringify([input.brandId,input.kind,input.brief.trim(),input.productId || "",input.productImage || "",input.productName || "",input.multiShot === true,input.characterImage || "",input.delivery || "natural",input.kind === "presenter" ? input.presenter || "alex" : ""])).digest("hex"); }
+export function extraFingerprint(input: ExtraRequest) {
+  const legacy=[input.brandId,input.kind,input.brief.trim(),input.productId||"",input.productImage||"",input.productName||"",input.multiShot===true,input.kind==="presenter"?input.presenter||"alex":""];
+  const customPresenter=input.characterImage||"";
+  const delivery=input.delivery||"natural";
+  const fingerprintInput=customPresenter||delivery!=="natural"?[...legacy,customPresenter,delivery]:legacy;
+  return createHash("sha256").update(JSON.stringify(fingerprintInput)).digest("hex");
+}
 export function extrasConfigured() {
   const images = Boolean(process.env.OPENAI_API_KEY && process.env.BLOB_READ_WRITE_TOKEN && process.env.WORKER_SECRET);
   return {ad: images, reel: images, presenter: labConfigured("infinitetalk")};
