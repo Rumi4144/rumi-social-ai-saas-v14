@@ -19,7 +19,7 @@ const advance=z.object({action:z.literal("advance"),id:z.string().regex(/^extra-
 function failure(error:unknown){return error instanceof WeeklyError?NextResponse.json({error:error.message},{status:error.status,headers}):apiError(error,"Could not complete that request. Your saved creations are preserved.");}
 export async function GET(req:Request){try{const ctx=await tenantContext();const id=new URL(req.url).searchParams.get("id");return NextResponse.json(id?await extraSummary(ctx,id):await extrasView(ctx),{headers});}catch(error){return failure(error);}}
 export async function POST(req:Request){try{
-  if(Number(req.headers.get("content-length"))>1_600_000)throw new WeeklyError("Choose a smaller product photo. The prepared image must be under 1.2 MB.",413);
+  if(Number(req.headers.get("content-length"))>3_100_000)throw new WeeklyError("Choose smaller reference photos. Each prepared image must be under 1.2 MB.",413);
   const ctx=await tenantContext();
   if(ctx.role==="viewer")throw new WeeklyError("Your access is read-only.",403);
   if(req.headers.get("origin")!==new URL(req.url).origin)throw new WeeklyError("Request origin is not allowed.",403);
