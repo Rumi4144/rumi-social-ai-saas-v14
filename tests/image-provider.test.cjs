@@ -72,7 +72,7 @@ test('a transient persistence failure retries only saving the purchased bytes',a
  const f=fixture();f.faults.save=1;await f.api.generateImage(input);await f.api.generateImage(input);assert.equal(f.submissions.length,1);assert.equal(f.counters().saves,2);
 });
 test('persistent storage failure preserves the claim and never repurchases',async()=>{
- const f=fixture();f.faults.save=2;await assert.rejects(f.api.generateImage(input),f.api.ImagePendingError);await assert.rejects(f.api.generateImage(input),f.api.ImagePendingError);assert.equal(f.submissions.length,1);
+ const f=fixture();f.faults.save=2;await assert.rejects(f.api.generateImage(input),/Image request saved/);await assert.rejects(f.api.generateImage(input),/Image request saved/);assert.equal(f.submissions.length,1);
 });
 test('completed photos recover even with credentials removed or from a previous model',async()=>{
  const f=fixture();await f.api.generateImage(input);delete f.env.OPENAI_API_KEY;assert.equal((await f.api.generateImage(input)).quality,'medium');assert.equal(f.submissions.length,1);
