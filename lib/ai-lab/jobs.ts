@@ -3,6 +3,7 @@ import { isFlare, photoUsageCost } from "./photos";
 import { createHash } from "node:crypto";
 import type { Job } from "@prisma/client";
 import { put } from "@vercel/blob";
+import { composeAd } from "@/lib/ai/ad-compositor";
 import { prisma } from "@/lib/prisma";
 import { fetchPublicBytes } from "@/lib/reels/public-fetch";
 import { labModels, type LabInput } from "./catalog";
@@ -32,17 +33,18 @@ export async function labRefresh(job: Job) {
   const claimed = await prisma.job.updateMany({ where: { id: job.id, organizationId: job.organizationId, status: { in: ["running", "saving"] }, updatedAt: { lt: new Date(Date.now() - 10000) } }, data: { updatedAt: new Date() } });
   if (!claimed.count) return job;
   try {
-    const result = isFlare(payload.model) ? {status: "ready", url: undefined} : await labPoll(payload.model, { taskId: payload.taskId, pollingUrl: payload.pollingUrl });
+    const result = isFlare(payload.model) ? {status: "ready", url: undefined} : await labPoll(payload.model, { taskId: payload.taskId, pollingUrl: payload.pollingUrl, provider: payload.provider });
     if (result.status === "failed") {
       await prisma.job.update({ where: { id: job.id }, data: { status: "failed", error: "The provider could not finish this sample. Check provider billing before trying a new test." } });
     } else if (result.status === "ready" && (result.url || payload.inlinePhoto)) {
       await prisma.job.update({ where: { id: job.id }, data: { status: "saving", progress: 95 } });
       const image = labModels[payload.model].kind === "image";
       const audio = payload.model === "speech";
-      const { bytes, contentType } = isFlare(payload.model) && payload.inlinePhoto
+      let { bytes, contentType } = isFlare(payload.model) && payload.inlinePhoto
         ? {bytes: Buffer.from(payload.inlinePhoto, "base64"), contentType: "image/png"}
         : await fetchPublicBytes(result.url!, audio ? 10_000_000 : image ? 20_000_000 : 100_000_000);
       if (!(audio ? /^audio\/(mpeg|mp3)/ : image ? /^image\/(png|jpeg|webp)/ : /^video\/mp4/).test(contentType)) throw new Error("Unexpected output format.");
+      if (image && payload.model === "flux" && payload.photoCopy) bytes = (await composeAd(bytes, payload.photoCopy)).buffer;
       const ext = audio ? "mp3" : image ? (contentType.includes("png") ? "png" : contentType.includes("webp") ? "webp" : "jpg") : "mp4";
       const pathname = `ai-lab/${job.organizationId}/${job.id}.${ext}`;
       if (!image && !audio) assertMp4Video(bytes);
