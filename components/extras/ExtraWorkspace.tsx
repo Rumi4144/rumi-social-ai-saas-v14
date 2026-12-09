@@ -164,7 +164,7 @@ export default function ExtraWorkspace(){
         <div className={weekly.grid}>{data.extras.map(extra=>{
           const state=creationState(extra);
           return <section key={extra.id} className={styles.saved} data-status={extra.status} data-state={state}>
-            <div className={styles.savedMeta}><span>{extraOptions[extra.kind].label}</span><em>{creationStatus(extra)}</em></div>
+            <div className={styles.savedMeta}><span>{extra.kind==="presenter"&&extra.title.startsWith("Multi-shot")?"Multi-shot demo":extraOptions[extra.kind].label}</span><em>{creationStatus(extra)}</em></div>
             {extra.item?<WeeklyCard item={extra.item} canManage={data.canManage} busy={busy} onChanged={changed} onFinish={()=>void run(extra)}/>:<div className={styles.savedFooter}><p><strong>{extra.title}</strong></p></div>}
             <div className={styles.savedFooter}>
               {extra.error&&<p className={styles.error} role="status">{extra.error}</p>}
