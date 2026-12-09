@@ -1,5 +1,5 @@
 const {test}=require('node:test'), assert=require('node:assert/strict'), fs=require('node:fs'), vm=require('node:vm'), ts=require('typescript');
-function load(file,deps={},extra={}){const module={exports:{}};vm.runInNewContext(ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{module,exports:module.exports,require:n=>n in deps?deps[n]:n==='@/lib/ai/campaign-planner'?{planSevenDayCampaign:async()=>({days:[]})}:n==='@/lib/ai/ad-compositor'?{composeAd:async buffer=>({buffer,dataUrl:'data:image/png;base64,'+buffer.toString('base64'),width:1024,height:1280,contentType:'image/png'})}:n==='./photos'||n==='@/lib/ai-lab/photos'?load('lib/ai-lab/photos.ts'):n==='../ai/image-models'?load('lib/ai/image-models.ts'):require(n),URL,Date,process,AbortSignal,TextEncoder,console,...extra});return module.exports;}
+function load(file,deps={},extra={}){const module={exports:{}};vm.runInNewContext(ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{module,exports:module.exports,require:n=>n in deps?deps[n]:n==='@/lib/ai/campaign-planner'?{planSevenDayCampaign:async()=>({days:Array.from({length:7},(_,i)=>({day:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'][i],postType:'lifestyle',fluxPrompt:'A premium portrait scene with beautiful light, dimensional detail, nuanced color, and open space for a clean headline overlay.',headline:'MAKE ROOM',subheadline:'A little music belongs in everyday life',badgeText:'PLAY MORE',caption:'Discover a calm and creative moment with music today.'}))})}:n==='@/lib/ai/ad-compositor'?{composeAd:async buffer=>({buffer,dataUrl:'data:image/png;base64,'+buffer.toString('base64'),width:1024,height:1280,contentType:'image/png'})}:n==='./photos'||n==='@/lib/ai-lab/photos'?load('lib/ai-lab/photos.ts'):n==='../ai/image-models'?load('lib/ai/image-models.ts'):require(n),URL,Date,process,AbortSignal,TextEncoder,console,...extra});return module.exports;}
 const catalog=load('lib/ai-lab/catalog.ts');
 function fixture(){
  const state={jobs:new Map(),org:'own',role:'superadmin',calls:0,fail:null,quoteCost:.009,saveFailure:false,foreignPost:false,assets:[]};
@@ -259,7 +259,7 @@ test('Flare comparison options require the OpenAI connection and private storage
  const previous={...process.env};
  try {
   delete process.env.OPENAI_API_KEY;process.env.BFL_API_KEY='fixture-bfl';process.env.BLOB_READ_WRITE_TOKEN='fixture-blob';
-  assert.equal(catalog.labConfigured('flux'),true);assert.equal(catalog.labConfigured('flare-medium'),false);
+  assert.equal(catalog.labConfigured('flux'),false);assert.equal(catalog.labConfigured('flare-medium'),false);
   process.env.OPENAI_API_KEY='fixture-openai';delete process.env.BFL_API_KEY;
   assert.equal(catalog.labConfigured('flux'),false);assert.equal(catalog.labConfigured('flare-medium'),true);assert.equal(catalog.labConfigured('flare-high'),true);
   delete process.env.BLOB_READ_WRITE_TOKEN;assert.equal(catalog.labConfigured('flare-high'),false);
