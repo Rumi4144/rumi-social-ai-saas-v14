@@ -44,7 +44,7 @@ export async function labRefresh(job: Job) {
         ? {bytes: Buffer.from(payload.inlinePhoto, "base64"), contentType: "image/png"}
         : await fetchPublicBytes(result.url!, audio ? 10_000_000 : image ? 20_000_000 : 100_000_000);
       if (!(audio ? /^audio\/(mpeg|mp3)/ : image ? /^image\/(png|jpeg|webp)/ : /^video\/mp4/).test(contentType)) throw new Error("Unexpected output format.");
-      if (image && payload.model === "flux" && payload.photoCopy) bytes = (await composeAd(bytes, payload.photoCopy)).buffer;
+      if (image && payload.model === "flux" && payload.photoCopy) { bytes = (await composeAd(bytes, payload.photoCopy)).buffer; contentType = "image/png"; }
       const ext = audio ? "mp3" : image ? (contentType.includes("png") ? "png" : contentType.includes("webp") ? "webp" : "jpg") : "mp4";
       const pathname = `ai-lab/${job.organizationId}/${job.id}.${ext}`;
       if (!image && !audio) assertMp4Video(bytes);
