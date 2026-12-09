@@ -15,7 +15,7 @@ import { renderSocialSvg, type SocialSvgInput } from "@/lib/render/svg";
 import { automaticShowcaseStyle } from "@/lib/render/showcase";
 import { occasionVisualConcept, savedPostOccasion } from "@/lib/ai/occasion";
 import { buildVisualDirection } from "@/lib/ai/visual-director";
-import { buildVisualConcept, isSubjectCategory, recentVisualConcept, type VisualBusinessContext, type VisualConcept, type RecentVisualConcept } from "@/lib/ai/visual-plan";
+import { buildVisualConcept, businessVisualMode, isSubjectCategory, recentVisualConcept, type VisualBusinessContext, type VisualConcept, type RecentVisualConcept } from "@/lib/ai/visual-plan";
 import { imageToJpegDataUrl, logoToPngDataUrl, svgToPublishJpeg, weeklyDesignFonts } from "@/lib/render/raster";
 import type { WeeklySlot, WeeklyItemMapping } from "@/lib/weekly/types";
 import { photoGroups, weeklyProductKey, type WeeklyPhoto } from "@/lib/weekly/plan";
@@ -514,7 +514,8 @@ export async function POST(req: Request) {
 
     // Preserve the purchased copy before validation/rendering. An Admin retry
     // can resume this exact result without another model request or debit.
-    const artPlan = p.days === 7 ? (cachedArtPlan || await planSevenDayCampaign({
+    const needsArtPlan = p.days === 7 && (p.photoSource === "ai" || p.weeklySlots?.some(slot => slot.photoSource === "ai" || slot.reelPhotoSource === "ai"));
+    const artPlan = needsArtPlan ? (cachedArtPlan || await planSevenDayCampaign({
       businessName: campaign.brand.name,
       industry: campaign.brand.industry || businessContext.industry || "General business",
       servicesOrProducts: [
@@ -524,7 +525,7 @@ export async function POST(req: Request) {
         ...pack.posts.map(post => `${post.headline}: ${post.caption} Visual: ${post.visualDirection}`),
       ].filter(Boolean).join("\n").slice(0, 6000),
       brandVoice: campaign.brand.voice || "Professional, warm, and clear",
-      productImageUrls: (p.imageUrls || []).slice(0, 8),
+      productImageUrls: businessVisualMode(businessContext) === "product" ? (p.imageUrls || []).slice(0, 8) : [],
     })) : undefined;
 
     if (((p.weeklyPackId || p.extraCreationId) && !cachedPack) || (artPlan && !cachedArtPlan)) {
@@ -640,7 +641,7 @@ export async function POST(req: Request) {
                 ...(artDayPlan ? {
                   adCopy: { headline: artDayPlan.headline, subheadline: artDayPlan.subheadline, badgeText: artDayPlan.badgeText },
                   artPrompt: artDayPlan.fluxPrompt,
-                  productImageUrls: (p.imageUrls || []).slice(0, 8),
+                  ...(businessVisualMode(businessContext) === "product" && (p.imageUrls || []).length ? { productImageUrls: (p.imageUrls || []).slice(0, 8) } : {}),
                 } : {}),
                 visualConcept: concept,
                 variationIndex: creativeLayoutIndex,
