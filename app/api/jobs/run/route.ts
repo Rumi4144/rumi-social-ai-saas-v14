@@ -7,7 +7,7 @@ import { prisma } from "@/lib/prisma";
 import { saveCreativeRevision } from "@/lib/creative/save-revision";
 import { recentBrandConcepts, regenerationVariationIndex } from "@/lib/ai/visual-history";
 import { generateCampaign } from "@/lib/ai/campaign";
-import { planSevenDayCampaign, type CampaignDayPlan, type CampaignPlan } from "@/lib/ai/campaign-planner";
+import type { CampaignDayPlan, CampaignPlan } from "@/lib/ai/campaign-planner";
 import { applyContentPlan, type ContentSlot } from "@/lib/campaign/content-plan";
 import { matchingWebsitePhoto, modelCodes, type PhotoEvidence } from "@/lib/campaign/photo-matching";
 import { pictureRecipe } from "@/lib/render/picture-recipe";
@@ -515,7 +515,8 @@ export async function POST(req: Request) {
     // Preserve the purchased copy before validation/rendering. An Admin retry
     // can resume this exact result without another model request or debit.
     const needsArtPlan = p.days === 7 && (p.photoSource === "ai" || p.weeklySlots?.some(slot => slot.photoSource === "ai" || slot.reelPhotoSource === "ai"));
-    const artPlan = needsArtPlan ? (cachedArtPlan || await planSevenDayCampaign({
+    const { planSevenDayCampaign } = needsArtPlan && !cachedArtPlan ? await import("@/lib/ai/campaign-planner") : { planSevenDayCampaign: null };
+    const artPlan = needsArtPlan ? (cachedArtPlan || await planSevenDayCampaign!({
       businessName: campaign.brand.name,
       industry: campaign.brand.industry || businessContext.industry || "General business",
       servicesOrProducts: [
