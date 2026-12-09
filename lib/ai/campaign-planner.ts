@@ -10,12 +10,12 @@ const DayPlanSchema = z.object({
   day: z.enum(campaignDays),
   postType: z.enum(adLayouts),
   fluxPrompt: z.string().min(80).max(1800),
-  headline: z.string().regex(/^[A-Z0-9'’& -]+$/).refine(value => {
+  headline: z.string().max(42).regex(/^[A-Z0-9'’& -]+$/).refine(value => {
     const count = wordCount(value);
     return count >= 2 && count <= 3;
   }),
-  subheadline: z.string().refine(value => wordCount(value) >= 5 && wordCount(value) <= 8),
-  badgeText: z.string().refine(value => wordCount(value) >= 2 && wordCount(value) <= 4),
+  subheadline: z.string().max(100).refine(value => wordCount(value) >= 5 && wordCount(value) <= 8),
+  badgeText: z.string().max(48).refine(value => wordCount(value) >= 2 && wordCount(value) <= 4),
   caption: z.string().min(20).max(1800),
 });
 export const CampaignPlanSchema = z.object({
@@ -92,8 +92,8 @@ export async function planSevenDayCampaign(brief: CampaignBrief): Promise<Campai
           layoutsByDay: (() => {
             const profile = `${cleanBrief.industry} ${cleanBrief.servicesOrProducts}`.toLowerCase();
             const serviceBusiness = /hypno|therap|counsel|coach|consult|wellness|healthcare|legal|accounting|financial advice|home service|salon|clinic|dentist|education/.test(profile);
-            const serviceLayouts: typeof adLayouts[number][] = ["service_moment", "lifestyle", "detail_macro", "abstract_ripple", "in_use", "service_moment", "lifestyle"];
-            const productLayouts: typeof adLayouts[number][] = ["product_hero", "detail_macro", "lifestyle", "in_use", "feature_spec", "product_hero", "abstract_ripple"];
+            const serviceLayouts: (typeof adLayouts)[number][] = ["service_moment", "lifestyle", "detail_macro", "abstract_ripple", "in_use", "service_moment", "lifestyle"];
+            const productLayouts: (typeof adLayouts)[number][] = ["product_hero", "detail_macro", "lifestyle", "in_use", "feature_spec", "product_hero", "abstract_ripple"];
             const layouts = serviceBusiness ? serviceLayouts : productLayouts;
             return campaignDays.map((day, index) => visualApproach(day, layouts[index]));
           })(),
