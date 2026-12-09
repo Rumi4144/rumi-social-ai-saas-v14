@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { extraOptions, presenterChoices, PRESENTER_SCRIPT_LIMIT, PRESENTER_WORD_LIMIT, MULTISHOT_PRESENTER_CREDITS, type ExtraKind, type PresenterChoice } from "@/lib/extras/catalog";
+import { extraOptions, presenterChoices, PRESENTER_SCRIPT_LIMIT, PRESENTER_WORD_LIMIT, MULTISHOT_PRESENTER_CREDITS, PRESENTER_DELIVERY_LABELS, type ExtraKind, type PresenterChoice, type PresenterDelivery } from "@/lib/extras/catalog";
 import { readReferencePhoto } from "@/lib/workflow/reference-photo";
 import type { ExtrasResponse, ExtraSummary } from "@/lib/extras/types";
 import WeeklyCard from "@/components/weekly/WeeklyCard";
@@ -8,6 +8,8 @@ import { finishWeeklyReel } from "@/components/weekly/finish-reel";
 import weekly from "@/components/weekly/weekly.module.css";
 import styles from "./extras.module.css";
 import UploadReel from "./UploadReel";
+
+const PRESENTER_NAMES = ["Alex","Morgan","Jamie","Taylor","Jordan","Casey","Avery","Riley","Cameron","Quinn","Skyler","Reese","Rowan","Parker","Sage","Drew","Charlie","Finley","Emerson","Blair","Dakota","Robin","Hayden","Remy"] as const;
 
 function creationState(extra: ExtraSummary) {
   if (extra.status === "failed" || extra.error) return "attention";
@@ -29,6 +31,7 @@ export default function ExtraWorkspace(){
   const [kind,setKind]=useState<ExtraKind>("ad"),[brandId,setBrandId]=useState(""),[productId,setProductId]=useState("");
   const [multiShot,setMultiShot]=useState(false),[productImage,setProductImage]=useState(""),[productName,setProductName]=useState(""),[productPhotoBusy,setProductPhotoBusy]=useState(false);
   const [brief,setBrief]=useState(""),[script,setScript]=useState(""),[presenter,setPresenter]=useState<PresenterChoice>("alex");
+  const [selectedPortrait,setSelectedPortrait]=useState<number|null>(null),[characterImage,setCharacterImage]=useState(""),[showPresenterGallery,setShowPresenterGallery]=useState(false),[portraitLoading,setPortraitLoading]=useState(false),[delivery,setDelivery]=useState<PresenterDelivery>("natural");
   const [busy,setBusy]=useState(false),[progress,setProgress]=useState(0),[readyBanner,setReadyBanner]=useState(false);
   const controller=useRef<AbortController|null>(null),mounted=useRef(true),resultsRef=useRef<HTMLElement|null>(null);
   const refresh=useCallback(async()=>{const res=await fetch("/api/extras",{cache:"no-store"});const value=await res.json();if(!res.ok)throw new Error(value.error||"Could not load your creations.");if(mounted.current)setData(value);return value as ExtrasResponse;},[]);
@@ -44,6 +47,20 @@ export default function ExtraWorkspace(){
   const insufficient=!!data&&data.availableCredits<cost;
   const canCreate=!!data?.canCreate&&!!brand&&valid&&!unavailable&&!needsPhotos&&!insufficient&&!busy&&!productPhotoBusy;
 
+  async function selectPortrait(index:number){
+    setPortraitLoading(true);setError("");
+    try{
+      const image=new Image();image.src=index===24?"/presenters/flamenco-presenter.svg":"/presenters/presenter-contact-sheet.svg";await image.decode();
+      const col=index%6,row=Math.floor(index/6),width=image.naturalWidth/6,height=image.naturalHeight/4;
+      const canvas=document.createElement("canvas");canvas.width=480;canvas.height=index===24?720:420;
+      const context=canvas.getContext("2d");if(!context)throw new Error("Could not load this presenter.");
+      if(index===24)context.drawImage(image,0,0,image.naturalWidth,image.naturalHeight,0,0,480,720);
+      else context.drawImage(image,col*width+3,row*height+2,width-6,height*.86,0,0,480,420);
+      setCharacterImage(canvas.toDataURL("image/jpeg",.9));setSelectedPortrait(index);
+    }catch(error){setError(error instanceof Error?error.message:"Could not load this presenter.");}
+    finally{setPortraitLoading(false);}
+  }
+
   async function run(saved?:ExtraSummary){
     if(!data||!data.canManage||controller.current||(!saved&&!canCreate))return;
     const active=new AbortController();controller.current=active;setBusy(true);setError("");setReadyBanner(false);setProgress(0);setMessage(saved?"Resuming your saved creation…":"Preparing your creation…");
@@ -55,7 +72,7 @@ export default function ExtraWorkspace(){
     try{
       let id=saved?.id;
       if(!id){
-        const input={brandId:brand!.id,kind,brief:(kind==="presenter"?script:brief).trim(),...(kind==="presenter"?{presenter,multiShot,...(multiShot?(productId?{productId}:{productImage,productName:productName.trim()}):{})}:productId?{productId}:{})};
+        const input={brandId:brand!.id,kind,brief:(kind==="presenter"?script:brief).trim(),...(kind==="presenter"?{presenter,multiShot,...(multiShot?{delivery,...(characterImage?{characterImage}:{}),...(productId?{productId}:{productImage,productName:productName.trim()})}:{})}:productId?{productId}:{})};
         const key=`rumi-extra:${data.organizationId}:${JSON.stringify(input)}`;
         const requestId=localStorage.getItem(key)||crypto.randomUUID();localStorage.setItem(key,requestId);
         const result=await request("/api/extras",{action:"create",...input,requestId,expectedCredits:cost});id=result.id;
@@ -118,12 +135,12 @@ export default function ExtraWorkspace(){
         {data.brands.length>1&&<label>Business<select aria-label="Business" value={brand?.id||""} disabled={busy} onChange={e=>{setBrandId(e.target.value);setProductId("");setProductImage("");setProductName("");}}>{data.brands.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</select></label>}
         <div className={styles.choices} role="group" aria-label="What would you like to create?">{(Object.keys(extraOptions) as ExtraKind[]).map(key=><button key={key} aria-pressed={kind===key} disabled={busy} onClick={()=>setKind(key)}><strong>{extraOptions[key].label}</strong><span>{extraOptions[key].description}</span><b>{extraOptions[key].credits} credits</b></button>)}</div>
         {(kind!=="presenter"||multiShot)&&!!brand?.products.length&&<label>{kind==="presenter"?"Product reference":"Feature"}<select aria-label={kind==="presenter"?"Product reference":"Feature"} value={productId} disabled={busy} onChange={e=>{setProductId(e.target.value);setProductImage("");setProductName("");}}><option value="">{kind==="presenter"?"Choose a saved product":"My business · AI scene photos"}</option>{brand.products.map(p=><option key={p.id} value={p.id}>{p.name}{kind==="reel"&&!p.reelAvailable?" · needs more photos":""}</option>)}</select></label>}
-        {kind==="presenter"&&<><div className={styles.presenters} role="group" aria-label="Choose a presenter">{(Object.keys(presenterChoices) as PresenterChoice[]).map(key=><button key={key} aria-pressed={presenter===key} disabled={busy} onClick={()=>setPresenter(key)}><img src={presenterChoices[key].image} alt=""/><span>{presenterChoices[key].name}</span></button>)}</div><label><span><input type="checkbox" checked={multiShot} disabled={busy} onChange={e=>{setMultiShot(e.target.checked);setProductId("");setProductImage("");setProductName("");}}/> Multi-shot guitar demo · {MULTISHOT_PRESENTER_CREDITS} credits</span></label>{multiShot&&<><p>Use a saved product photo above, or upload one. The presenter will show the same guitar in several views and interact with it.</p><label>Upload guitar photo<input aria-label="Upload guitar photo" type="file" accept="image/png,image/jpeg,image/webp" disabled={busy||productPhotoBusy} onChange={async e=>{const file=e.target.files?.[0];if(!file)return;setProductPhotoBusy(true);setError("");try{const image=await readReferencePhoto(file);setProductImage(image);setProductId("");setProductName("");}catch(error){setError(error instanceof Error?error.message:"Could not prepare that photo.");}finally{setProductPhotoBusy(false);}}}/></label>{productImage&&<><img src={productImage} alt="Guitar photo for the multi-shot video" style={{width:120,height:140,objectFit:"contain",borderRadius:8}}/><label>Product name<input type="text" maxLength={180} value={productName} onChange={e=>setProductName(e.target.value)} placeholder="For example, Rumi flamenco guitar"/></label></>}</>}</>}
+        {kind==="presenter"&&<><div className={styles.presenters} role="group" aria-label="Choose a presenter">{(Object.keys(presenterChoices) as PresenterChoice[]).map(key=><button key={key} aria-pressed={selectedPortrait===null&&presenter===key} disabled={busy||portraitLoading} onClick={()=>{setPresenter(key);setSelectedPortrait(null);setCharacterImage("");}}><img src={presenterChoices[key].image} alt=""/><span>{presenterChoices[key].name}</span></button>)}</div><label><span><input type="checkbox" checked={multiShot} disabled={busy} onChange={e=>{setMultiShot(e.target.checked);setProductId("");setProductImage("");setProductName("");}}/> Multi-shot demo · {MULTISHOT_PRESENTER_CREDITS} credits</span></label>{multiShot&&<><label>Presenter accent<select aria-label="Presenter accent" value={delivery} disabled={busy} onChange={e=>setDelivery(e.target.value as PresenterDelivery)}>{Object.entries(PRESENTER_DELIVERY_LABELS).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label><button type="button" disabled={busy||portraitLoading} onClick={()=>setShowPresenterGallery(value=>!value)}>{showPresenterGallery?"Hide presenter gallery":"More presenters"}</button>{showPresenterGallery&&<div className={styles.presenters} role="group" aria-label="More presenters">{PRESENTER_NAMES.map((name,index)=><button key={name} aria-label={`Select ${name}`} aria-pressed={selectedPortrait===index} disabled={busy||portraitLoading} onClick={()=>void selectPortrait(index)}><svg aria-hidden="true" viewBox={`${(index%6)*256+3} ${Math.floor(index/6)*256+2} 250 220`} style={{display:"block",width:"100%",borderRadius:6}}><image href="/presenters/presenter-contact-sheet.svg" width="1536" height="1024"/></svg><span>{name}</span></button>)}<button aria-label="Select Lucia, flamenco guitarist" aria-pressed={selectedPortrait===24} disabled={busy||portraitLoading} onClick={()=>void selectPortrait(24)}><img src="/presenters/flamenco-presenter.svg" alt="" style={{display:"block",width:"100%",aspectRatio:"250 / 220",objectFit:"cover",objectPosition:"center 20%",borderRadius:6}}/><span>Lucia · Flamenco</span></button></div>}{selectedPortrait!==null&&<p>{selectedPortrait===24?"Lucia":PRESENTER_NAMES[selectedPortrait]} selected. {portraitLoading?"Loading presenter photo…":"This presenter will be used in the video."}</p>}<p>Use a saved product photo above, or upload one. The presenter will show the same guitar in several views and interact with it.</p><label>Upload guitar photo<input aria-label="Upload guitar photo" type="file" accept="image/png,image/jpeg,image/webp" disabled={busy||productPhotoBusy} onChange={async e=>{const file=e.target.files?.[0];if(!file)return;setProductPhotoBusy(true);setError("");try{const image=await readReferencePhoto(file);setProductImage(image);setProductId("");setProductName("");}catch(error){setError(error instanceof Error?error.message:"Could not prepare that photo.");}finally{setProductPhotoBusy(false);}}}/></label>{productImage&&<><img src={productImage} alt="Guitar photo for the multi-shot video" style={{width:120,height:140,objectFit:"contain",borderRadius:8}}/><label>Product name<input type="text" maxLength={180} value={productName} onChange={e=>setProductName(e.target.value)} placeholder="For example, Rumi flamenco guitar"/></label></>}</>}</>}
         <label htmlFor="extra-brief">{kind==="presenter"?"What should the presenter say?":"What would you like to promote?"}</label>
         <textarea id="extra-brief" disabled={busy} value={kind==="presenter"?script:brief} onChange={e=>kind==="presenter"?setScript(e.target.value):setBrief(e.target.value)} maxLength={kind==="presenter"?PRESENTER_SCRIPT_LIMIT:1000} rows={3} placeholder={kind==="presenter"?`Welcome to ${brand?.name || "our business"}. Discover what makes us special and find something you love.`:"For example: introduce a favourite product or service, with warm daylight and a welcoming tone."}/>
         {kind==="presenter"&&<small>{script.length}/{PRESENTER_SCRIPT_LIMIT} characters · {words}/{PRESENTER_WORD_LIMIT} words · Your exact script is spoken. {multiShot?"The multi-shot video uses the selected presenter and one guitar photo.":""}</small>}
         {kind==="reel"&&<small>3 credits to prepare + 4 to finish = 7 total. Keep this tab visible while the reel finishes.</small>}
-        <div className={styles.submit}><button className={styles.createButton} disabled={!canCreate} onClick={()=>void run()}>Create {kind==="ad"?"post":kind==="reel"?"reel":multiShot?"multi-shot video":"presenter"} · {cost} credits</button><span>Saved as a draft for your approval.</span></div>
+        <div className={styles.submit}><button className={styles.createButton} disabled={!canCreate} onClick={()=>void run()}>Create {kind==="ad"?"post":kind==="reel"?"reel":multiShot?"multi-shot demo":"presenter"} · {cost} credits</button><span>Saved as a draft for your approval.</span></div>
         {(!data.canCreate||unavailable||needsPhotos||insufficient)&&<p role="status">{data.reason|| (unavailable?"This option is not available yet.":needsPhotos?"Choose a business scene, or ask your workspace owner to add three product photos.":`You need ${option.credits} available credits. Your existing posts stay available.`)}</p>}
       </section>
       {(busy||message)&&<section className={styles.progressPanel} data-ready={readyBanner || undefined} aria-live="polite">
