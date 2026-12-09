@@ -125,8 +125,10 @@ export async function generateImage(input:Input){
   }
  }
  if(!result.base64&&!result.url){
-  try{result=await poll(payload,result);}
-  catch(error){
+  try{
+   result=await poll(payload,result);
+   if(result.url)await prisma.job.update({where:{id},data:{status:'running',result}});
+  }catch(error){
    if(error instanceof ImageRejectedError){await prisma.job.update({where:{id},data:{status:'failed',error:'Image provider rejected this request.'}});throw error;}
    throw error;
   }
