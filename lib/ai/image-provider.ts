@@ -65,7 +65,7 @@ async function submit(input:Input,settings:Settings):Promise<SavedResult>{
  const bytes=Buffer.from(encoded,'base64');if(!isPng(bytes))throw new ImagePendingError();
  return {base64:encoded};
 }
-async function saveTask(id:string,data:Record<string,unknown>){
+async function saveTask(id:string,data:any){
  try{await prisma.job.update({where:{id},data});}
  catch{try{await prisma.job.update({where:{id},data});}catch{throw new ImagePendingError();}}
 }
