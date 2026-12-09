@@ -63,7 +63,8 @@ async function advanceMultiShot(parent:Job,p:ExtraManifest,item:ContentItem,choi
     const characterImage=new URL(choice.image,base).href;
     const payload:PresenterPayload={mode:"presenter",stage:"presenter",prompt:presenterMultiShotConcept(p.brief,"natural",15),duration:15,ratio:"720:1280",model:"product_ugc",cost:0,campaignId:p.campaignId,contentItemId:item.id,productImage,productInfo:p.productName||"Guitar",characterImage};
     video=await prisma.job.create({data:{id,organizationId:parent.organizationId,type:"RUNWAY_VIDEO",status:"starting",payload:payload as any}});
-    video=await startPresenter(video,characterImage);
+    const started=await startPresenter(video,characterImage);
+    video=started.payload && typeof started.payload==="object" ? await prisma.job.update({where:{id:started.id},data:{payload:{...(started.payload as object),productImage:""} as any}}) : started;
   }else if(["running","saving"].includes(video.status)){
     video=await refreshVideo(video);
   }
