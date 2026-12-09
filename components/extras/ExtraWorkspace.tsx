@@ -88,7 +88,7 @@ export default function ExtraWorkspace(){
           current=await request("/api/extras",{action:"advance",id});
           if(current.error)throw new Error(current.error);
           if(current.item?.isReady)break;
-          setMessage(current.title.startsWith("Multi-shot")?"Creating the multi-shot guitar video. Keep this tab open; you can resume later.":"Creating your presenter’s voice and video. Keep this tab open; you can resume later.");setProgress(40);await sleep();
+          setMessage(current.title.startsWith("Multi-shot")?"Creating the multi-shot demo. Keep this tab open; you can resume later.":"Creating your presenter’s voice and video. Keep this tab open; you can resume later.");setProgress(40);await sleep();
         }else if(current.nextJobId){
           setMessage(current.kind==="reel"?"Preparing three scene photos and captions…":"Creating your branded design and caption…");
           await request("/api/campaigns/process",{jobId:current.nextJobId});setProgress(p=>Math.min(70,p+15));
