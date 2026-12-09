@@ -53,7 +53,8 @@ export function bflPollingUrl(value: string) {
 }
 export async function labQuote(input: LabInput, media?: LabMedia) {
   if (input.model === "flux") {
-    if (!media?.product) return 0.009;
+    if (!media?.product) { if (!process.env.BFL_API_KEY) throw new Error("BFL_API_KEY_MISSING"); return 0.009; }
+    if (!process.env.WAVESPEED_API_KEY) throw new Error("WAVESPEED_API_KEY_MISSING_FOR_PRODUCT_REFERENCE");
     const estimate = await json("https://api.wavespeed.ai/api/v3/model/price", process.env.WAVESPEED_API_KEY!, {
       model_id: "wavespeed-ai/flux-2-klein-4b/edit",
       inputs: { images: [media.product], prompt: input.prompt, aspect_ratio: "4:5", output_format: "png" },
