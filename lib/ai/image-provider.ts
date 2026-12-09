@@ -65,6 +65,10 @@ async function submit(input:Input,settings:Settings):Promise<SavedResult>{
  const bytes=Buffer.from(encoded,'base64');if(!isPng(bytes))throw new ImagePendingError();
  return {base64:encoded};
 }
+async function saveTask(id:string,data:Record<string,unknown>){
+ try{await prisma.job.update({where:{id},data});}
+ catch{try{await prisma.job.update({where:{id},data});}catch{throw new ImagePendingError();}}
+}
 async function poll(settings:Settings,result:SavedResult):Promise<SavedResult>{
  if(!result.taskId&&!result.pollingUrl)return result;
  const deadline=Date.now()+90000;
@@ -120,7 +124,7 @@ export async function generateImage(input:Input){
  if(claimed){
   try{
    result=await submit(input,payload);
-   await prisma.job.update({where:{id},data:{status:'running',result}});
+   await saveTask(id,{status:'running',result});
   }catch(error){
    if(error instanceof ImageRejectedError){await prisma.job.update({where:{id},data:{status:'failed',error:'Image provider rejected this request.'}});throw error;}
    throw new ImagePendingError();
