@@ -43,8 +43,8 @@ const BASE_ART_DIRECTION = [
 function visualApproach(day: typeof campaignDays[number], type: typeof adLayouts[number]) {
   const layouts: Record<typeof adLayouts[number], string> = {
     product_hero: "Show the complete physical product as the clear hero, with room around its silhouette and a three-quarter camera angle.",
-    detail_macro: "Use an exquisite macro close-up of a real, relevant material or feature; use shallow depth of field and place the golden ripples around that detail.",
-    lifestyle: "Show a believable person using or enjoying the real product in a relevant environment; the moment should feel candid and emotionally grounded.",
+    detail_macro: "Use an expressive close-up of a real product detail, or for a service business a meaningful human gesture or relevant environmental detail; use shallow depth of field and keep the golden ripples subtle.",
+    lifestyle: "Show a believable person in a relevant everyday environment; capture a candid, emotionally grounded moment that fits the business type.",
     in_use: "Show the product or service in action, with anatomically natural hands and credible contact with objects; prioritize the visible action.",
     feature_spec: "Build a clean product composition that makes one verified feature visually understandable; keep the product legible and avoid adding graphic labels.",
     service_moment: "For a service business, show a respectful, believable human moment related to the service, without implying a real customer, testimonial, treatment result, or guaranteed outcome.",
