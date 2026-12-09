@@ -37,10 +37,10 @@ function wavespeedResultUrl(taskId:string){
 function isPng(bytes:Buffer){return bytes.length>=24&&bytes.length<=20_000_000&&bytes.subarray(0,8).equals(PNG_SIGNATURE);}
 export class ImageRejectedError extends Error {readonly status=422;constructor(){super("Image provider rejected this request.");}}
 export class ImagePendingError extends Error {constructor(){super('Image request saved. Retry this same request to check it; a second image will not be purchased.');}}
-function completed(bytes:Buffer,settings:Settings){
+function completed(bytes:Buffer,settings:Settings,adCopy?:AdTypography){
  if(!isPng(bytes))throw new ImagePendingError();
  const size=`${bytes.readUInt32BE(16)}x${bytes.readUInt32BE(20)}`;
- return {base64:bytes.toString('base64'),provider:settings.provider,model:settings.model,size,quality:settings.quality};
+ return {base64:bytes.toString('base64'),provider:settings.provider,model:settings.model,size,quality:settings.quality,...(adCopy?{adCopy}:{})};
 }
 async function submit(input:Input,settings:Settings):Promise<SavedResult>{
  const prompt=settings.styled? `${STYLE_DIRECTION}\n\nBusiness-specific scene: ${input.prompt}`:input.prompt;
@@ -107,13 +107,13 @@ export async function generateImage(input:Input){
   let bytes=Buffer.from(result.base64,'base64');
   if(payload.adCopy&&!result.composited){
    bytes=(await composeAd(bytes,payload.adCopy)).buffer;
-   const output=completed(bytes,payload);
+   const output=completed(bytes,payload,payload.adCopy);
    result={...result,base64:output.base64,composited:true};
    try{await prisma.job.update({where:{id},data:{status:'succeeded',result}});}
    catch{await prisma.job.update({where:{id},data:{status:'succeeded',result}});}
    return output;
   }
-  return completed(bytes,payload);
+  return completed(bytes,payload,payload.adCopy);
  }
  if(claimed){
   try{
@@ -143,7 +143,7 @@ export async function generateImage(input:Input){
  let bytes=Buffer.from(result.base64,'base64');
  if(!isPng(bytes))throw new ImagePendingError();
  if(payload.adCopy)bytes=(await composeAd(bytes,payload.adCopy)).buffer;
- const finished=completed(bytes,payload);
+ const finished=completed(bytes,payload,payload.adCopy);
  result={...result,base64:finished.base64,composited:Boolean(payload.adCopy)};
  try{await prisma.job.update({where:{id},data:{status:'succeeded',result}});}
  catch{await prisma.job.update({where:{id},data:{status:'succeeded',result}});}
