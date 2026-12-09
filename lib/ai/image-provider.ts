@@ -40,6 +40,7 @@ export class ImagePendingError extends Error {constructor(){super('Image request
 function completed(bytes:Buffer<ArrayBufferLike>,settings:Settings,adCopy?:AdTypography|null){
  if(!isPng(bytes))throw new ImagePendingError();
  const size=`${bytes.readUInt32BE(16)}x${bytes.readUInt32BE(20)}`;
+ if(settings.size && size!==settings.size)throw new ImagePendingError();
  return {base64:bytes.toString('base64'),provider:settings.provider,model:settings.model,size,quality:settings.quality,...(adCopy?{adCopy}:{})};
 }
 async function submit(input:Input,settings:Settings):Promise<SavedResult>{
@@ -90,12 +91,13 @@ async function poll(settings:Settings,result:SavedResult):Promise<SavedResult>{
 // Durable idempotency claim is written before any paid provider call.
 export async function generateImage(input:Input){
  const productImageUrls=(input.productImageUrls||[]).slice(0,8);
- const config=imageConfiguration({...input,productImageUrls});
  const id='image-provider-'+createHash('sha256').update(JSON.stringify([input.organizationId,input.requestId])).digest('hex').slice(0,40);
- const fingerprint=createHash('sha256').update(JSON.stringify([input.requestDescription??input.prompt,input.format,input.adCopy||null,productImageUrls])).digest('hex');
+ const fingerprintData=input.adCopy||productImageUrls.length?[input.requestDescription??input.prompt,input.format,input.adCopy||null,productImageUrls]:[input.requestDescription??input.prompt,input.format];
+ const fingerprint=createHash('sha256').update(JSON.stringify(fingerprintData)).digest('hex');
  let job=await prisma.job.findFirst({where:{id,organizationId:input.organizationId,type:'IMAGE_PROVIDER_TASK'}});
  let claimed=false;
  if(!job){
+  const config=imageConfiguration({...input,productImageUrls});
   try{job=await prisma.job.create({data:{id,organizationId:input.organizationId,type:'IMAGE_PROVIDER_TASK',status:'submitting',payload:{fingerprint,prompt:input.prompt,...config,adCopy:input.adCopy||null,productImageUrls}}});claimed=true;}
   catch{job=await prisma.job.findFirst({where:{id,organizationId:input.organizationId,type:'IMAGE_PROVIDER_TASK'}});if(!job)throw new ImagePendingError();}
  }
