@@ -35,6 +35,7 @@ export default function ExtraWorkspace(){
   useEffect(()=>{mounted.current=true;void refresh().catch(e=>setError(e.message));return()=>{mounted.current=false;controller.current?.abort();};},[refresh]);
   const changed=()=>{void refresh().catch(e=>setError(e.message));};
   const brand=data?.brands.find(b=>b.id===brandId)||data?.brands[0],option=extraOptions[kind];
+  const words=script.trim()?script.trim().split(/\s+/).length:0;
   const cost=kind==="presenter"&&multiShot?MULTISHOT_PRESENTER_CREDITS:option.credits;
   const product=brand?.products.find(p=>p.id===productId);
   const valid=(kind==="presenter"?script.trim().length>=3&&script.length<=PRESENTER_SCRIPT_LIMIT&&words<=PRESENTER_WORD_LIMIT&&(!multiShot||Boolean(productId&&product?.imageUrl||productImage&&productName.trim())):brief.trim().length>=3);
