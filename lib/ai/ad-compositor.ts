@@ -1,5 +1,5 @@
 import sharp from "sharp";
-import type { Buffer } from "node:buffer";
+import { Buffer } from "node:buffer";
 
 export type AdTypography = {
   headline: string;
