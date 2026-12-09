@@ -124,7 +124,7 @@ export async function generateImage(input:Input){
  if(claimed){
   try{
    result=await submit(input,payload);
-   await saveTask(id,{status:'running',result});
+   if(!result.base64)await saveTask(id,{status:'running',result});
   }catch(error){
    if(error instanceof ImageRejectedError){await prisma.job.update({where:{id},data:{status:'failed',error:'Image provider rejected this request.'}});throw error;}
    throw new ImagePendingError();
