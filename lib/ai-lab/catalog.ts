@@ -39,7 +39,7 @@ export function labAccentAvailable(voice:keyof typeof labVoices,accent:keyof typ
 export const VEO_SCENE_ESTIMATE_USD = 0.64;
 export type LabInput = { model: LabModel; prompt: string; businessName?: string; industry?: string; servicesOrProducts?: string; brandVoice?: string; veoMode?: "presenter" | "scene"; imageAssetId?: string; productAssetId?: string; productLayout?: "beside"; holdingPose?: "guitar" | "guitar-standing-strum" | "reference"; productReviewed?: boolean; audioAssetId?: string; voiceId?: keyof typeof labVoices; voiceAccent?: keyof typeof labAccents; accentSpeaker?: string; voiceEmotion?: keyof typeof labVoiceStyles; voiceSpeed?: number; campaignId?: string; contentItemId?: string };
 export function labConfigured(model: LabModel) {
-  return Boolean(process.env.BLOB_READ_WRITE_TOKEN && (model === "flux" ? process.env.BFL_API_KEY : isFlare(model) ? process.env.OPENAI_API_KEY : process.env.WAVESPEED_API_KEY));
+  return Boolean(process.env.BLOB_READ_WRITE_TOKEN && (model === "flux" ? process.env.BFL_API_KEY && process.env.OPENAI_API_KEY : isFlare(model) ? process.env.OPENAI_API_KEY : process.env.WAVESPEED_API_KEY));
 }
 export function labCanRun(role: string, isSuperAdmin = false) { return isSuperAdmin === true || role === "superadmin"; }
 export function labDailyLimit() {
