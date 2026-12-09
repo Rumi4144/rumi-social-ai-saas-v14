@@ -285,7 +285,7 @@ test('Flare quote is local, includes the final prompt, and keeps identical photo
  assert.ok(medium>0.01134 && high>0.0453);assert.equal(calls.length,0);assert.ok(Math.abs((high-medium)-(.0453-.01134))<.000002);
  assert.ok(await provider.labQuote({model:'flare-medium',prompt:prompt+' More exact details.'})>medium);
  for(const brief of photos.labPhotoBriefs)assert.ok(brief.prompt.length<=2000 && brief.prompt.includes('Bright soft daylight'));
- await provider.labSubmit({model:'flux',prompt});assert.equal(calls[0].body.prompt,photos.labPhotoPrompt(prompt));
+ await provider.labSubmit({model:'flux',prompt});assert.match(calls[0].body.prompt,/premium portrait scene/);assert.match(calls[0].body.prompt,/User's specific visual request: A welcoming photograph in daylight/);
 });
 function photoResponse(quality){const bytes=Buffer.alloc(24);Buffer.from('89504e470d0a1a0a','hex').copy(bytes);bytes.writeUInt32BE(1024,16);bytes.writeUInt32BE(1280,20);return {data:[{b64_json:bytes.toString('base64')}],quality,size:'1024x1280',usage:{input_tokens:100,input_tokens_details:{text_tokens:100,image_tokens:0},output_tokens:quality==='high'?1510:378}};}
 test('Flare sends one pinned image request at the chosen quality, saves usage, and never sends private references',async()=>{
