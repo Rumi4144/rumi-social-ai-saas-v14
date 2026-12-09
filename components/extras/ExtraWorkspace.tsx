@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { extraOptions, presenterChoices, PRESENTER_SCRIPT_LIMIT, PRESENTER_WORD_LIMIT, type ExtraKind, type PresenterChoice } from "@/lib/extras/catalog";
+import { extraOptions, presenterChoices, PRESENTER_SCRIPT_LIMIT, PRESENTER_WORD_LIMIT, MULTISHOT_PRESENTER_CREDITS, type ExtraKind, type PresenterChoice } from "@/lib/extras/catalog";
+import { readReferencePhoto } from "@/lib/workflow/reference-photo";
 import type { ExtrasResponse, ExtraSummary } from "@/lib/extras/types";
 import WeeklyCard from "@/components/weekly/WeeklyCard";
 import { finishWeeklyReel } from "@/components/weekly/finish-reel";
@@ -26,6 +27,7 @@ function creationStatus(extra: ExtraSummary) {
 export default function ExtraWorkspace(){
   const [data,setData]=useState<ExtrasResponse|null>(null),[error,setError]=useState(""),[message,setMessage]=useState("");
   const [kind,setKind]=useState<ExtraKind>("ad"),[brandId,setBrandId]=useState(""),[productId,setProductId]=useState("");
+  const [multiShot,setMultiShot]=useState(false),[productImage,setProductImage]=useState(""),[productName,setProductName]=useState(""),[productPhotoBusy,setProductPhotoBusy]=useState(false);
   const [brief,setBrief]=useState(""),[script,setScript]=useState(""),[presenter,setPresenter]=useState<PresenterChoice>("alex");
   const [busy,setBusy]=useState(false),[progress,setProgress]=useState(0),[readyBanner,setReadyBanner]=useState(false);
   const controller=useRef<AbortController|null>(null),mounted=useRef(true),resultsRef=useRef<HTMLElement|null>(null);
@@ -33,13 +35,13 @@ export default function ExtraWorkspace(){
   useEffect(()=>{mounted.current=true;void refresh().catch(e=>setError(e.message));return()=>{mounted.current=false;controller.current?.abort();};},[refresh]);
   const changed=()=>{void refresh().catch(e=>setError(e.message));};
   const brand=data?.brands.find(b=>b.id===brandId)||data?.brands[0],option=extraOptions[kind];
-  const words=script.trim()?script.trim().split(/\s+/).length:0;
-  const valid=(kind==="presenter"?script.trim().length>=3&&script.length<=PRESENTER_SCRIPT_LIMIT&&words<=PRESENTER_WORD_LIMIT:brief.trim().length>=3);
+  const cost=kind==="presenter"&&multiShot?MULTISHOT_PRESENTER_CREDITS:option.credits;
   const product=brand?.products.find(p=>p.id===productId);
-  const unavailable=!!data&&!data.configured[kind];
+  const valid=(kind==="presenter"?script.trim().length>=3&&script.length<=PRESENTER_SCRIPT_LIMIT&&words<=PRESENTER_WORD_LIMIT&&(!multiShot||Boolean(productId&&product?.imageUrl||productImage&&productName.trim())):brief.trim().length>=3);
+  const unavailable=!!data&&(kind==="presenter"&&multiShot?!data.multiShotConfigured:!data.configured[kind]);
   const needsPhotos=kind==="reel"&&!!product&&!product.reelAvailable;
-  const insufficient=!!data&&data.availableCredits<option.credits;
-  const canCreate=!!data?.canCreate&&!!brand&&valid&&!unavailable&&!needsPhotos&&!insufficient&&!busy;
+  const insufficient=!!data&&data.availableCredits<cost;
+  const canCreate=!!data?.canCreate&&!!brand&&valid&&!unavailable&&!needsPhotos&&!insufficient&&!busy&&!productPhotoBusy;
 
   async function run(saved?:ExtraSummary){
     if(!data||!data.canManage||controller.current||(!saved&&!canCreate))return;
@@ -52,10 +54,10 @@ export default function ExtraWorkspace(){
     try{
       let id=saved?.id;
       if(!id){
-        const input={brandId:brand!.id,kind,brief:(kind==="presenter"?script:brief).trim(),...(kind==="presenter"?{presenter}:productId?{productId}:{})};
+        const input={brandId:brand!.id,kind,brief:(kind==="presenter"?script:brief).trim(),...(kind==="presenter"?{presenter,multiShot,...(multiShot?(productId?{productId}:{productImage,productName:productName.trim()}):{})}:productId?{productId}:{})};
         const key=`rumi-extra:${data.organizationId}:${JSON.stringify(input)}`;
         const requestId=localStorage.getItem(key)||crypto.randomUUID();localStorage.setItem(key,requestId);
-        const result=await request("/api/extras",{action:"create",...input,requestId,expectedCredits:option.credits});id=result.id;
+        const result=await request("/api/extras",{action:"create",...input,requestId,expectedCredits:cost});id=result.id;
         // Clear only after a confirmed parent is saved. Ambiguous requests reuse
         // the key on another click; an intentional next creation gets a new key.
         localStorage.removeItem(key);
@@ -114,13 +116,13 @@ export default function ExtraWorkspace(){
         <div className={styles.top}><strong>{data.availableCredits} Rumi credits available</strong><a href="/billing">Plan & credits</a></div>
         {data.brands.length>1&&<label>Business<select aria-label="Business" value={brand?.id||""} disabled={busy} onChange={e=>{setBrandId(e.target.value);setProductId("");}}>{data.brands.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</select></label>}
         <div className={styles.choices} role="group" aria-label="What would you like to create?">{(Object.keys(extraOptions) as ExtraKind[]).map(key=><button key={key} aria-pressed={kind===key} disabled={busy} onClick={()=>setKind(key)}><strong>{extraOptions[key].label}</strong><span>{extraOptions[key].description}</span><b>{extraOptions[key].credits} credits</b></button>)}</div>
-        {kind!=="presenter"&&!!brand?.products.length&&<label>Feature<select aria-label="Feature" value={productId} disabled={busy} onChange={e=>setProductId(e.target.value)}><option value="">My business · AI scene photos</option>{brand.products.map(p=><option key={p.id} value={p.id}>{p.name}{kind==="reel"&&!p.reelAvailable?" · needs more photos":""}</option>)}</select></label>}
-        {kind==="presenter"&&<div className={styles.presenters} role="group" aria-label="Choose a presenter">{(Object.keys(presenterChoices) as PresenterChoice[]).map(key=><button key={key} aria-pressed={presenter===key} disabled={busy} onClick={()=>setPresenter(key)}><img src={presenterChoices[key].image} alt=""/><span>{presenterChoices[key].name}</span></button>)}</div>}
+        {(kind!=="presenter"||multiShot)&&!!brand?.products.length&&<label>{kind==="presenter"?"Product reference":"Feature"}<select aria-label={kind==="presenter"?"Product reference":"Feature"} value={productId} disabled={busy} onChange={e=>{setProductId(e.target.value);setProductImage("");setProductName("");}}><option value="">{kind==="presenter"?"Choose a saved product":"My business · AI scene photos"}</option>{brand.products.map(p=><option key={p.id} value={p.id}>{p.name}{kind==="reel"&&!p.reelAvailable?" · needs more photos":""}</option>)}</select></label>}
+        {kind==="presenter"&&<><div className={styles.presenters} role="group" aria-label="Choose a presenter">{(Object.keys(presenterChoices) as PresenterChoice[]).map(key=><button key={key} aria-pressed={presenter===key} disabled={busy} onClick={()=>setPresenter(key)}><img src={presenterChoices[key].image} alt=""/><span>{presenterChoices[key].name}</span></button>)}</div><label><span><input type="checkbox" checked={multiShot} disabled={busy} onChange={e=>{setMultiShot(e.target.checked);setProductId("");setProductImage("");setProductName("");}}/> Multi-shot guitar demo · {MULTISHOT_PRESENTER_CREDITS} credits</span></label>{multiShot&&<><p>Use a saved product photo above, or upload one. The presenter will show the same guitar in several views and interact with it.</p><label>Upload guitar photo<input aria-label="Upload guitar photo" type="file" accept="image/png,image/jpeg,image/webp" disabled={busy||productPhotoBusy} onChange={async e=>{const file=e.target.files?.[0];if(!file)return;setProductPhotoBusy(true);setError("");try{const image=await readReferencePhoto(file);setProductImage(image);setProductId("");setProductName("");}catch(error){setError(error instanceof Error?error.message:"Could not prepare that photo.");}finally{setProductPhotoBusy(false);}}}/></label>{productImage&&<><img src={productImage} alt="Guitar photo for the multi-shot video" style={{width:120,height:140,objectFit:"contain",borderRadius:8}}/><label>Product name<input type="text" maxLength={180} value={productName} onChange={e=>setProductName(e.target.value)} placeholder="For example, Rumi flamenco guitar"/></label></>}</>}</>}
         <label htmlFor="extra-brief">{kind==="presenter"?"What should the presenter say?":"What would you like to promote?"}</label>
         <textarea id="extra-brief" disabled={busy} value={kind==="presenter"?script:brief} onChange={e=>kind==="presenter"?setScript(e.target.value):setBrief(e.target.value)} maxLength={kind==="presenter"?PRESENTER_SCRIPT_LIMIT:1000} rows={3} placeholder={kind==="presenter"?`Welcome to ${brand?.name || "our business"}. Discover what makes us special and find something you love.`:"For example: introduce a favourite product or service, with warm daylight and a welcoming tone."}/>
-        {kind==="presenter"&&<small>{script.length}/{PRESENTER_SCRIPT_LIMIT} characters · {words}/{PRESENTER_WORD_LIMIT} words · Your exact script is spoken.</small>}
+        {kind==="presenter"&&<small>{script.length}/{PRESENTER_SCRIPT_LIMIT} characters · {words}/{PRESENTER_WORD_LIMIT} words · Your exact script is spoken. {multiShot?"The multi-shot video uses the selected presenter and one guitar photo.":""}</small>}
         {kind==="reel"&&<small>3 credits to prepare + 4 to finish = 7 total. Keep this tab visible while the reel finishes.</small>}
-        <div className={styles.submit}><button className={styles.createButton} disabled={!canCreate} onClick={()=>void run()}>Create {kind==="ad"?"post":kind==="reel"?"reel":"presenter"} · {option.credits} credits</button><span>Saved as a draft for your approval.</span></div>
+        <div className={styles.submit}><button className={styles.createButton} disabled={!canCreate} onClick={()=>void run()}>Create {kind==="ad"?"post":kind==="reel"?"reel":multiShot?"multi-shot video":"presenter"} · {cost} credits</button><span>Saved as a draft for your approval.</span></div>
         {(!data.canCreate||unavailable||needsPhotos||insufficient)&&<p role="status">{data.reason|| (unavailable?"This option is not available yet.":needsPhotos?"Choose a business scene, or ask your workspace owner to add three product photos.":`You need ${option.credits} available credits. Your existing posts stay available.`)}</p>}
       </section>
       {(busy||message)&&<section className={styles.progressPanel} data-ready={readyBanner || undefined} aria-live="polite">
