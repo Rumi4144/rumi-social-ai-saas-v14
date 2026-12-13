@@ -25,6 +25,19 @@ async function facebookJson(url: string, init?: RequestInit) {
   return { response, result };
 }
 
+// A gateway timeout or server error can arrive after Meta has accepted the write.
+function facebookFeedNeedsReview(response: Response, externalId?: string): PublishResult | undefined {
+  if (response.status !== 408 && response.status < 500) return;
+  return {
+    ok: false,
+    needsReview: true,
+    retryable: false,
+    externalId,
+    code: response.status,
+    error: "Facebook publishing could not be confirmed. Check your Page before retrying to avoid a duplicate.",
+  };
+}
+
 export async function publishToProvider(input: {
   platform: string;
   token: string;
@@ -88,7 +101,10 @@ export async function publishToProvider(input: {
         `https://graph.facebook.com/v23.0/${pageId}/feed`,
         { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body }
       );
-      if (!response.ok) return { ok: false, code: response.status, error: result?.error?.message || "FACEBOOK_FEED_PUBLISH_FAILED" };
+      if (!response.ok) {
+        return facebookFeedNeedsReview(response, result?.id ? String(result.id) : undefined)
+          ?? { ok: false, code: response.status, error: result?.error?.message || "FACEBOOK_FEED_PUBLISH_FAILED" };
+      }
       if (!result?.id) return { ok: false, needsReview: true, retryable: false, error: "Facebook did not confirm a post reference. Check your Page before retrying." };
       return { ok: true, code: response.status, externalId: String(result.id) };
     }
@@ -138,6 +154,8 @@ export async function publishToProvider(input: {
 
     if (feed.response.ok && !postId) return { ok: false, needsReview: true, retryable: false, error: "Facebook did not confirm a post reference. Check your Page before retrying." };
     if (!feed.response.ok) {
+      const uncertainDelivery = facebookFeedNeedsReview(feed.response, postId || undefined);
+      if (uncertainDelivery) return uncertainDelivery;
       await facebookJson(`https://graph.facebook.com/v23.0/${photoId}?access_token=${encodeURIComponent(pageAccessToken)}`, { method: "DELETE" }).catch(() => null);
       return { ok: false, code: feed.response.status, error: feed.result?.error?.message || "FACEBOOK_FEED_ATTACH_FAILED" };
     }
