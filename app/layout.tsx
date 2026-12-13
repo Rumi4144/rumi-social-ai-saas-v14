@@ -198,6 +198,7 @@ export default async function RootLayout({
             )}
             <Link href="/privacy">Privacy Policy</Link>
             <Link href="/terms">Terms of Service</Link>
+            <a href="mailto:rumi@rumiguitars.com">Contact support</a>
             <a href="https://www.youtube.com/t/terms" target="_blank" rel="noreferrer">YouTube Terms of Service</a>
           </div>
         </footer>
