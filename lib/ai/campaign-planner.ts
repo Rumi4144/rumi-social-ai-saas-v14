@@ -1,5 +1,5 @@
 import OpenAI from "openai";
-import { zodResponseFormat } from "openai/helpers/zod";
+import campaignSchema from "./campaign-schema.json";
 import { z } from "zod";
 
 export const campaignDays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as const;
@@ -70,7 +70,7 @@ export async function planSevenDayCampaign(brief: CampaignBrief): Promise<Campai
   const response = await client.chat.completions.create({
     model: process.env.CAMPAIGN_PLANNER_MODEL || "gpt-4o-mini",
     temperature: 0.7,
-    response_format: zodResponseFormat(CampaignPlanSchema, "seven_day_campaign"),
+    response_format: { type: "json_schema", json_schema: { name: "seven_day_campaign", strict: true, schema: campaignSchema } },
     messages: [
       {
         role: "system",
