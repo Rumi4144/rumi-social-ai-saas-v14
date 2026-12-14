@@ -1,0 +1,68 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "days": {
+      "type": "array",
+      "minItems": 7,
+      "maxItems": 7,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "day": {
+            "type": "string",
+            "enum": [
+              "Mon",
+              "Tue",
+              "Wed",
+              "Thu",
+              "Fri",
+              "Sat",
+              "Sun"
+            ]
+          },
+          "postType": {
+            "type": "string",
+            "enum": [
+              "product_hero",
+              "detail_macro",
+              "lifestyle",
+              "in_use",
+              "feature_spec",
+              "service_moment",
+              "abstract_ripple"
+            ]
+          },
+          "fluxPrompt": {
+            "type": "string"
+          },
+          "headline": {
+            "type": "string"
+          },
+          "subheadline": {
+            "type": "string"
+          },
+          "badgeText": {
+            "type": "string"
+          },
+          "caption": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "day",
+          "postType",
+          "fluxPrompt",
+          "headline",
+          "subheadline",
+          "badgeText",
+          "caption"
+        ]
+      }
+    }
+  },
+  "required": [
+    "days"
+  ]
+}
