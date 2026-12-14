@@ -363,3 +363,13 @@ test('two products fill only two slots; AI completes the week without named prod
  assert.equal(new Set(slots.filter(s=>s.productName).map(plan.weeklyProductKey)).size,2);
  assert.equal(slots.filter(s=>s.photoSource==='ai'&&!s.sourceImageUrl&&!s.sourceUrl&&!s.productName).length,5);
 });
+
+test('only admins can retry the first rejected weekly schema without saved copy', () => {
+  const { adminWeeklyRetryReason, weeklyRetryReason } = load('lib/weekly/recovery.ts');
+  const job = { type: "CREATE_EVERYTHING", status: "failed", attempts: 1, payload: { weeklyPackId: "week" }, error: "400 Invalid schema for response_format 'seven_day_campaign': schema must be a JSON Schema of 'type: \"object\"', got 'type: \"string\"'." };
+  assert.equal(adminWeeklyRetryReason(job), null);
+  assert.ok(weeklyRetryReason(job));
+  for (const change of [{ attempts: 2 }, { payload: {} }, { error: "timeout" }, { status: "running" }]) {
+    assert.ok(adminWeeklyRetryReason({ ...job, ...change }));
+  }
+});
