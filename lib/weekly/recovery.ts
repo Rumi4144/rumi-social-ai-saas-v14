@@ -22,11 +22,21 @@ export function weeklyRetryReason(job: RecoveryJob, providerTask?: { organizatio
   return "The image provider has not confirmed a reusable result. No second image will be purchased by retrying.";
 }
 
-/** Only an explicit admin action may resubmit an initial schema rejection.
+/** Only an explicit admin action may resubmit a schema or word-count rejection.
  * Cron and ambiguous provider errors retain the saved-result-only policy. */
 export function adminWeeklyRetryReason(job: RecoveryJob, provider?: Parameters<typeof weeklyRetryReason>[1]) {
   if (job.status === "failed" && job.type === "CREATE_EVERYTHING" && job.attempts === 1 &&
       object(job.payload).weeklyPackId && !object(job.result).generatedPack &&
       job.error === "400 Invalid schema for response_format 'seven_day_campaign': schema must be a JSON Schema of 'type: \"object\"', got 'type: \"string\"'.") return null;
+  if (job.status === "failed" && job.type === "CREATE_EVERYTHING" && job.attempts === 2 &&
+      object(job.payload).weeklyPackId && !object(job.result).generatedPack && job.error) {
+    try {
+      const issues = JSON.parse(job.error);
+      if (Array.isArray(issues) && issues.length === 1 && issues[0]?.code === "custom" &&
+          Array.isArray(issues[0].path) && issues[0].path.length === 3 && issues[0].path[0] === "days" &&
+          Number.isInteger(issues[0].path[1]) && issues[0].path[1] >= 0 && issues[0].path[1] < 7 &&
+          ["headline", "subheadline", "badgeText"].includes(issues[0].path[2]) && issues[0].message === "Invalid input") return null;
+    } catch { /* Other errors require review. */ }
+  }
   return weeklyRetryReason(job, provider);
 }
