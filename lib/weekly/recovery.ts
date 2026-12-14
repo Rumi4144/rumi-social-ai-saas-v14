@@ -21,3 +21,12 @@ export function weeklyRetryReason(job: RecoveryJob, providerTask?: { organizatio
   if (providerTask?.organizationId === job.organizationId && providerTask.status === "succeeded" && (saved.base64 || saved.url)) return null;
   return "The image provider has not confirmed a reusable result. No second image will be purchased by retrying.";
 }
+
+/** Only an explicit admin action may resubmit an initial schema rejection.
+ * Cron and ambiguous provider errors retain the saved-result-only policy. */
+export function adminWeeklyRetryReason(job: RecoveryJob, provider?: Parameters<typeof weeklyRetryReason>[1]) {
+  if (job.status === "failed" && job.type === "CREATE_EVERYTHING" && job.attempts === 1 &&
+      object(job.payload).weeklyPackId && !object(job.result).generatedPack &&
+      job.error === "400 Invalid schema for response_format 'seven_day_campaign': schema must be a JSON Schema of 'type: \"object\"', got 'type: \"string\"'.") return null;
+  return weeklyRetryReason(job, provider);
+}
