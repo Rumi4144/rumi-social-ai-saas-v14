@@ -1,11 +1,15 @@
 "use client";
+import { historicalIssue } from "@/lib/publishing/delivery-policy";
 import { useRouter } from "next/navigation";
 import type { WeeklyItem } from "@/lib/weekly/types";
 import WeeklyCard from "./WeeklyCard";
 import styles from "./weekly.module.css";
 
-export default function ScheduledWorkspace({ items, canManage }: { items: WeeklyItem[]; canManage: boolean }) {
+export default function ScheduledWorkspace({ items: all, canManage, now }: { items: WeeklyItem[]; canManage: boolean; now: number }) {
   const router = useRouter();
+  const history = all.filter(item => historicalIssue(item.deliveries, now));
+  const archived = new Set(history.map(item => item.id));
+  const items = all.filter(item => !archived.has(item.id));
   const needsHelp = items.filter(item => item.needsAttention).length;
   return (
     <div className={styles.workspace}>
@@ -31,7 +35,7 @@ export default function ScheduledWorkspace({ items, canManage }: { items: Weekly
       {needsHelp > 0 && (
         <p className={styles.notice} role="status">
           {needsHelp === 1 ? "1 post needs help posting." : `${needsHelp} posts need help posting.`} Open Details on the
-          card, review the delivery status, then retry or check the destination account in{" "}
+          card. Check the destination for an existing post before retrying. Review connections in{" "}
           <a href="/settings">Settings</a>. Need a hand? <a href="/contact">Contact support</a>.
         </p>
       )}
@@ -43,7 +47,7 @@ export default function ScheduledWorkspace({ items, canManage }: { items: Weekly
         </div>
       ) : (
         <section className={styles.empty}>
-          <h2>Nothing in the delivery queue</h2>
+          <h2>No current deliveries</h2>
           <p>
             Approve a This Week post, connect an account in Settings, then choose Post or schedule. You can still download
             approved posts anytime from Library.
@@ -58,6 +62,13 @@ export default function ScheduledWorkspace({ items, canManage }: { items: Weekly
           </p>
         </section>
       )}
+      {!!history.length && <details className={styles.empty}>
+        <summary style={{cursor:"pointer",fontWeight:700}}>Older delivery issues ({history.length})</summary>
+        <p>Unresolved deliveries over seven days old. Check each account before retrying. Some destinations may already have published the post.</p>
+        <div className={styles.grid}>{history.map(item =>
+          <WeeklyCard key={item.id} item={item} canManage={canManage} onChanged={() => router.refresh()} />
+        )}</div>
+      </details>}
       <footer className={styles.plan}>
         <a href="/dashboard">← This Week</a>
         {" · "}

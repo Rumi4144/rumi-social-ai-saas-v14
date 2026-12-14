@@ -1,3 +1,4 @@
+import { publicCaption } from "@/lib/publishing/delivery-policy";
 import { weeklyImageAttemptLimit, weeklyJobTypes } from "@/lib/weekly/preparation";
 import {campaignSetupPhotos,attachSetupPhoto} from "@/lib/campaign/setup-photos";
 import { NextResponse } from "next/server";
@@ -595,7 +596,7 @@ export async function POST(req: Request) {
             scheduledFor: plannedDates.get(x.day)||null,
             platform: publishingPlatforms.join(","),
             headline: x.headline,
-            caption: x.caption,
+            caption: publicCaption(x.caption || ""),
             status: "draft",
           },
         });

@@ -1,4 +1,6 @@
 "use client";
+import { publicCaption } from "@/lib/publishing/delivery-policy";
+
 import { useRef, useState } from "react";
 import { CalendarDays, Check, Download, ImagePlus, LayoutTemplate, MoreHorizontal, ZoomIn } from "lucide-react";
 import SchedulePostButton from "@/components/SchedulePostButton";
@@ -46,12 +48,12 @@ export default function WeeklyCard({ item, canManage, onChanged, onFinish, busy 
     finally { setPending(false); }
   }
 
-  async function review(action: "approve" | "request_changes") {
+  async function review(action: "approve" | "request_changes" | "clean_caption") {
     setPending(true); setMessage("");
     try {
-      const response = await fetch(`/api/weekly/items/${encodeURIComponent(item.id)}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(action === "approve" ? { action, headline: item.headline, caption: item.caption, mediaUrl: item.mediaUrl } : { action, comment }) });
+      const response = await fetch(`/api/weekly/items/${encodeURIComponent(item.id)}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(action === "clean_caption" ? { action, caption: item.caption } : action === "approve" ? { action, headline: item.headline, caption: item.caption, mediaUrl: item.mediaUrl } : { action, comment }) });
       const data = await response.json(); if (!response.ok) throw new Error(data.error || "Could not save your review.");
-      setMessage(action === "approve" ? "Approved. Download it now, or open Details to post or schedule." : "Change request sent. We’ll update this post for you to re-approve.");
+      setMessage(action === "clean_caption" ? "Production note removed. Review the saved caption." : action === "approve" ? "Approved. Download it now, or open Details to post or schedule." : "Change request sent. We’ll update this post for you to re-approve.");
       setChangesOpen(false); onChanged();
     } catch (error) { setMessage(error instanceof Error ? error.message : "Could not save your review."); }
     finally { setPending(false); }
@@ -117,6 +119,8 @@ export default function WeeklyCard({ item, canManage, onChanged, onFinish, busy 
         {canManage && !locked && <button disabled={pending || busy} onClick={() => setChangesOpen(!changesOpen)}>{item.changeRequest ? "Update request" : "Request changes"}</button>}
         {canManage && approved && item.isReady && item.type !== "story_post" && <button disabled={busy} onClick={() => setDeliveryOpen(!deliveryOpen)}>Post or schedule</button>}
       </div>
+      {canManage && !["approved","scheduled","published"].includes(item.status) && item.caption && publicCaption(item.caption) !== item.caption &&
+        <button disabled={pending || busy} onClick={() => void review("clean_caption")}>Remove production note</button>}
       <details className={styles.caption}><summary>Read caption</summary><p>{item.caption || "Caption is being prepared."}</p></details>
       {item.approvalBlockedReason && !approved && <p className={styles.notice}>{isAdmin && item.changeRequest ? <>Make the requested changes, then <a href="/admin/requests">mark this request handled in Admin</a>. The customer will approve the revised post.</> : item.approvalBlockedReason}</p>}
       {item.changeRequest && <p className={styles.notice}><strong>Requested change:</strong> {item.changeRequest.comment}</p>}
