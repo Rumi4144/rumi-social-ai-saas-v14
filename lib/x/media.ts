@@ -31,7 +31,7 @@ async function sourceImage(url: string) {
 }
 
 // Render the approved creative itself; never substitute a newer campaign photo.
-export async function xPhotoBytes(url: string) {
+export async function xPhotoBytes(url: string, legacy = false) {
   let bytes = await sourceImage(url);
   let svg = bytes.toString("utf8");
   if (/^\s*(?:<\?xml[^>]*>\s*)?<svg\b/i.test(svg)) {
@@ -50,17 +50,20 @@ export async function xPhotoBytes(url: string) {
     if (renderer.width * renderer.height > 20_000_000 || renderer.imagesToResolve().length) throw new Error("Re-export this photo before posting it to X.");
     bytes = Buffer.from(renderer.render().asPng());
   }
-  const jpeg = await sharp(bytes, { limitInputPixels: 40_000_000 }).rotate().resize({ width: 2048, height: 2048, fit: "inside", withoutEnlargement: true }).flatten({ background: "#ffffff" }).jpeg({ quality: 88, mozjpeg: true }).toBuffer();
+  const jpeg = await sharp(bytes, { limitInputPixels: 40_000_000 }).rotate().resize({ width: 2048, height: 2048, fit: "inside", withoutEnlargement: true }).flatten({ background: "#ffffff" }).jpeg(legacy ? { quality: 88, mozjpeg: true } : { quality: 88, progressive: false, chromaSubsampling: "4:2:0" }).toBuffer();
   if (jpeg.length > 5_000_000) throw new Error("The X photo exceeds 5 MB. Choose a smaller photo.");
   return { bytes: jpeg, contentType: "image/jpeg" };
 }
 
-export async function xMediaBytes(org: string, contentItemId: string, media: Omit<XMedia, "hash">) {
+export async function xMediaBytes(org: string, contentItemId: string, media: Omit<XMedia, "hash"> & { hash?: string }) {
   const asset = await prisma.mediaAsset.findFirst({ where: { id: media.assetId, organizationId: org, contentItemId, status: "ready", kind: media.kind === "video" ? "campaign_video" : "social_creative" } });
   if (!asset) throw new Error("The selected X photo or reel is unavailable. Save it again and review the post.");
   if (media.kind === "photo") {
     if (!asset.url) throw new Error("The selected X photo is unavailable.");
-    return xPhotoBytes(asset.url);
+    const jpeg = await xPhotoBytes(asset.url);
+    // Previously scheduled photos must still match their original byte fingerprint.
+    if (media.hash && xHash(jpeg.bytes) !== media.hash) return xPhotoBytes(asset.url, true);
+    return jpeg;
   }
   const result = await videoBytes(asset);
   if (result.contentType !== "video/mp4" || result.bytes.length > 100_000_000) throw new Error("Choose a finished MP4 reel under 100 MB for X.");

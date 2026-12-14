@@ -1,3 +1,4 @@
+import { publicCaption } from "@/lib/publishing/delivery-policy";
 import { TikTokOptions } from "@/lib/tiktok/options";
 import { prepareXPost, XPublishError, type XPost } from "@/lib/x/publishing";
 import { prepareTikTokSettings } from "@/lib/tiktok/prepare";
@@ -49,6 +50,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Content not found" }, { status: 404 });
     }
 
+    if (item.caption && publicCaption(item.caption) !== item.caption) return NextResponse.json({ error: "Remove the production note and review this post before sending." }, { status: 409 });
     if (!approvedContentStatuses.includes(item.status)) {
       return NextResponse.json(
         { error: "Content must be approved before scheduling." },
@@ -94,7 +96,7 @@ export async function POST(req: Request) {
     }
     const jobs = [];
 
-    for (const cid of p.data.socialConnectionIds) {
+    for (const cid of Array.from(new Set(p.data.socialConnectionIds))) {
       const connection = await prisma.socialConnection.findFirst({
         where: {
           id: cid,
@@ -111,6 +113,8 @@ export async function POST(req: Request) {
       const key = publishKey(item.id, connection.id, p.data.scheduledFor);
 
       const job = await prisma.$transaction(async tx => {
+      const reserved = await tx.publishJob.findFirst({ where: { organizationId: ctx.organizationId, contentItemId: item.id, socialConnectionId: connection.id, status: { in: reservedDeliveryStatuses } } });
+      if (reserved) return null;
       const job = await tx.publishJob.upsert({
         where: {
           idempotencyKey: key,
@@ -129,7 +133,8 @@ export async function POST(req: Request) {
       if(connection.provider==="tiktok")await tx.job.upsert({where:{id:`tiktok_settings_${job.id}`},update:{},create:{id:`tiktok_settings_${job.id}`,organizationId:ctx.organizationId,type:"TIKTOK_POST_SETTINGS",status:"ready",payload:tiktokSettings!}});
       if (connection.provider === "x") await tx.job.upsert({ where: { id: `x_settings_${job.id}` }, update: {}, create: { id: `x_settings_${job.id}`, organizationId: ctx.organizationId, type: "X_POST_SETTINGS", status: "ready", payload: xPosts.get(connection.id)! } });
       return job;
-      });
+      }, { isolationLevel: "Serializable" });
+      if (!job) return NextResponse.json({ error: "This destination already has a delivery. Refresh the queue before trying again." }, { status: 409 });
 
       jobs.push(job);
     }
@@ -160,6 +165,7 @@ export async function POST(req: Request) {
       { status: 201 },
     );
   } catch (error) {
+    if (["P2034", "P2002"].includes((error as {code?:string})?.code || "")) return NextResponse.json({error: "Delivery changed. Refresh the queue before trying again."}, {status:409});
     console.error("SCHEDULE_PUBLISH_ERROR", error);
 
     return NextResponse.json(

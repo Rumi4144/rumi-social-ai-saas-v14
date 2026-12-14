@@ -239,7 +239,7 @@ export async function GET(
     }
 
     // Facebook-friendly JPEG.
-    const jpeg = await sharp(renderSource)
+    let jpeg = await sharp(renderSource)
       .flatten({ background: "#ffffff" })
       .jpeg({
         quality: 88,
@@ -247,9 +247,13 @@ export async function GET(
       })
       .toBuffer();
 
-    if (jpeg.length >= 10 * 1024 * 1024) {
+    if (jpeg.length >= 8 * 1024 * 1024) {
+      jpeg = await sharp(renderSource).rotate().resize({width: 2048, height: 2048, fit: "inside", withoutEnlargement: true})
+        .flatten({background: "#ffffff"}).jpeg({quality: 82, progressive: false}).toBuffer();
+    }
+    if (jpeg.length >= 8 * 1024 * 1024) {
       return new NextResponse(
-        "Rendered image exceeds Facebook limit",
+        "Rendered image exceeds the 8 MB delivery limit",
         { status: 413 }
       );
     }
