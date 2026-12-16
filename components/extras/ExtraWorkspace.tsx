@@ -30,6 +30,7 @@ function creationStatus(extra: ExtraSummary) {
 export default function ExtraWorkspace(){
   const [data,setData]=useState<ExtrasResponse|null>(null),[error,setError]=useState(""),[message,setMessage]=useState("");
   const [kind,setKind]=useState<ExtraKind>("ad"),[brandId,setBrandId]=useState(""),[productId,setProductId]=useState("");
+  useEffect(()=>{const q=new URLSearchParams(location.search);if(q.get("from")==="video-studio"){setKind("presenter");setMultiShot(q.get("mode")==="premium");setBrandId(q.get("brand")||"");}},[]);
   const [multiShot,setMultiShot]=useState(false),[productImage,setProductImage]=useState(""),[productName,setProductName]=useState(""),[productPhotoBusy,setProductPhotoBusy]=useState(false);
   const [brief,setBrief]=useState(""),[script,setScript]=useState(""),[presenter,setPresenter]=useState<PresenterChoice>("alex");
   const [selectedPortrait,setSelectedPortrait]=useState<number|null>(null),[characterImage,setCharacterImage]=useState(""),[customPresenter,setCustomPresenter]=useState(false),[presenterPhotoBusy,setPresenterPhotoBusy]=useState(false),[showPresenterGallery,setShowPresenterGallery]=useState(false),[portraitLoading,setPortraitLoading]=useState(false),[delivery,setDelivery]=useState<PresenterDelivery>("natural");
@@ -108,6 +109,7 @@ export default function ExtraWorkspace(){
     finally{document.removeEventListener("visibilitychange",pause);await audio?.close().catch(()=>{});controller.current=null;if(mounted.current){setBusy(false);void refresh().catch(e=>setError(e.message));}}
   }
 
+  if(data && brandId && brand?.id!==brandId)return <p>Business unavailable in this workspace. Return to Video Studio and check your active workspace.</p>;
   return <div className={weekly.workspace}>
     <header className={weekly.header}>
       <div>

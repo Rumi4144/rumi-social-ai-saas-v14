@@ -6,7 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { apiError } from "@/lib/http/errors";
 import { privateReelPath, reelAssetId } from "@/lib/reels/storage";
 import { videoBytes } from '@/lib/video/media';
-const S = z.object({ campaignId: z.string(), contentItemId: z.string(), title: z.string().max(160), duration: z.number().min(3).max(90), sceneCount:z.number().int().min(1).max(6), productSubject:z.string().max(500).optional() });
+const S = z.object({ campaignId: z.string(), contentItemId: z.string(), title: z.string().max(160), duration: z.number().min(3).max(181), sceneCount:z.number().int().min(1).max(6), productSubject:z.string().max(500).optional() });
 export async function GET(req: Request) {
   try {
     const ctx = await tenantContext(), pathname = new URL(req.url).searchParams.get("pathname") || "";
