@@ -7,7 +7,7 @@ import { extraId } from "@/lib/extras/service";
 import type { ExtraManifest } from "@/lib/extras/types";
 import { newYorkToday } from "@/lib/campaign/content-plan";
 
-const base = z.object({ requestId: z.string().uuid(), brandId: z.string().min(1).max(100) });
+const base = z.object({ zoe: z.boolean().optional(), requestId: z.string().uuid(), brandId: z.string().min(1).max(100) });
 const input = z.discriminatedUnion("action", [
   base.extend({ action: z.literal("prepare"), title: z.string().trim().min(1).max(160), caption: z.string().trim().max(5000) }),
   base.extend({ action: z.literal("finish"), assetId: z.string().regex(/^reel_[a-f0-9]{32}$/) }),
@@ -29,7 +29,7 @@ export async function POST(request: Request) {
     const { organizationId } = context;
     const id = extraId(organizationId, "uploaded-reel:" + data.requestId);
     const campaignId = id + "-campaign";
-    const contentItemId = id + "-post";
+    const contentItemId = id + (data.zoe ? "-zoe-post" : "-post");
     const scope = { id: contentItemId, campaignId, campaign: { brandId: data.brandId, brand: { organizationId } } };
     if (data.action === "prepare") {
       if (!process.env.BLOB_READ_WRITE_TOKEN) return reply({ error: "Video storage is unavailable." }, 503);

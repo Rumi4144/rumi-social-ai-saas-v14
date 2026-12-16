@@ -1,4 +1,5 @@
 "use client";
+import { socialCaption, destinations } from "@/lib/extras/zoe";
 import { publicCaption } from "@/lib/publishing/delivery-policy";
 
 import { useRef, useState } from "react";
@@ -121,7 +122,7 @@ export default function WeeklyCard({ item, canManage, onChanged, onFinish, busy 
       </div>
       {canManage && !["approved","scheduled","published"].includes(item.status) && item.caption && publicCaption(item.caption) !== item.caption &&
         <button disabled={pending || busy} onClick={() => void review("clean_caption")}>Remove production note</button>}
-      <details className={styles.caption}><summary>Read caption</summary><p>{item.caption || "Caption is being prepared."}</p></details>
+      <details className={styles.caption}><summary>Read caption</summary>{item.id.endsWith("-zoe-post") ? destinations.map(name=><p key={name}><strong>{platformNames[name]}</strong><br/>{socialCaption(name,item.caption||"")}</p>) : <p>{item.caption || "Caption is being prepared."}</p>}</details>
       {item.approvalBlockedReason && !approved && <p className={styles.notice}>{isAdmin && item.changeRequest ? <>Make the requested changes, then <a href="/admin/requests">mark this request handled in Admin</a>. The customer will approve the revised post.</> : item.approvalBlockedReason}</p>}
       {item.changeRequest && <p className={styles.notice}><strong>Requested change:</strong> {item.changeRequest.comment}</p>}
       {item.deliveries.length > 0 && <ul className={styles.deliveries} aria-label="Delivery status">{item.deliveries.map(delivery => {
