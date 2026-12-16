@@ -123,6 +123,7 @@ export default async function RootLayout({
           </div>
           <nav aria-label="Main navigation">
             <Link href="/dashboard">This Week</Link>
+            <Link href="/video-studio">Video Studio</Link>
             <Link href="/extras">Create extra</Link>
             <Link href="/scheduled">Scheduled &amp; delivery</Link>
             <Link href="/library">Library</Link>
@@ -172,6 +173,7 @@ export default async function RootLayout({
             <div className="site-footer-cta">
               <span>Keep your week moving</span>
               <Link className="button" href="/dashboard">This Week</Link>
+            <Link href="/video-studio">Video Studio</Link>
               <Link href="/extras">Create extra</Link>
               <Link href="/library">Library</Link>
               <Link href="/scheduled">Scheduled &amp; delivery</Link>

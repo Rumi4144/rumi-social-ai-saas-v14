@@ -68,7 +68,7 @@ export default function UploadReel({ brandId, brandName, onSaved, incoming, disc
     setBusy(true);
     try {
       const duration = await durationOf(file);
-      if (!Number.isFinite(duration) || duration < 3 || duration > 90) throw new Error("Choose a video between 3 and 90 seconds.");
+      if (!Number.isFinite(duration) || duration < 3 || duration > 181) throw new Error("Choose a video between 3 seconds and 3 minutes.");
       const draft: Prepared = await request({ action: "prepare", zoe: !!incoming, brandId, requestId, title, caption });
       if (!draft.saved) {
         const check = async () => (await read(await fetch("/api/reels/upload?pathname=" + encodeURIComponent(draft.pathname), { cache: "no-store" }))).assetId as string | undefined;
@@ -106,7 +106,7 @@ export default function UploadReel({ brandId, brandName, onSaved, incoming, disc
 
   return (
     <details id="import-video" open={!!incoming} className={styles.upload}>
-      <summary className={styles.uploadSummary}>{incoming ? "Review ZoeSignals video for " + brandName : "Upload existing video (MP4)"}</summary>
+      <summary className={styles.uploadSummary}>{incoming ? "Review video for " + brandName : "Upload existing video (MP4)"}</summary>
       <p>Upload a finished MP4 for {brandName}. It appears below with your other creations for review, and stays available in Library after it saves.</p>
       <form className={styles.uploadForm} onSubmit={event => { event.preventDefault(); void submit(event.currentTarget); }}>
         <fieldset disabled={busy}>
