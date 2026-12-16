@@ -7,7 +7,7 @@ import WeeklyCard from "@/components/weekly/WeeklyCard";
 import { finishWeeklyReel } from "@/components/weekly/finish-reel";
 import weekly from "@/components/weekly/weekly.module.css";
 import styles from "./extras.module.css";
-import { useZoeVideo } from "./useZoeVideo";
+
 import UploadReel from "./UploadReel";
 
 const PRESENTER_NAMES = ["Alex","Morgan","Jamie","Taylor","Jordan","Casey","Avery","Riley","Cameron","Quinn","Skyler","Reese","Rowan","Parker","Sage","Drew","Charlie","Finley","Emerson","Blair","Dakota","Robin","Hayden","Remy"] as const;
@@ -41,7 +41,7 @@ export default function ExtraWorkspace(){
   const brand=data?.brands.find(b=>b.id===brandId)||data?.brands[0],option=extraOptions[kind];
   const words=script.trim()?script.trim().split(/\s+/).length:0;
   const cost=kind==="presenter"&&multiShot?MULTISHOT_PRESENTER_CREDITS:option.credits;
-  const incoming=useZoeVideo(Boolean(data?.canManage && brand));
+
   const product=brand?.products.find(p=>p.id===productId);
   const valid=(kind==="presenter"?script.trim().length>=3&&script.length<=PRESENTER_SCRIPT_LIMIT&&words<=PRESENTER_WORD_LIMIT&&(!multiShot||Boolean(productId&&product?.imageUrl||productImage&&productName.trim())):brief.trim().length>=3);
   const unavailable=!!data&&(kind==="presenter"&&multiShot?!data.multiShotConfigured:!data.configured[kind]);
@@ -151,7 +151,7 @@ export default function ExtraWorkspace(){
         {busy&&<><progress value={progress} max={100} aria-label="Creation progress"/><div className={styles.progressActions}><button type="button" onClick={()=>controller.current?.abort()}>Pause</button></div></>}
       </section>}
       {data.canManage && brand && <section className={styles.creator}>
-        <UploadReel incoming={incoming.video} discard={incoming.clear} key={brand.id + (incoming.video?"-import":"")} brandId={brand.id} brandName={brand.name} onSaved={()=>{changed();setMessage("Reel saved. Review under Your creations, then approve and choose Post or schedule.");resultsRef.current?.scrollIntoView({block:"start"});}} />
+        <UploadReel discard={()=>{}} key={brand.id} brandId={brand.id} brandName={brand.name} onSaved={()=>{changed();setMessage("Reel saved. Review under Your creations, then approve and choose Post or schedule.");resultsRef.current?.scrollIntoView({block:"start"});}} />
       </section>}
       <section className={styles.results} aria-label="Your creations" ref={resultsRef}>
         <div className={styles.resultsHead}>
