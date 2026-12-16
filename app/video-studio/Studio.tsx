@@ -384,7 +384,7 @@ function Editor({ brand }: { brand: Brand }) {
               ? "Photos, diagrams and captions with optional narration."
               : mode === "Professional"
                 ? "Open with a presenter, then show supporting scenes."
-                : "Use a multi-shot demo with a presenter inset over product scenes."}
+                : "Open with the presenter alone, followed by separate product shots and text cards."}
           </p>
           <div className={css.row}>
             <label>
@@ -462,7 +462,16 @@ function Editor({ brand }: { brand: Brand }) {
                   }}
                 />
               </label>
-              {presenter && <video controls src={presenter} />}
+              {presenter && (
+                <>
+                  <video controls src={presenter} />
+                  <p>
+                    {voice
+                      ? "A separate voice uses a still opening portrait to avoid mismatched lip movements. Remove the narration to use the moving presenter with the original audio."
+                      : "The presenter opens alone with the original audio. Text and graphics follow on separate cards."}
+                  </p>
+                </>
+              )}
               <p>
                 Use a full-length talking clip for synchronized speech. Separate
                 narration replaces the clip’s audio.
@@ -572,13 +581,22 @@ function Editor({ brand }: { brand: Brand }) {
                   </strong>
                 )}
                 <label>
-                  Card title
+                  Card title (text-only cards)
                   <input
                     value={shot.title}
                     onChange={(e) => photoAt(i, { title: e.target.value })}
                   />
                 </label>
-                <p>{shot.text}</p>
+                <p>Spoken script · {shot.text}</p>
+                {captions && (
+                  <label>
+                    On-screen caption
+                    <textarea
+                      value={shot.caption ?? shot.text}
+                      onChange={(e) => photoAt(i, { caption: e.target.value })}
+                    />
+                  </label>
+                )}
                 <input
                   aria-label={"Scene " + (i + 1) + " media"}
                   type="file"
