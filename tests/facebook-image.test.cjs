@@ -14,6 +14,7 @@ function load(file, mocks = {}, globals = {}) {
   vm.runInNewContext(js, {
     module, exports: module.exports,
     require: name => {
+      if (name === '@/lib/extras/zoe') return load('lib/extras/zoe.ts');
       if (name in mocks) return mocks[name];
       throw new Error('Unexpected dependency: ' + name);
     },

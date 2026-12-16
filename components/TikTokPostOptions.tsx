@@ -1,4 +1,5 @@
 "use client";
+import {socialCaption} from "@/lib/extras/zoe";
 import {useEffect,useState} from "react";
 import styles from "./PostOptions.module.css";
 import {TikTokOptions,type TikTokPostOptions as Options,type TikTokCreator,validateTikTokOptions} from "@/lib/tiktok/options";
@@ -10,7 +11,7 @@ export default function TikTokPostOptions({connectionId,contentItemId,assetId,di
  const [value,setValue]=useState<Draft>(empty),[error,setError]=useState("");
  useEffect(()=>{
   const controller=new AbortController();setInfo(undefined);setValue(empty);setError("");onChange(null);
-  fetch(`/api/social/${sandbox?"tiktok-test":"tiktok"}/creator?connectionId=${encodeURIComponent(connectionId)}&contentItemId=${encodeURIComponent(contentItemId)}${assetId?`&assetId=${encodeURIComponent(assetId)}`:""}${sandbox?`&accountId=${encodeURIComponent(accountId||"")}`:""}`,{cache:"no-store",signal:controller.signal}).then(async response=>{const data=await response.json();if(!response.ok)throw new Error(data.error||"Could not load TikTok options.");if(controller.signal.aborted)return;setInfo(data);setValue({...empty,title:data.post.title});}).catch(error=>{if(!controller.signal.aborted)setError(error.message);});
+  fetch(`/api/social/${sandbox?"tiktok-test":"tiktok"}/creator?connectionId=${encodeURIComponent(connectionId)}&contentItemId=${encodeURIComponent(contentItemId)}${assetId?`&assetId=${encodeURIComponent(assetId)}`:""}${sandbox?`&accountId=${encodeURIComponent(accountId||"")}`:""}`,{cache:"no-store",signal:controller.signal}).then(async response=>{const data=await response.json();if(!response.ok)throw new Error(data.error||"Could not load TikTok options.");if(controller.signal.aborted)return;setInfo(data);setValue({...empty,title:contentItemId.endsWith("-zoe-post")?socialCaption("tiktok",data.post.title):data.post.title});}).catch(error=>{if(!controller.signal.aborted)setError(error.message);});
   return()=>controller.abort();
  },[connectionId,contentItemId,assetId,onChange,sandbox,accountId]);
  useEffect(()=>{
