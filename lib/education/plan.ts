@@ -3,6 +3,7 @@ import { diagram } from "./video-visual";
 export type Shot = {
   text: string;
   title: string;
+  caption?: string;
   start: number;
   end: number;
   src?: string;
@@ -32,7 +33,7 @@ export function storyboard(
   });
 }
 export function captionAt(shot: Shot, time: number) {
-  const words = shot.text.split(/\s+/);
+  const words = (shot.caption ?? shot.text).trim().split(/\s+/);
   const groups = Math.ceil(words.length / 7);
   const i = Math.min(
     groups - 1,
@@ -42,4 +43,12 @@ export function captionAt(shot: Shot, time: number) {
     ),
   );
   return words.slice(i * 7, i * 7 + 7).join(" ");
+}
+
+export function presenterEnd(
+  firstEnd: number,
+  duration: number,
+  voiceOver: boolean,
+) {
+  return Math.min(firstEnd / 2, duration, voiceOver ? 3 : 12);
 }

@@ -42,3 +42,15 @@ test("guitar diagrams respond to script context only", () => {
   assert.equal(storyboard(text, 30, "Other")[1].graphic, undefined);
   assert.deepEqual(storyboard(" ", 30, "Other"), []);
 });
+test("captions are independent from narration and may be blank", () => {
+  const shot = { start: 0, end: 10, text: "spoken words", caption: "640 mm" };
+  assert.equal(captionAt(shot, 1), "640 mm");
+  assert.equal(captionAt({ ...shot, caption: "" }, 1), "");
+  assert.equal(shot.text, "spoken words");
+});
+test("opening reserves time for a separate card", () => {
+  const { presenterEnd } = load("plan");
+  assert.equal(presenterEnd(10, 60, false), 5);
+  assert.equal(presenterEnd(10, 60, true), 3);
+  assert.equal(presenterEnd(10, 2, false), 2);
+});

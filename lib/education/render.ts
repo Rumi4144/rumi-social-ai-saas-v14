@@ -1,4 +1,4 @@
-import { captionAt, type Shot } from "./plan";
+import { presenterEnd, captionAt, type Shot } from "./plan";
 import { wrappedLines, recorderMime } from "../reels/timeline";
 import { resumeReelAudio } from "../reels/browser-audio";
 import { assertMp4Video } from "../video/mp4";
@@ -157,7 +157,35 @@ export async function render(
       );
     }
     let active = -1;
+    const opening = intro
+      ? presenterEnd(
+          f.shots[0].end,
+          intro.duration / intro.playbackRate,
+          !!f.voice,
+        )
+      : 0;
     function draw(t: number) {
+      const grad = g.createLinearGradient(0, 0, w, h);
+      grad.addColorStop(0, f.color);
+      grad.addColorStop(1, "#07191f");
+      g.fillStyle = grad;
+      g.fillRect(0, 0, w, h);
+      g.fillStyle = "#04151b88";
+      g.fillRect(0, 0, w, h);
+      if (intro && t < opening) {
+        if (
+          !f.voice &&
+          !intro.seeking &&
+          Math.abs(intro.currentTime - t * intro.playbackRate) > 0.12
+        )
+          intro.currentTime = t * intro.playbackRate;
+        fit(intro, 0, 0, w, h);
+        return;
+      }
+      if (intro && !intro.paused) intro.pause();
+      const end = f.shots[0].end;
+      const sceneTime = t < end ? ((t - opening) * end) / (end - opening) : t;
+
       const i = Math.max(
           0,
           f.shots.findIndex((p) => p.end > t),
@@ -172,24 +200,12 @@ export async function render(
           void media.play().catch(() => {});
         active = i;
       }
-      const grad = g.createLinearGradient(0, 0, w, h);
-      grad.addColorStop(0, f.color);
-      grad.addColorStop(1, "#07191f");
-      g.fillStyle = grad;
-      g.fillRect(0, 0, w, h);
-      g.fillStyle = "#04151b88";
-      g.fillRect(0, 0, w, h);
       if (logo) fit(logo, w * 0.045, h * 0.032, w * 0.13, h * 0.075);
       label(f.brand, h * 0.075, 38, 1, "#ffdda1", w * 0.6);
-      const presenter =
-        intro &&
-        t * intro.playbackRate < intro.duration &&
-        (i === 0 || (!media && !last) || (last && !f.voice));
-      if (presenter) fit(intro, 0, h * 0.13, w, h * 0.61);
-      else if (media) {
+      if (media) {
         const zoom = shot.graphic
           ? 1
-          : 1 + (0.055 * (t - shot.start)) / (shot.end - shot.start);
+          : 1 + (0.055 * (sceneTime - shot.start)) / (shot.end - shot.start);
         g.save();
         g.translate(w / 2, h * 0.445);
         g.scale(zoom, zoom);
@@ -205,11 +221,10 @@ export async function render(
             g.fillText(text, x, y);
         }
         g.restore();
-        if (f.premium && intro && t * intro.playbackRate < intro.duration)
-          fit(intro, w * 0.76, h * 0.52, w * 0.22, h * 0.2);
-      } else label(shot.title || shot.text, h * 0.43, f.wide ? 74 : 82, 4);
-      if (f.captions) label(captionAt(shot, t), h * 0.795, f.wide ? 46 : 48, 3);
-      else if (presenter || media) label(shot.title, h * 0.795, 48, 2);
+      } else if (shot.title) label(shot.title, h * 0.43, f.wide ? 74 : 82, 4);
+      const caption = captionAt(shot, sceneTime);
+      if (f.captions && caption && (media || caption !== shot.title))
+        label(caption, h * 0.795, f.wide ? 46 : 48, 3);
       label(f.website, h * 0.9, 34, 1, "#ffdda1");
       g.fillStyle = "#edbc77";
       g.fillRect(0, h - 9, (w * t) / f.seconds, 9);
@@ -224,7 +239,7 @@ export async function render(
       audioBitsPerSecond: 128000,
     });
     const parts: Blob[] = [];
-    if (intro) {
+    if (intro && !f.voice) {
       intro.loop = false;
       await intro.play();
     }
@@ -244,7 +259,7 @@ export async function render(
       );
       r.start(1000);
       source?.start();
-      const start = performance.now();
+      const start = audio.currentTime;
       timer = window.setInterval(() => {
         if (document.hidden) {
           reject(
@@ -254,7 +269,7 @@ export async function render(
           );
           return;
         }
-        const t = (performance.now() - start) / 1000;
+        const t = audio.currentTime - start;
         if (t >= f.seconds) {
           clearInterval(timer);
           r.stop();
