@@ -13,7 +13,7 @@ import { publishToProvider } from "@/lib/publishing/providers";
 import { approvedContentStatuses, reservedDeliveryStatuses, deliveryMessage } from "@/lib/publishing/eligibility";
 import { z } from "zod";
 
-export const maxDuration = 60;
+export const maxDuration = 300;
 const S = z.object({
   x: z.object({ text: z.string().max(5000), sourceText: z.string().max(5000), approved: z.literal(true) }).optional(),
   tiktok:TikTokOptions.optional(),

@@ -59,7 +59,7 @@ function publisherFixture(){
  const state={receipt:null,status:'PROCESSING_DOWNLOAD',inits:0,checks:0,asset:true,settings:{options,assetId:'clip',accountId:'creator'},throwInit:false,job:true,claims:0};
  const prisma={publishJob:{findFirst:async q=>{assert.equal(q.where.organizationId,'own');assert.equal(q.where.contentItemId,'post');return state.job?{id:'publish',socialConnectionId:'connection'}:null;}},socialConnection:{findFirst:async q=>{assert.equal(q.where.organizationId,'own');assert.equal(q.where.externalId,'creator');return connection;}},mediaAsset:{findFirst:async q=>{assert.equal(q.where.organizationId,'own');assert.equal(q.where.contentItemId,'post');return state.asset?{id:'clip',metadata:{contentType:'video/mp4',duration:15}}:null;}},job:{findFirst:async q=>q.where.type==='TIKTOK_POST_SETTINGS'?{payload:state.settings}:state.receipt,create:async q=>{state.claims++;state.receipt={...q.data,createdAt:new Date()};return state.receipt;},update:async q=>{state.receipt={...state.receipt,...q.data};return state.receipt;}}};
  const client={tikTokAccessToken:async()=> 'token',tikTokCreator:async()=>creator,tikTokJson:async(path,token,body)=>{assert.equal(token,'token');if(path==='video/init'){state.inits++;assert.equal(body.source_info.source,'PULL_FROM_URL');assert.equal(body.post_info.privacy_level,'SELF_ONLY');assert.equal(body.post_info.disable_duet,true);assert.equal(body.post_info.title,options.title);if(state.throwInit)throw Error('connection interrupted');return {publish_id:'receipt'};}assert.equal(body.publish_id,'receipt');state.checks++;return {status:state.status,publicaly_available_post_id:[],fail_reason:'file_format_check_failed'};}};
- const api=load('lib/publishing/tiktok.ts',{'@/lib/prisma':{prisma},'@/lib/tiktok/client':client,'@/lib/tiktok/video-url':{tikTokVideoUrl:()=> 'https://app.test/signed-media'}});
+ const api=load('lib/publishing/tiktok.ts',{'@/lib/tiktok/normalize':{prepareTikTokCopy:async()=>{state.copies=(state.copies||0)+1;if(state.badCopy)throw new Error('conversion failed')}},'@/lib/prisma':{prisma},'@/lib/tiktok/client':client,'@/lib/tiktok/video-url':{tikTokVideoUrl:()=> 'https://app.test/signed-media'}});
  return {api,state,args:{assetId:'clip',organizationId:'own',contentItemId:'post',publishJobId:'publish',externalAccountId:'creator'}};
 }
 test('TikTok records acceptance, polls the same upload and reports posted only after completion',async()=>{
@@ -98,7 +98,7 @@ for(const route of ['now','schedule'])test(`TikTok ${route} refuses missing cons
 
 test('TikTok scheduling stores the reviewed caption, privacy and exact asset with the queued job',async()=>{
  let saved,jobCount=0;
- const prisma={contentItem:{findFirst:async()=>({id:'post',status:'approved',mediaUrl:'/api/video/media/clip',type:'reel_post'}),update:async()=>({})},socialConnection:{findMany:async()=>[],findFirst:async q=>q.where.provider&&q.where.provider!=='tiktok'?null:connection},publishJob:{findFirst:async()=>null},$transaction:async fn=>fn({publishJob:{upsert:async()=>{jobCount++;return {id:'publish'};}},job:{upsert:async q=>{saved=q.create;return q.create;}}})};
+ const prisma={contentItem:{findFirst:async()=>({id:'post',status:'approved',mediaUrl:'/api/video/media/clip',type:'reel_post'}),update:async()=>({})},socialConnection:{findMany:async()=>[],findFirst:async q=>q.where.provider&&q.where.provider!=='tiktok'?null:connection},publishJob:{findFirst:async()=>null},$transaction:async fn=>fn({publishJob:{findFirst:async()=>null,upsert:async()=>{jobCount++;return {id:'publish'};}},job:{upsert:async q=>{saved=q.create;return q.create;}}})};
  const frozen={options,assetId:'clip',accountId:'creator'};
  const api=load('app/api/publishing/schedule/route.ts',{'next/server':json,'@/lib/prisma':{prisma},'@/lib/auth/context':{tenantContext:async()=>({organizationId:'own',role:'owner'})},'@/lib/tiktok/prepare':{prepareTikTokSettings:async()=> frozen},'@/lib/publishing/facebook-video':{campaignVideoId:()=> 'clip'},'@/lib/publishing/google-business':{}});
  const response=await api.POST({json:async()=>({contentItemId:'post',socialConnectionIds:['connection'],scheduledFor:'2027-01-01T12:00:00Z',tiktok:options})});
@@ -156,4 +156,14 @@ test('concurrent renewal requests use the latest rotated token once and respect 
  stored.encryptedToken=JSON.stringify({...grant,expiresAt:0});assert.equal(await renew(),'access-2');assert.equal(calls,2);assert.equal(JSON.parse(stored.encryptedToken).refreshToken,'refresh-3');
  stored.encryptedToken=JSON.stringify({...grant,expiresAt:0,refreshExpiresAt:Date.now()-1});await assert.rejects(renew(),/expired.*Reconnect/);assert.equal(calls,2);
  assert.equal(api.tokenExpiry(undefined,7200,1000),7201000);
+});
+test('TikTok prepares one copy before upload and never publishes on conversion failure',async()=>{
+ const f=publisherFixture();
+ await f.api.publishTikTokVideo(f.args);
+ await f.api.publishTikTokVideo(f.args);
+ assert.equal(f.state.copies,1);
+ const bad=publisherFixture();bad.state.badCopy=true;
+ assert.equal((await bad.api.publishTikTokVideo(bad.args)).ok,false);
+ assert.equal(bad.state.inits,0);
+ assert.equal(bad.state.claims,0);
 });
