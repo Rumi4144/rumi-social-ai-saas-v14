@@ -52,5 +52,8 @@
     "openai": {
       "zod": "$zod"
     }
+  },
+  "optionalDependencies": {
+    "@ffmpeg-installer/linux-x64": "4.1.0"
   }
 }

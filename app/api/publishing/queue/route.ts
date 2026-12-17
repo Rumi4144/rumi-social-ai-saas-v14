@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { processDuePublishJob } from "@/lib/publishing/process-due-job";
+export const maxDuration = 300;
 
 export async function POST(req: Request) {
   if (
