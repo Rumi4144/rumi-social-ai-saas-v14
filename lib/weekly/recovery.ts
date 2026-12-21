@@ -25,6 +25,12 @@ export function weeklyRetryReason(job: RecoveryJob, providerTask?: { organizatio
 /** Only an explicit admin action may resubmit a schema or word-count rejection.
  * Cron and ambiguous provider errors retain the saved-result-only policy. */
 export function adminWeeklyRetryReason(job: RecoveryJob, provider?: Parameters<typeof weeklyRetryReason>[1]) {
+  // Explicit admin action only, after rotating an expired key. A 401 rejected
+  // this request before generation. Never replay a timeout or unknown error.
+  if (job.status === "failed" && job.type === "CREATE_EVERYTHING" &&
+      job.attempts >= 1 && job.attempts < 3 && object(job.payload).weeklyPackId &&
+      !object(job.result).generatedPack &&
+      job.error === "401 Your API key has expired. Create a new API key to continue.") return null;
   if (job.status === "failed" && job.type === "CREATE_EVERYTHING" && job.attempts === 1 &&
       object(job.payload).weeklyPackId && !object(job.result).generatedPack &&
       job.error === "400 Invalid schema for response_format 'seven_day_campaign': schema must be a JSON Schema of 'type: \"object\"', got 'type: \"string\"'.") return null;
