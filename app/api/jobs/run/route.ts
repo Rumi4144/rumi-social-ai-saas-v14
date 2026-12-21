@@ -515,6 +515,10 @@ export async function POST(req: Request) {
 
     // Preserve the purchased copy before validation/rendering. An Admin retry
     // can resume this exact result without another model request or debit.
+    if ((p.weeklyPackId || p.extraCreationId) && !cachedPack) {
+      const prior = job.result && typeof job.result === "object" && !Array.isArray(job.result) ? job.result : {};
+      await prisma.job.update({ where: { id: job.id }, data: { result: { ...prior, generatedPack: pack } as any } });
+    }
     const needsArtPlan = p.days === 7 && (p.photoSource === "ai" || p.weeklySlots?.some(slot => slot.photoSource === "ai" || slot.reelPhotoSource === "ai"));
     const { planSevenDayCampaign } = needsArtPlan && !cachedArtPlan ? await import("@/lib/ai/campaign-planner") : { planSevenDayCampaign: null };
     const artPlan = needsArtPlan ? (cachedArtPlan || await planSevenDayCampaign!({
@@ -530,7 +534,7 @@ export async function POST(req: Request) {
       productImageUrls: businessVisualMode(businessContext) === "product" ? (p.imageUrls || []).slice(0, 8) : [],
     })) : undefined;
 
-    if (((p.weeklyPackId || p.extraCreationId) && !cachedPack) || (artPlan && !cachedArtPlan)) {
+    if (artPlan && !cachedArtPlan) {
       const priorResult = job.result && typeof job.result === "object" && !Array.isArray(job.result) ? job.result as Record<string, unknown> : {};
       await prisma.job.update({ where: { id: job.id }, data: { result: { ...priorResult, generatedPack: pack, ...(artPlan ? { artPlan } : {}) } as any } });
     }
