@@ -63,6 +63,11 @@ export async function GET(request: Request) {
   const dispatch = await dispatchWeeklyJobs(request.url, WORKER_SECRET, runJob, {
     deadlineMs: startedAt + 105_000,
   });
+  if (Date.now() - startedAt < 245_000) {
+    const repair = await import("@/lib/weekly/repair");
+    await Promise.allSettled([repair.repairWeeklyDrafts(), repair.finishUploadedReels()])
+      .then(results => results.forEach(r => { if (r.status === "rejected") console.error("Weekly recovery failed", r.reason?.name); }));
+  }
   const summary = { ...dispatch, expired: expired.count, resumed };
   console.info("CRON_WEEKLY_RESULT", JSON.stringify(summary));
   return NextResponse.json(summary);
