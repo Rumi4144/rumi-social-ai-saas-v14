@@ -3,8 +3,7 @@ serverExternalPackages:["@resvg/resvg-js"],
 poweredByHeader:false,
 reactStrictMode:true,
 outputFileTracingIncludes:{
-  "/api/cron/publish":["./node_modules/@ffmpeg-installer/linux-x64/ffmpeg"],
-  "/api/publishing/now":["./node_modules/@ffmpeg-installer/linux-x64/ffmpeg"],
+  "/api/cron/weekly":["./public/weekly-scenes/*.jpg"],
   "/*":[
     "./public/fonts/*.ttf",
     "./public/fonts/*.woff",
