@@ -24,3 +24,11 @@ function fixture(){
 test('worker polling interruption stays queued and retries frozen prompt/task ID despite history drift',async()=>{const f=fixture();assert.equal((await f.api.POST(f.req)).status,202);assert.equal(f.job.status,'queued');assert.equal(f.job.payload.frozenImagePrompt,'Frozen scene 1');assert.equal((await f.api.POST(f.req)).status,202);assert.equal(f.prompts.length,2);assert.equal(f.prompts[0].prompt,f.prompts[1].prompt);assert.equal(f.prompts[0].requestId,f.prompts[1].requestId);});
 test('worker stops retrying definitive paid provider rejection',async()=>{const f=fixture();f.reject();assert.equal((await f.api.POST(f.req)).status,500);assert.equal(f.job.status,'failed');});
 test('worker uses the planned photo sequence and caption position, independent of its database ID',async()=>{const f=fixture();f.job.payload.variationIndex=19;f.job.payload.textPosition='right';await f.api.POST(f.req);assert.equal(f.directions[0].variationIndex,19);assert.equal(f.directions[0].textPosition,'right');});
+
+test('expired weekly credentials require explicit admin recovery within the retry limit',()=>{
+ const {adminWeeklyRetryReason:admin,weeklyRetryReason:cron}=require('./helpers/weekly-load.cjs').load('lib/weekly/recovery.ts');
+ const job={status:'failed',type:'CREATE_EVERYTHING',attempts:1,payload:{weeklyPackId:'pack'},error:'401 Your API key has expired. Create a new API key to continue.'};
+ assert.equal(admin(job),null);
+ assert.ok(cron(job));
+ for(const override of [{attempts:3},{payload:{}},{status:'running'},{error:'timeout'},{error:'401 unauthorized'}]) assert.ok(admin({...job,...override}));
+});
