@@ -90,7 +90,7 @@ test('checkout rejects arbitrary prices and non-billing roles before Stripe acce
   assert.equal((await api.POST(req({ priceId: 'price_attack' }))).status, 400);
 });
 test('checkout allows an ended subscription to restart but refuses another active subscription', async () => {
-  const previous = process.env.STRIPE_SECRET_KEY; process.env.STRIPE_SECRET_KEY = 'browser-test-only';
+  const previous = process.env.STRIPE_SECRET_KEY, previousWebhook = process.env.STRIPE_WEBHOOK_SECRET; process.env.STRIPE_SECRET_KEY = 'browser-test-only'; process.env.STRIPE_WEBHOOK_SECRET = 'webhook-test-only';
   try {
     const sub = { organizationId: 'org', status: 'canceled', stripeSubscriptionId: 'old-sub', stripeCustomerId: 'cus' };
     let remote = [], created = 0;
@@ -112,5 +112,5 @@ test('checkout allows an ended subscription to restart but refuses another activ
     assert.equal((await api.POST(req())).status, 200); assert.equal(created, 1);
     remote = [{ status: 'active' }]; assert.equal((await api.POST(req())).status, 409); assert.equal(created, 1);
     remote = []; sub.status = 'active'; assert.equal((await api.POST(req())).status, 409); assert.equal(created, 1);
-  } finally { if (previous === undefined) delete process.env.STRIPE_SECRET_KEY; else process.env.STRIPE_SECRET_KEY = previous; }
+  } finally { if (previous === undefined) delete process.env.STRIPE_SECRET_KEY; else process.env.STRIPE_SECRET_KEY = previous; if (previousWebhook === undefined) delete process.env.STRIPE_WEBHOOK_SECRET; else process.env.STRIPE_WEBHOOK_SECRET = previousWebhook; }
 });

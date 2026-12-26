@@ -3,6 +3,11 @@ serverExternalPackages:["@resvg/resvg-js"],
 poweredByHeader:false,
 reactStrictMode:true,
 outputFileTracingIncludes:{
+  // TikTok conversion invokes a native encoder by path. Explicitly include it
+  // in every publishing entrypoint so serverless tracing cannot omit it.
+  "/api/publishing/now":["./node_modules/@ffmpeg-installer/linux-x64/ffmpeg"],
+  "/api/publishing/queue":["./node_modules/@ffmpeg-installer/linux-x64/ffmpeg"],
+  "/api/cron/publish":["./node_modules/@ffmpeg-installer/linux-x64/ffmpeg"],
   "/api/cron/weekly":["./public/weekly-scenes/*.jpg"],
   "/*":[
     "./public/fonts/*.ttf",

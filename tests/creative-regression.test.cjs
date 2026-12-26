@@ -309,3 +309,11 @@ test('accepted processing checks retain the receipt and do not exhaust upload at
   assert.equal((await api.processDuePublishJob()).status,'processing');assert.equal(saved.attempts,3);assert.equal(saved.externalPostId,'container');assert.equal(attemptRecord.status,'processing');
  }
 });
+
+
+test('a queued provider success without a receipt cannot mark content published',async()=>{
+ let saved,published=0;
+ const prisma={publishJob:{findFirst:async()=>({id:'job',organizationId:'own',socialConnectionId:'conn',contentItemId:'post',platform:'instagram',status:'scheduled',attempts:0}),updateMany:async()=>({count:1}),update:async q=>{saved=q.data;}},socialConnection:{findUnique:async()=>({organizationId:'own',status:'connected'})},contentItem:{findFirst:async()=>({id:'post',status:'approved',mediaUrl:'/api/media/image'}),update:async()=>{published++;}},publishAttempt:{create:async()=>({})}};
+ const api=load('lib/publishing/process-due-job.ts',{'@/lib/prisma':{prisma},'@/lib/publishing/providers':{publishToProvider:async()=>({ok:true})}});
+ assert.equal((await api.processDuePublishJob()).status,'verification_pending');assert.equal(saved.status,'verification_pending');assert.equal(published,0);
+});
