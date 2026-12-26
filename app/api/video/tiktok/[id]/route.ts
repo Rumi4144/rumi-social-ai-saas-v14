@@ -9,6 +9,7 @@ export async function GET(req:Request,{params}:{params:Promise<{id:string}>}){
  if(!validTikTokVideoUrl(id,organizationId,query.get("expires")||"",query.get("signature")||""))return new Response(null,{status:404});
  const owned=await prisma.mediaAsset.findFirst({where:{id,organizationId,kind:"campaign_video",status:"ready"}});
  if(!owned)return new Response(null,{status:404});
+ if(query.get("cfr")==="30")return privateVideoResponse(req,`tiktok-cfr30/${organizationId}/${owned.id}.mp4`,"video/mp4","tiktok-video.mp4");
  try{
   const asset=await resolveVideoAsset(owned);
   const meta=asset.metadata as {pathname?:string;contentType?:string}|null;

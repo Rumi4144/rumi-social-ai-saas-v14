@@ -21,7 +21,7 @@ export async function POST(req: Request) {
     if (!parsed.success) return NextResponse.json({ error: "Choose a JPEG, PNG, WebP photo or audio file up to 10 MB." }, { status: 400 });
     const p = parsed.data;
     if (p.organizationId !== ctx.organizationId) return NextResponse.json({ error: "Your workspace changed. Reload the lab." }, { status: 409 });
-    if (!process.env.WAVESPEED_API_KEY) return NextResponse.json({ error: "WaveSpeed needs administrator setup first." }, { status: 503 });
+    if (!process.env.WAVESPEED_API_KEY) return NextResponse.json({ error: "WaveSpeed needs platform setup first. Contact support if you need this option." }, { status: 503 });
     if (p.action === "import") {
       const brands = await prisma.brand.findMany({ where: { organizationId: ctx.organizationId }, select: { websiteUrl: true } });
       if (!brands.some(brand => pageBelongsToBrand(p.url, brand.websiteUrl || "", []))) return NextResponse.json({ error: "Use a direct photo link from this workspace’s brand website." }, { status: 400 });

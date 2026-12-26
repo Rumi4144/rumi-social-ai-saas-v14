@@ -44,17 +44,173 @@
 .panel {
   box-sizing: border-box;
   margin-top: 12px;
-  padding: 12px;
-  border: 1px solid #dce5e1;
-  border-radius: 12px;
+  padding: 14px;
+  border: 1px solid #cfe0d7;
+  border-radius: 14px;
   width: 100%;
   min-width: 0;
   font-size: 14px;
   line-height: 1.5;
+  background: linear-gradient(180deg, #f7fbf8 0%, #ffffff 40%);
+  box-shadow: 0 1px 0 rgba(23, 108, 94, 0.04);
+  overflow-wrap: anywhere;
+}
+.panelTitle {
+  display: block;
+  margin: 0 0 4px;
+  font-size: 15px;
+  color: #145a48;
+}
+.sectionLabel {
+  margin: 14px 0 6px;
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: #526b61;
 }
 .panel > p { margin: 8px 0; }
 .account { margin-bottom: 8px; }
 .when { margin: 12px 0; }
+.accounts {
+  display: grid;
+  gap: 2px;
+  margin-top: 4px;
+}
+.connectHint {
+  margin: 8px 0 12px;
+  padding: 10px 12px;
+  border: 1px dashed #bcd4c7;
+  border-radius: 10px;
+  background: #f2faf5;
+  font-size: 13px;
+}
+.connectHint p { margin: 6px 0 0; color: #526b61; }
+.emptyHint {
+  margin: 8px 0 12px;
+  padding: 12px;
+  border-radius: 10px;
+  background: #eef5f1;
+  color: #315c44;
+  font-size: 13px;
+  line-height: 1.55;
+}
+.emptyHint a { font-weight: 650; }
+.helper {
+  margin: 8px 0;
+  font-size: 13px;
+  color: #526b61;
+}
+.scheduleTime {
+  display: block;
+  width: 100%;
+  margin: 12px 0;
+  font-size: 13px;
+  padding: 8px;
+  box-sizing: border-box;
+}
+.submit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid #176c5e;
+  background: #176c5e;
+  color: #fff;
+  font-weight: 650;
+}
+.submit:hover:not(:disabled) {
+  background: #12594d;
+  border-color: #12594d;
+}
+.submit:disabled {
+  opacity: 0.72;
+}
+.success {
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #dff3ea;
+  color: #145a48;
+  font-size: 13px;
+  font-weight: 600;
+}
+.errorAlert {
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #fff0e9;
+  color: #783720;
+  font-size: 13px;
+}
+.confirm {
+  margin-top: 10px;
+  padding: 12px;
+  border: 1px solid #cfe0d7;
+  border-radius: 12px;
+  background: #f7fbf8;
+}
+.confirmNote {
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: #145a48;
+  font-weight: 600;
+}
+
+.delivery {
+  display: grid;
+  gap: 8px;
+  margin: 10px 0 4px;
+}
+.deliveryRow {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+  padding: 10px 12px;
+  border: 1px solid #d6e3dc;
+  border-radius: 12px;
+  background: #fff;
+}
+.deliveryRow[data-state="done"] { border-color: #b7d9cc; background: #f3faf7; }
+.deliveryRow[data-state="attention"] { border-color: #efd2a8; background: #fffaf0; }
+.deliveryRow[data-state="ready"] { border-color: #c5ddd2; background: #f7fbf8; }
+.deliveryBadge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 24px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  background: #eef2f0;
+  color: #526b61;
+  white-space: nowrap;
+}
+.deliveryBadge[data-state="done"] { background: #176c5e; color: #fff; }
+.deliveryBadge[data-state="attention"] { background: #fff1d8; color: #815616; }
+.deliveryBadge[data-state="ready"] { background: #dff3ea; color: #145a48; }
+.deliveryBadge[data-state="pending"] { background: #e8eef1; color: #4a5f6a; }
+.deliveryBody { min-width: 0; }
+.deliveryBody strong { display: block; font-size: 13px; color: #184f40; }
+.deliveryBody p { margin: 4px 0 0; font-size: 12px; color: #526b61; line-height: 1.45; }
+.deliveryError {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #fff0e9;
+  color: #783720;
+  font-size: 13px;
+}
+.deliveryHint {
+  margin: 0;
+  font-size: 12px;
+  color: #526b61;
+}
 
 /* Posting controls also appear inside narrow weekly gallery cards. */
 .options fieldset { display: grid; gap: 12px; min-width: 0; margin: 0; }
@@ -63,7 +219,6 @@
   display: block; width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box;
 }
 .options video { min-width: 0; max-width: 100%; }
-.panel { overflow-wrap: anywhere; }
 .panel button,.panel select,.panel input[type="datetime-local"] {
   min-width: 0; max-width: 100%; box-sizing: border-box; white-space: normal;
 }

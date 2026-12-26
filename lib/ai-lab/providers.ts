@@ -1,4 +1,6 @@
 import { Buffer } from "node:buffer";
+import { planSevenDayCampaign } from "@/lib/ai/campaign-planner";
+import type { AdTypography } from "@/lib/ai/ad-compositor";
 import { isFlare, flareQuote, flareQuality, labPhotoPrompt, FLARE_MODEL, FLARE_SIZE, photoUsage, type PhotoUsage } from "./photos";
 import { labModels, labCost, labVoices, labVoiceStyles, labAccentVoice, type LabInput } from "./catalog";
 
@@ -50,7 +52,16 @@ export function bflPollingUrl(value: string) {
   return url.toString();
 }
 export async function labQuote(input: LabInput, media?: LabMedia) {
-  if (input.model === "flux") return 0.009;
+  if (input.model === "flux") {
+    if (!media?.product) { if (!process.env.BFL_API_KEY) throw new Error("BFL_API_KEY_MISSING"); return 0.009; }
+    if (!process.env.WAVESPEED_API_KEY) throw new Error("WAVESPEED_API_KEY_MISSING_FOR_PRODUCT_REFERENCE");
+    const estimate = await json("https://api.wavespeed.ai/api/v3/model/price", process.env.WAVESPEED_API_KEY!, {
+      model_id: "wavespeed-ai/flux-2-klein-4b/edit",
+      inputs: { images: [media.product], prompt: input.prompt, aspect_ratio: "4:5", output_format: "png" },
+    });
+    if (estimate.data?.currency !== "USD") throw new Error("Could not confirm the product-edit price in USD.");
+    return labCost(estimate.data?.discounted_price);
+  }
   if (isFlare(input.model)) return flareQuote(input.model, input.prompt);
   if (input.model !== "speech" && !media) throw new Error("Choose a presenter photo and a voice recording.");
   const response = await json("https://api.wavespeed.ai/api/v3/model/price", process.env.WAVESPEED_API_KEY!, {
@@ -60,7 +71,7 @@ export async function labQuote(input: LabInput, media?: LabMedia) {
   if (response.data?.currency !== "USD") throw new Error("Could not confirm the test price in USD.");
   return labCost(response.data?.discounted_price);
 }
-export type LabTask = { taskId: string; pollingUrl?: string; inlinePhoto?: string; photoUsage?: PhotoUsage; elapsedMs?: number; photoSettings?: {model: string; quality: string; size: string} };
+export type LabTask = { taskId: string; pollingUrl?: string; inlinePhoto?: string; photoUsage?: PhotoUsage; elapsedMs?: number; photoSettings?: {model: string; quality: string; size: string}; provider?: "bfl" | "wavespeed"; photoCopy?: AdTypography };
 export async function labSubmit(input: LabInput, media?: LabMedia): Promise<LabTask> {
   if (isFlare(input.model)) {
     const started = Date.now();
@@ -79,12 +90,30 @@ export async function labSubmit(input: LabInput, media?: LabMedia): Promise<LabT
     return {taskId: "inline-photo", inlinePhoto: encoded, photoSettings: settings, elapsedMs: Date.now() - started, ...(usage ? {photoUsage: usage} : {})};
   }
   if (input.model === "flux") {
-    const prompt = labPhotoPrompt(input.prompt);
+    const plan = await planSevenDayCampaign({
+      businessName: input.businessName || "Business from AI Lab request",
+      industry: input.industry || (media?.product ? "Physical product" : "General service or product"),
+      servicesOrProducts: input.servicesOrProducts || input.prompt,
+      brandVoice: input.brandVoice || "Premium, clear, and factual",
+      productImageUrls: media?.product ? [media.product] : [],
+    });
+    const day = plan.days[0];
+    const prompt = `${day.fluxPrompt}\n\nUser's specific visual request: ${input.prompt}`;
+    const photoCopy = {headline: day.headline, subheadline: day.subheadline, badgeText: day.badgeText};
+    if (media?.product) {
+      if (!process.env.WAVESPEED_API_KEY) throw new LabProviderError(true);
+      const result = await json("https://api.wavespeed.ai/api/v3/wavespeed-ai/flux-2-klein-4b/edit", process.env.WAVESPEED_API_KEY, {
+        images: [media.product], prompt, aspect_ratio: "4:5", output_format: "png",
+      });
+      const taskId = result.data?.id;
+      if (typeof taskId !== "string" || !/^[A-Za-z0-9_-]{1,150}$/.test(taskId)) throw new LabProviderError(false);
+      return {taskId, provider: "wavespeed", photoCopy};
+    }
     const result = await json("https://api.bfl.ai/v1/flux-3-image-klein", process.env.BFL_API_KEY!, {
       prompt, aspect_ratio: "4:5", resolution: "1k", output_format: "png",
     }, true);
     if (typeof result.id !== "string" || typeof result.polling_url !== "string") throw new LabProviderError(false);
-    return { taskId: result.id, pollingUrl: bflPollingUrl(result.polling_url) };
+    return { taskId: result.id, pollingUrl: bflPollingUrl(result.polling_url), provider: "bfl", photoCopy };
   }
   if (input.model !== "speech" && !media) throw new Error("Choose a presenter photo and a voice recording.");
   const response = await json(`https://api.wavespeed.ai/api/v3/${labModels[input.model].model}`, process.env.WAVESPEED_API_KEY!,
@@ -93,9 +122,9 @@ export async function labSubmit(input: LabInput, media?: LabMedia): Promise<LabT
   if (typeof taskId !== "string" || !/^[a-zA-Z0-9_-]{1,150}$/.test(taskId)) throw new LabProviderError(false);
   return { taskId };
 }
-export async function labPoll(model: LabInput["model"], task: { taskId: string; pollingUrl?: string }) {
+export async function labPoll(model: LabInput["model"], task: { taskId: string; pollingUrl?: string; provider?: "bfl" | "wavespeed" }) {
   if (isFlare(model)) throw new Error("OpenAI image results are recovered from the saved job, never resubmitted or polled through another provider.");
-  if (model === "flux") {
+  if (model === "flux" && task.provider !== "wavespeed") {
     const result = await json(bflPollingUrl(task.pollingUrl!), process.env.BFL_API_KEY!, undefined, true);
     if (result.status === "Ready") return { status: "ready", url: result.result?.sample as string };
     if (["Error", "Failed", "Content Moderated", "Request Moderated", "Task not found"].includes(result.status)) return { status: "failed" };

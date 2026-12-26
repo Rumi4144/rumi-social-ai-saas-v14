@@ -43,9 +43,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       input = { expectedMediaUrl: expectedMediaUrl || null, upload: Buffer.from(await file.arrayBuffer()) };
     } else {
       let json: unknown;
-      try { json = JSON.parse(body.toString("utf8")); } catch { return response({ error: "Choose a saved picture for this ad." }, 400); }
+      try { json = JSON.parse(body.toString("utf8")); } catch { return response({ error: "Choose a saved picture for this post." }, 400); }
       const parsed = selection.safeParse(json);
-      if (!parsed.success) return response({ error: "Choose a saved picture for this ad." }, 400);
+      if (!parsed.success) return response({ error: "Choose a saved picture for this post." }, 400);
       input = parsed.data;
     }
     return response(await replacePicture(ctx, (await params).id, input));

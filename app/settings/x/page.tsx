@@ -4,12 +4,15 @@ import { xCredentials } from "@/lib/x/connection";
 import { CheckCircle2 } from "lucide-react";
 
 export const dynamic = "force-dynamic";
+const noticeStyle = { margin: "0 0 18px", padding: "12px 14px", borderRadius: 12, background: "#edf7f2", color: "#145a48", fontSize: 14, lineHeight: 1.55 } as const;
+const alertStyle = { ...noticeStyle, background: "#fff0e9", color: "#783720" } as const;
+const warnStyle = { ...noticeStyle, background: "#fff5df", color: "#75501d" } as const;
 const errors: Record<string, string> = {
-  setup: "X setup needs attention from Rumi’s administrator. Please contact support.",
+  setup: "X setup needs a closer look from Rumi support. Please contact support.",
   credentials: "Rumi could not verify its X app settings. Please contact support.",
   session: "This sign-in session expired or changed. Select Connect X to start again.",
   cancelled: "X sign-in was cancelled. Your existing connections are unchanged.",
-  credits: "X could not verify this account because its API balance needs attention. Please contact support.",
+  credits: "X could not verify this account because its API balance needs a closer look. Please contact support.",
   permissions: "X did not grant posting access. Reconnect and allow posting. If this continues, please contact support.",
   rate: "X is temporarily limiting requests. Wait a few minutes, then reconnect.",
   connection: "X could not finish connecting. Sign in to Rumi with permission to manage this workspace, then try again.",
@@ -32,9 +35,15 @@ export default async function XSettings({ searchParams }: { searchParams: Promis
     <a href="/settings">Back to connections</a>
     <h1>{readyToPost ? "X connected" : "Connect X (Twitter)"}</h1>
     {!readyToPost && <p>Connect X to publish approved text, photos and finished reels, now or at a scheduled time.</p>}
-    {query.reason && <p role="alert">{errors[query.reason] || errors.connection}</p>}
-    {query.status === "disconnected" && <p role="status">X disconnected. Its stored account details and tokens were removed, and queued X posts were cancelled.</p>}
-    {query.status === "revoke_manually" && <p role="status">X disconnected from Rumi. Also remove this app in <a href="https://x.com/settings/connected_apps" target="_blank" rel="noreferrer">X connected apps</a>.</p>}
+    {query.reason && (
+      <p style={alertStyle} role="alert">
+        {errors[query.reason] || errors.connection}{" "}
+        <a href="/contact">Contact support</a> if reconnecting does not help. Your other connected accounts stay
+        available.
+      </p>
+    )}
+    {query.status === "disconnected" && <p style={warnStyle} role="status">X disconnected. Its stored account details and tokens were removed, and queued X posts were cancelled.</p>}
+    {query.status === "revoke_manually" && <p style={warnStyle} role="status">X disconnected from Rumi. Also remove this app in <a href="https://x.com/settings/connected_apps" target="_blank" rel="noreferrer">X connected apps</a>.</p>}
     {accounts.map(account => <div key={account.id} style={{ marginTop: 20 }}>
       {account.status === "connected" && readyToPost ? <div role="status" style={{ display: "flex", alignItems: "center", gap: 14, padding: 20, borderRadius: 12, background: "var(--rumi-soft)", color: "var(--rumi-ink)" }}>
         <CheckCircle2 size={30} aria-hidden="true" style={{ color: "var(--rumi-teal)", flexShrink: 0 }} />
@@ -57,8 +66,9 @@ export default async function XSettings({ searchParams }: { searchParams: Promis
       <label><input type="checkbox" name="consent" value="yes" required /> I authorize Rumi to connect my X account and publish posts I approve under the <a href="/privacy" target="_blank">Privacy Policy</a> and <a href="/terms" target="_blank">Terms of Service</a>.</label>
       <p><button type="submit">{connectionLabel}</button></p>
     </form></details>}
-    {!writer && needsAuthorization && <p>Ask a workspace administrator to connect X.</p>}
-    {!configured && <p>X setup needs attention from Rumi’s administrator.</p>}
+    {!writer && needsAuthorization && <p>Ask a workspace owner or team member to connect X.</p>}
+    {!configured && <p>X setup needs a closer look from Rumi support. <a href="/contact">Contact support</a>.</p>}
     {ctx.isSuperAdmin && <p><a href="/admin/social-apps">Manage X app settings in Admin</a></p>}
+    <p><a href="/settings">← Settings</a> · <a href="/dashboard">This Week</a> · <a href="/library">Library</a> · <a href="/scheduled">Scheduled &amp; delivery</a> · <a href="/contact">Contact</a></p>
   </div>;
 }

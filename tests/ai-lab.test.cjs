@@ -1,5 +1,5 @@
 const {test}=require('node:test'), assert=require('node:assert/strict'), fs=require('node:fs'), vm=require('node:vm'), ts=require('typescript');
-function load(file,deps={},extra={}){const module={exports:{}};vm.runInNewContext(ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{module,exports:module.exports,require:n=>n in deps?deps[n]:n==='./photos'||n==='@/lib/ai-lab/photos'?load('lib/ai-lab/photos.ts'):n==='../ai/image-models'?load('lib/ai/image-models.ts'):require(n),URL,Date,process,AbortSignal,TextEncoder,console,...extra});return module.exports;}
+function load(file,deps={},extra={}){const module={exports:{}};vm.runInNewContext(ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{module,exports:module.exports,require:n=>n in deps?deps[n]:n==='@/lib/ai/campaign-planner'?{planSevenDayCampaign:async()=>({days:Array.from({length:7},(_,i)=>({day:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'][i],postType:'lifestyle',fluxPrompt:'A premium portrait scene with beautiful light, dimensional detail, nuanced color, and open space for a clean headline overlay.',headline:'MAKE ROOM',subheadline:'A little music belongs in everyday life',badgeText:'PLAY MORE',caption:'Discover a calm and creative moment with music today.'}))})}:n==='@/lib/ai/ad-compositor'?{composeAd:async buffer=>({buffer,dataUrl:'data:image/png;base64,'+buffer.toString('base64'),width:1024,height:1280,contentType:'image/png'})}:n==='./photos'||n==='@/lib/ai-lab/photos'?load('lib/ai-lab/photos.ts'):n==='../ai/image-models'?load('lib/ai/image-models.ts'):require(n),URL,Date,process,AbortSignal,TextEncoder,console,...extra});return module.exports;}
 const catalog=load('lib/ai-lab/catalog.ts');
 function fixture(){
  const state={jobs:new Map(),org:'own',role:'superadmin',calls:0,fail:null,quoteCost:.009,saveFailure:false,foreignPost:false,assets:[]};
@@ -259,7 +259,7 @@ test('Flare comparison options require the OpenAI connection and private storage
  const previous={...process.env};
  try {
   delete process.env.OPENAI_API_KEY;process.env.BFL_API_KEY='fixture-bfl';process.env.BLOB_READ_WRITE_TOKEN='fixture-blob';
-  assert.equal(catalog.labConfigured('flux'),true);assert.equal(catalog.labConfigured('flare-medium'),false);
+  assert.equal(catalog.labConfigured('flux'),false);assert.equal(catalog.labConfigured('flare-medium'),false);
   process.env.OPENAI_API_KEY='fixture-openai';delete process.env.BFL_API_KEY;
   assert.equal(catalog.labConfigured('flux'),false);assert.equal(catalog.labConfigured('flare-medium'),true);assert.equal(catalog.labConfigured('flare-high'),true);
   delete process.env.BLOB_READ_WRITE_TOKEN;assert.equal(catalog.labConfigured('flare-high'),false);
@@ -285,7 +285,7 @@ test('Flare quote is local, includes the final prompt, and keeps identical photo
  assert.ok(medium>0.01134 && high>0.0453);assert.equal(calls.length,0);assert.ok(Math.abs((high-medium)-(.0453-.01134))<.000002);
  assert.ok(await provider.labQuote({model:'flare-medium',prompt:prompt+' More exact details.'})>medium);
  for(const brief of photos.labPhotoBriefs)assert.ok(brief.prompt.length<=2000 && brief.prompt.includes('Bright soft daylight'));
- await provider.labSubmit({model:'flux',prompt});assert.equal(calls[0].body.prompt,photos.labPhotoPrompt(prompt));
+ await provider.labSubmit({model:'flux',prompt});assert.match(calls[0].body.prompt,/premium portrait scene/);assert.match(calls[0].body.prompt,/User's specific visual request: A welcoming photograph in daylight/);
 });
 function photoResponse(quality){const bytes=Buffer.alloc(24);Buffer.from('89504e470d0a1a0a','hex').copy(bytes);bytes.writeUInt32BE(1024,16);bytes.writeUInt32BE(1280,20);return {data:[{b64_json:bytes.toString('base64')}],quality,size:'1024x1280',usage:{input_tokens:100,input_tokens_details:{text_tokens:100,image_tokens:0},output_tokens:quality==='high'?1510:378}};}
 test('Flare sends one pinned image request at the chosen quality, saves usage, and never sends private references',async()=>{

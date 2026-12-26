@@ -244,7 +244,7 @@ test('X customer settings hides developer setup and preserves separate account c
   const render = require('react-dom/server').renderToStaticMarkup;
   const first = render(await page({ searchParams: Promise.resolve({}) }));
   assert.ok(!first.includes('name="clientId"')); assert.ok(!first.includes('type="password"'));
-  assert.match(first, /X setup needs attention/);
+  assert.match(first, /X setup needs a closer look/);
   assert.match(first, /publish approved text, photos and finished reels/);
   assert.ok(!first.includes('action="/api/social/x/connect"'));
   await f.configure();
@@ -260,12 +260,12 @@ test('X customer settings hides developer setup and preserves separate account c
   assert.ok(!connected.includes('name="clientSecret"'));
   f.ctx.role = 'viewer';
   const viewer = render(await page({ searchParams: Promise.resolve({}) }));
-  assert.ok(!viewer.includes('<form')); assert.match(viewer, /Ask a workspace administrator/);
+  assert.ok(!viewer.includes('<form')); assert.match(viewer, /Ask a workspace owner or team member/);
   f.connections.get('local-account').status = 'connected';
   const connectedViewer = render(await page({ searchParams: Promise.resolve({}) }));
   assert.match(connectedViewer, /<h1>X connected<\/h1>/);
   assert.ok(!connectedViewer.includes('<form'));
-  assert.ok(!connectedViewer.includes('Ask a workspace administrator'));
+  assert.ok(!connectedViewer.includes('Ask a workspace owner or team member'));
   f.ctx.role = 'owner';
   const ready = render(await page({ searchParams: Promise.resolve({}) }));
   assert.match(ready, /<h1>X connected<\/h1>/);

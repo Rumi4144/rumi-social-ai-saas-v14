@@ -47,13 +47,13 @@ export async function finishWeeklyAIReel({ item, organizationId, audio, signal, 
   if (!job || job.campaignId !== item.campaignId || job.contentItemId !== item.id) throw new Error("Could not find this post’s video plan.");
   saved.requestId = job.id; persist();
   if (job.status === "draft" || job.shots.some(shot => shot.status === "queued")) {
-    if (!job.configured) throw new Error("Admin needs to connect video generation before this video can be finished. No new generation was started.");
+    if (!job.configured) throw new Error("Video generation isn’t available yet. No new generation was started.");
     progress(0, "Creating three moving product scenes · 120 Rumi credits…");
     const result = await jsonRequest("/api/reels/product-video", { action: "start", requestId: job.id, campaignId: item.campaignId, contentItemId: item.id, consent: true, expectedCost: 120 }, signal); job = result.job;
   }
   for (let attempt = 0; job && job.status !== "ready" && attempt < 40; attempt++) {
     if (signal.aborted) throw new Error("Video preparation paused. Its existing request is saved; resume to check the same scenes.");
-    if (["partial", "attention", "failed"].includes(job.status)) throw new Error(job.error || "This saved video needs Admin attention. A second paid request will not be started automatically.");
+    if (["partial", "attention", "failed"].includes(job.status)) throw new Error(job.error || "This saved video needs attention. Resume later; we won’t start a second paid request.");
     progress(job.progress || 0, "Creating your three moving scenes. Your request is saved and can be resumed.");
     await new Promise(resolve => setTimeout(resolve, 10_000));
     job = await read(`jobId=${encodeURIComponent(job.id)}`);

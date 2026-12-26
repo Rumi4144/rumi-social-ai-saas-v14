@@ -2,7 +2,6 @@ export function canManageBilling(role: string, isSuperAdmin = false) { return is
 export function billingBaseUrl(env: NodeJS.ProcessEnv = process.env) {
   let value = env.NEXT_PUBLIC_APP_URL;
   if (env.VERCEL_ENV === "preview") {
-    // The branch hostname is stable across redeployments and preserves preview cookies.
     const hostname = env.VERCEL_BRANCH_URL || env.VERCEL_URL;
     if (!hostname) throw new Error("Billing preview return address is not configured.");
     value = `https://${hostname}`;

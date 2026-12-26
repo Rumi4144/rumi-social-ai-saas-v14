@@ -15,7 +15,7 @@ const input = z.object({
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
     const ctx = await tenantContext();
-    if (!ctx.isSuperAdmin) return NextResponse.json({ error: "Only Admin can change a draft's planned date." }, { status: 403 });
+    if (!ctx.isSuperAdmin) return NextResponse.json({ error: "Planned dates are managed from your workspace team. Open This Week to review posts." }, { status: 403 });
     if (req.headers.get("origin") !== new URL(req.url).origin) return NextResponse.json({ error: "Request origin is not allowed." }, { status: 403 });
     const parsed = input.safeParse(await req.json().catch(() => null));
     if (!parsed.success) return NextResponse.json({ error: "Choose a valid planned date or leave this draft unassigned." }, { status: 400 });

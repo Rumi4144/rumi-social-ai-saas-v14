@@ -24,6 +24,10 @@ export default function DraftPlanDateEditor({ contentItemId, scheduledFor }: { c
       <button type="button" disabled={saving} onClick={() => { setDate(scheduledFor?.slice(0, 10) || ""); setError(""); setOpen(false); }}>Cancel</button>
     </div>
     <p>“Keep in Admin only” removes this draft from the customer’s weekly list. Its photos, text and history stay in this campaign, and Admin can assign another date later.</p>
-    {error && <p role="alert">{error}</p>}
+    {error && (
+      <p role="alert">
+        {error} Refresh and try again, or <a href="/contact">contact support</a> if the date will not save.
+      </p>
+    )}
   </section>;
 }

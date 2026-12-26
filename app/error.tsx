@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 export default function Error({
   error,
   reset,
@@ -11,42 +13,60 @@ export default function Error({
 
   if (suspended) {
     return (
-      <main className="fatal">
+      <div className="fatal">
         <div>
           <span className="eyebrow">RUMI SOCIAL AI</span>
 
-          <h1>Workspace Temporarily Unavailable</h1>
+          <h1>This account is paused for now.</h1>
 
           <p>
-            This workspace is currently suspended. Please contact your
-            administrator for assistance.
+            Access is paused for now. Contact the person who invited you, or reach us at{" "}
+            <a href="mailto:rumi@rumiguitars.com">rumi@rumiguitars.com</a>.
           </p>
 
-          <a className="button" href="/login">
-            Return to Sign In
-          </a>
+          <Link className="button" href="/login">
+            Sign in
+          </Link>
+          <p>
+            <Link href="/contact">Contact support</Link>
+            {" · "}
+            <Link href="/">Back to homepage</Link>
+            {" · "}
+            <Link href="/signup">Start free</Link>
+          </p>
         </div>
-      </main>
+      </div>
     );
   }
 
   return (
-    <main className="fatal">
+    <div className="fatal">
       <div>
-        <span className="eyebrow">SOMETHING WENT WRONG</span>
+        <span className="eyebrow">RUMI SOCIAL AI</span>
 
-        <h1>We couldn't finish that action.</h1>
+        <h1>We couldn&apos;t finish that action.</h1>
 
         <p>
           {process.env.NODE_ENV === "development"
             ? error.message
-            : "You can safely try again."}
+            : "You can safely try again. Your saved posts and Library stay available."}
         </p>
 
         <button className="button" onClick={reset}>
           Try again
         </button>
+        <p>
+          <Link href="/dashboard">This Week</Link>
+          {" · "}
+          <Link href="/library">Library</Link>
+          {" · "}
+          <Link href="/settings">Settings</Link>
+          {" · "}
+          <Link href="/contact">Contact</Link>
+          {" · "}
+          <Link href="/">Homepage</Link>
+        </p>
       </div>
-    </main>
+    </div>
   );
 }

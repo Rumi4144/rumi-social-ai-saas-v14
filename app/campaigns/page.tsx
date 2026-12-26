@@ -28,18 +28,31 @@ export default async function CampaignsPage() {
     <>
       <div className="eyebrow">CAMPAIGNS</div>
 
-      <h1>All Campaigns</h1>
+      <h1>Your saved campaigns.</h1>
 
       <p style={{ marginBottom: 28 }}>
-        Open, review and edit your existing campaigns.
+        Open saved campaign drafts for this workspace. For your next seven days, start from{" "}
+        <Link href="/dashboard">This Week</Link> or <Link href="/extras">Create extra</Link>.
       </p>
 
       {campaigns.length === 0 ? (
         <section className="card">
           <h2>No campaigns yet</h2>
-          <p>Create your first campaign with Create Everything.</p>
-
-          <Link href="/create">Create Everything</Link>
+          <p>
+            Prepare a week from This Week, create an extra post, or use Create Everything for an advanced campaign
+            draft. Finished media also appears in Library after you prepare posts.
+          </p>
+          <p>
+            <Link href="/dashboard">Prepare This Week →</Link>
+            {" · "}
+            <Link href="/extras">Create extra</Link>
+            {" · "}
+            <Link href="/create">Create Everything</Link>
+            {" · "}
+            <Link href="/library">Open Library</Link>
+            {" · "}
+            <Link href="/brand">Brand Brain</Link>
+          </p>
         </section>
       ) : (
         <div
@@ -69,16 +82,6 @@ export default async function CampaignsPage() {
                 {campaign.createdAt.toLocaleDateString()}
               </p>
 
-              <p
-                style={{
-                  fontSize: "12px",
-                  opacity: 0.55,
-                  wordBreak: "break-all",
-                }}
-              >
-                Campaign ID: {campaign.id}
-              </p>
-
               <a
                 href={`/campaigns/${campaign.id}`}
                 style={{
@@ -88,13 +91,26 @@ export default async function CampaignsPage() {
                   pointerEvents: "auto",
                 }}
               >
-                Open Campaign
+                Open campaign
               </a>
               <p><Link href={`/campaigns/${encodeURIComponent(campaign.id)}#automatic-reels`}>Create reel automatically</Link></p>
             </section>
           ))}
         </div>
       )}
+      <p>
+        <Link href="/dashboard">← This Week</Link>
+        {" · "}
+        <Link href="/extras">Create extra</Link>
+        {" · "}
+        <Link href="/create">Create Everything</Link>
+        {" · "}
+        <Link href="/library">Library</Link>
+        {" · "}
+        <Link href="/scheduled">Scheduled &amp; delivery</Link>
+        {" · "}
+        <Link href="/contact">Contact</Link>
+      </p>
     </>
   );
 }

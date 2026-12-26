@@ -22,7 +22,7 @@ const schema = z.object({
 export async function POST(request: Request) {
   try {
     const ctx = await tenantContext();
-    if (!ctx.isSuperAdmin && !["owner", "admin"].includes(ctx.role)) return NextResponse.json({ error: "Your workspace owner or administrator can set up this business." }, { status: 403 });
+    if (!ctx.isSuperAdmin && !["owner", "admin"].includes(ctx.role)) return NextResponse.json({ error: "Your workspace owner or a team member can set up this business." }, { status: 403 });
     if (request.headers.get("origin") !== new URL(request.url).origin) return NextResponse.json({ error: "Request origin is not allowed." }, { status: 403 });
     const parsed = schema.safeParse(await request.json().catch(() => null));
     if (!parsed.success) return NextResponse.json({ error: "Enter your business name and either a website or a short business description." }, { status: 400 });
@@ -77,7 +77,7 @@ export async function POST(request: Request) {
     }, { isolationLevel: "Serializable", timeout: 20_000 });
     return NextResponse.json({ ...result, organizationId: ctx.organizationId, completed: true });
   } catch (error) {
-    if (error instanceof Error && error.message === "ONBOARDING_BRAND_LOCKED") return NextResponse.json({ error: "This business is already set up. Ask Admin to change its name or website, or create a separate business workspace." }, { status: 409 });
+    if (error instanceof Error && error.message === "ONBOARDING_BRAND_LOCKED") return NextResponse.json({ error: "This business is already set up. Contact support to change its name or website, or open Workspaces to add another business." }, { status: 409 });
     return apiError(error, "Could not save your business setup. Please try again.");
   }
 }

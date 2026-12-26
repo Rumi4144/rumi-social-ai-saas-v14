@@ -5,7 +5,7 @@ import {tikTokAccessToken,tikTokCreator} from "@/lib/tiktok/client";
 import {campaignVideoId} from "@/lib/publishing/facebook-video";
 export async function GET(req:Request){
  try{
-  const ctx=await tenantContext();if(ctx.role==="viewer")return NextResponse.json({error:"Ask a workspace administrator to set up TikTok posting."},{status:403});
+  const ctx=await tenantContext();if(ctx.role==="viewer")return NextResponse.json({error:"Ask a workspace owner or team member to set up TikTok posting."},{status:403});
   const query=new URL(req.url).searchParams;
   const connection=await prisma.socialConnection.findFirst({where:{id:query.get("connectionId")||"",organizationId:ctx.organizationId,provider:"tiktok",status:"connected"}});
   if(!connection)return NextResponse.json({error:"TikTok account not found."},{status:404});

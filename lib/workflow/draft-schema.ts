@@ -18,5 +18,5 @@ export const presenterDraftSchema = z.object({
   name:z.string().max(180),details:z.string().max(8000),characterImage:z.string().max(2000000),
   selectedPortrait:z.number().int().min(0).max(24).nullable(),look:z.enum(["neutral","woman","man"]),
   delivery:z.enum(["natural","spanish","relaxed","british","australian","french","persian","cowboy","newyork"]),
-  script:z.string().max(500),duration:z.union([z.literal(5),z.literal(10),z.literal(15)]),requestId:z.string(),requestKey:z.string()
+  script:z.string().max(500),duration:z.union([z.literal(5),z.literal(10),z.literal(15)]),multiShot:z.boolean().default(true),requestId:z.string(),requestKey:z.string()
 });

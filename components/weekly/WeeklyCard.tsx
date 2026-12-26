@@ -1,4 +1,7 @@
 "use client";
+import { socialCaption, destinations } from "@/lib/extras/zoe";
+import { publicCaption } from "@/lib/publishing/delivery-policy";
+
 import { useRef, useState } from "react";
 import { CalendarDays, Check, Download, ImagePlus, LayoutTemplate, MoreHorizontal, ZoomIn } from "lucide-react";
 import SchedulePostButton from "@/components/SchedulePostButton";
@@ -27,11 +30,14 @@ export default function WeeklyCard({ item, canManage, onChanged, onFinish, busy 
   const locked = ["scheduled", "published"].includes(item.status) || item.deliveries.some(delivery => lockedDeliveryStatuses.includes(delivery.status));
   const excludedAccounts = item.deliveries.filter(delivery => lockedDeliveryStatuses.includes(delivery.status)).map(delivery => delivery.connectionId);
   const canFinish = canManage && ["finish_motion_reel", "finish_ai_video"].includes(item.nextAction) && !!onFinish && !item.changeRequest;
-  const title = item.changeRequest ? "Changes requested" : item.needsAttention || reelFeedback?.error ? "Needs attention" : published ? "Posted" : item.status === "scheduled" ? "Scheduled" : approved ? "Approved" : item.isReady ? "Ready to review" : reelFeedback?.running ? "Preparing reel" : canFinish ? "Not finished" : "Being prepared";
+  const title = item.changeRequest ? "Changes requested" : item.sourcePhotoUnavailable ? "Needs photo" : item.needsAttention || reelFeedback?.error ? "Needs attention" : published ? "Posted" : item.status === "scheduled" ? "Scheduled" : approved ? "Approved" : item.isReady ? "Ready to review" : reelFeedback?.running ? "Preparing reel" : canFinish ? "Not finished" : "Being prepared";
+  const kindLabel = item.type === "presenter_post" ? "Presenter" : item.kind === "image" ? "Image post" : item.kind === "motion_reel" ? "Motion reel" : "AI video";
+  const badgeState = item.needsAttention || reelFeedback?.error || item.sourcePhotoUnavailable ? "attention" : published || approved ? "done" : item.isReady ? "ready" : "pending";
   const plannedDate = item.plannedDate || item.date;
   const canEditDate = canManage && item.canChangeDate && !locked;
   const canReplacePicture = canManage && !locked && ["draft", "approved"].includes(item.status) && item.kind === "image" && item.mediaKind === "image" && (item.isReady || (!!item.changeRequest && !!item.assetId));
   const formattedDate = new Date(`${plannedDate.slice(0, 10)}T12:00:00Z`).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
+  const previewHeading = item.headline?.trim() || (item.kind === "image" ? "Image draft" : item.kind === "motion_reel" ? "Reel draft" : "Video draft");
 
   async function saveDate() {
     setPending(true); setMessage("");
@@ -43,12 +49,12 @@ export default function WeeklyCard({ item, canManage, onChanged, onFinish, busy 
     finally { setPending(false); }
   }
 
-  async function review(action: "approve" | "request_changes") {
+  async function review(action: "approve" | "request_changes" | "clean_caption") {
     setPending(true); setMessage("");
     try {
-      const response = await fetch(`/api/weekly/items/${encodeURIComponent(item.id)}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(action === "approve" ? { action, headline: item.headline, caption: item.caption, mediaUrl: item.mediaUrl } : { action, comment }) });
+      const response = await fetch(`/api/weekly/items/${encodeURIComponent(item.id)}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(action === "clean_caption" ? { action, caption: item.caption } : action === "approve" ? { action, headline: item.headline, caption: item.caption, mediaUrl: item.mediaUrl } : { action, comment }) });
       const data = await response.json(); if (!response.ok) throw new Error(data.error || "Could not save your review.");
-      setMessage(action === "approve" ? "Approved. You can download, post or schedule it." : "Your changes have been sent to Admin.");
+      setMessage(action === "clean_caption" ? "Production note removed. Review the saved caption." : action === "approve" ? "Approved. Download it now, or open Details to post or schedule." : "Change request sent. We’ll update this post for you to re-approve.");
       setChangesOpen(false); onChanged();
     } catch (error) { setMessage(error instanceof Error ? error.message : "Could not save your review."); }
     finally { setPending(false); }
@@ -63,21 +69,23 @@ export default function WeeklyCard({ item, canManage, onChanged, onFinish, busy 
       const extension = blob.type.startsWith("video/") ? "mp4" : "jpg";
       const name = response.headers.get("content-disposition")?.match(/filename="?([^";]+)/)?.[1];
       anchor.href = url; anchor.download = name || `rumi-${item.date}-${item.id}.${extension}`; anchor.click();
-      setTimeout(() => URL.revokeObjectURL(url), 60_000); setMessage("Download ready. Copy the caption to post it yourself.");
+      setTimeout(() => URL.revokeObjectURL(url), 60_000); setMessage("Download ready. Open Details → Copy caption if you’re posting yourself.");
     } catch (error) { setMessage(error instanceof Error ? error.message : "Could not download this post."); }
     finally { setPending(false); }
   }
 
-  return <article className={styles.post} aria-label={item.headline || "Your next post"} data-testid={`weekly-post-${item.id}`}>
-    <div className={styles.media}>
-      {item.mediaKind === "video" && item.previewUrl ? <video src={item.previewUrl} controls preload="metadata" playsInline aria-label={`Preview ${item.headline}`} /> : item.previewUrl ? <button className={styles.imageButton} aria-haspopup="dialog" aria-label={`Enlarge image: ${item.headline}`} onClick={() => preview.current?.showModal()}><img src={item.previewUrl} alt={item.headline || "Post preview"} loading="lazy" /><span className={styles.enlarge}><ZoomIn size={16} aria-hidden="true" /><span>Enlarge</span></span></button> : <div className={styles.placeholder}><strong>{item.kind === "image" ? item.needsAttention ? "Your design needs attention" : "Your design is on its way" : "Your video is not finished yet"}</strong><span>{item.kind === "image" && item.needsAttention ? "Open Details to request a review." : "Finished media will appear here."}</span></div>}
+  return <article className={styles.post} aria-label={item.headline || "Your next post"} data-testid={`weekly-post-${item.id}`} data-kind={item.kind} data-ready={item.isReady || undefined}>
+    <div className={styles.media} data-media={item.mediaKind || "pending"}>
+      <span className={styles.mediaKind}>{kindLabel}</span>
+      {item.mediaKind === "video" && item.previewUrl ? <video src={item.previewUrl} controls preload="metadata" playsInline aria-label={`Preview ${item.headline || kindLabel}`} /> : item.previewUrl ? <button className={styles.imageButton} aria-haspopup="dialog" aria-label={`Enlarge image: ${item.headline || kindLabel}`} onClick={() => preview.current?.showModal()}><img src={item.previewUrl} alt={item.headline || "Post preview"} loading="lazy" /><span className={styles.enlarge}><ZoomIn size={16} aria-hidden="true" /><span>Enlarge</span></span></button> : <div className={`${styles.placeholder}${item.kind !== "image" ? ` ${styles.placeholderVideo}` : ""}`}><strong>{item.kind === "image" ? item.sourcePhotoUnavailable ? "This post needs a photo" : item.needsAttention ? "Your design needs attention" : "Your design is on its way" : "Your video is not finished yet"}</strong><span>{item.sourcePhotoUnavailable ? "The original photo is unavailable. Choose a matching picture to finish this post." : item.kind === "image" && item.needsAttention ? "Open Details to request a review." : canFinish ? "Finish the video to preview it here." : "Finished media will appear here."}</span></div>}
       {item.kind !== "image" && item.mediaKind !== "video" && !item.isReady && <span className={styles.unfinished}>Source photo · video not finished</span>}
     </div>
     <div className={styles.postBody}>
       <div className={styles.dateRow}>
         {canEditDate ? <button className={styles.dateButton} disabled={pending || busy} aria-label={`Change planned date: ${item.headline}`} aria-expanded={dateOpen} onClick={() => { setDateDraft(plannedDate); setDateOpen(!dateOpen); }}><CalendarDays size={15} aria-hidden="true" /><span><small>Planned date</small>{formattedDate}</span></button> : <span className={styles.savedDate}><CalendarDays size={15} aria-hidden="true" /><span><small>Planned date</small><time dateTime={plannedDate}>{formattedDate}</time></span></span>}
-        <span className={styles.badge} data-attention={item.needsAttention || !!reelFeedback?.error || undefined}>{title}</span>
+        <span className={styles.badge} data-state={badgeState} data-attention={badgeState === "attention" || undefined}>{title}</span>
       </div>
+      <p className={styles.previewTitle}>{previewHeading}</p>
       {dateOpen && canEditDate && <form className={styles.dateForm} onSubmit={event => { event.preventDefault(); void saveDate(); }}><label htmlFor={`date-${item.id}`}>Planned post date</label><input id={`date-${item.id}`} type="date" value={dateDraft} onChange={event => setDateDraft(event.target.value)} required disabled={pending} /><p>Choose when you plan to post. This does not start automatic posting.</p><div><button className={styles.primary} disabled={pending || busy || !dateDraft}>Save date</button><button type="button" disabled={pending} onClick={() => setDateOpen(false)}>Cancel</button></div></form>}
       <div className={styles.actions}>
         {canManage && !approved && !item.changeRequest && <button className={styles.primary} aria-label="Approve post" disabled={pending || busy || !item.isReady || !!item.approvalBlockedReason} onClick={() => void review("approve")}><Check size={16} aria-hidden="true" />{pending ? "Saving…" : "Approve"}</button>}
@@ -90,27 +98,41 @@ export default function WeeklyCard({ item, canManage, onChanged, onFinish, busy 
       </div>}
       {canFinish && !finishOpen && <button className={styles.finish} disabled={pending || busy} onClick={() => setFinishOpen(true)}>{reelFeedback?.running ? "Preparing reel…" : item.kind === "ai_video" ? "Finish AI video · up to 120 credits" : "Finish reel · 4 credits"}</button>}
       {canFinish && finishOpen && <section className={styles.reelFeedback} aria-label="Finish reel confirmation">
-        <p>{item.kind === "ai_video" ? "Create three moving product scenes, music and captions for up to 120 Rumi credits?" : "Finish three photo scenes, music and captions for 4 Rumi credits?"} Saved paid requests resume without a second charge. Review the finished draft before posting.</p>
+        <p>{item.kind === "ai_video" ? "Spend up to 120 credits to finish this AI video (scenes, music, captions)." : "Spend 4 credits to finish this reel (scenes, music, captions)."} Already paid requests resume free—then review before approving.</p>
         <div className={styles.actions}><button className={styles.primary} disabled={pending || busy} onClick={() => { setFinishOpen(false); onFinish?.(item); }}>{item.kind === "ai_video" ? "Start AI video · up to 120 credits" : "Start reel · 4 credits"}</button><button disabled={pending || busy} onClick={() => setFinishOpen(false)}>Cancel</button></div>
       </section>}
       {reelFeedback && <section className={styles.reelFeedback} aria-label="Reel preparation">
-        {reelFeedback.error ? <p role="alert" className={styles.reelError}>{reelFeedback.error}</p> : <p role="status">{reelFeedback.message}</p>}
+        {reelFeedback.error ? (
+          <p role="alert" className={styles.reelError}>
+            {reelFeedback.error} Check <a href="/billing">Plan &amp; credits</a>, open{" "}
+            <a href="/library">Library</a>, or <a href="/contact">contact support</a> if this keeps failing.
+          </p>
+        ) : (
+          <p role="status">{reelFeedback.message}</p>
+        )}
         {reelFeedback.running && <><progress value={reelFeedback.progress} max={100} aria-label="Reel preparation progress" />{onPauseReel && <button className={styles.finish} onClick={onPauseReel}>Pause this reel</button>}</>}
       </section>}
       {detailsOpen && <section className={styles.postDetails} aria-label={`Post details: ${item.headline}`}>
-      <span className={styles.kind}>{item.type === "presenter_post" ? "Presenter" : item.kind === "image" ? "Image post" : item.kind === "motion_reel" ? "Motion reel" : "AI video"}</span>
+      <span className={styles.kind}>{kindLabel}</span>
       <h2>{item.headline || "Your next post"}</h2>
       <div className={styles.secondaryActions}>
         <button disabled={!item.caption} onClick={async () => { try { await navigator.clipboard.writeText(item.caption); setMessage("Caption copied."); } catch { setMessage("Open Read caption and select its text to copy."); } }}>Copy caption</button>
         {canManage && !locked && <button disabled={pending || busy} onClick={() => setChangesOpen(!changesOpen)}>{item.changeRequest ? "Update request" : "Request changes"}</button>}
         {canManage && approved && item.isReady && item.type !== "story_post" && <button disabled={busy} onClick={() => setDeliveryOpen(!deliveryOpen)}>Post or schedule</button>}
       </div>
-      <details className={styles.caption}><summary>Read caption</summary><p>{item.caption || "Caption is being prepared."}</p></details>
+      {canManage && !["approved","scheduled","published"].includes(item.status) && item.caption && publicCaption(item.caption) !== item.caption &&
+        <button disabled={pending || busy} onClick={() => void review("clean_caption")}>Remove production note</button>}
+      <details className={styles.caption}><summary>Read caption</summary>{item.id.endsWith("-zoe-post") ? destinations.map(name=><p key={name}><strong>{platformNames[name]}</strong><br/>{socialCaption(name,item.caption||"")}</p>) : <p>{item.caption || "Caption is being prepared."}</p>}</details>
       {item.approvalBlockedReason && !approved && <p className={styles.notice}>{isAdmin && item.changeRequest ? <>Make the requested changes, then <a href="/admin/requests">mark this request handled in Admin</a>. The customer will approve the revised post.</> : item.approvalBlockedReason}</p>}
       {item.changeRequest && <p className={styles.notice}><strong>Requested change:</strong> {item.changeRequest.comment}</p>}
-      {item.deliveries.length > 0 && <ul className={styles.deliveries}>{item.deliveries.map(delivery => <li key={delivery.id}><strong>{platformNames[delivery.platform] || delivery.platform}{delivery.account ? ` · ${delivery.account}` : ""}</strong>: {delivery.status === "published" ? "Posted" : delivery.status === "scheduled" ? `Scheduled ${new Date(delivery.scheduledFor).toLocaleString()}` : delivery.status === "failed" ? "Posting failed" : delivery.status === "verification_pending" ? "Check the existing post before retrying" : delivery.status === "retry" ? "Waiting to retry" : delivery.status === "processing" ? "Processing" : "Posting"}{delivery.error && delivery.status !== "published" && <span>{delivery.error}</span>}</li>)}</ul>}
+      {item.deliveries.length > 0 && <ul className={styles.deliveries} aria-label="Delivery status">{item.deliveries.map(delivery => {
+        const state = delivery.status === "published" ? "done" : delivery.status === "failed" || delivery.status === "verification_pending" ? "attention" : delivery.status === "scheduled" ? "ready" : "pending";
+        const badge = delivery.status === "published" ? "Posted" : delivery.status === "scheduled" ? "Scheduled" : delivery.status === "failed" ? "Failed" : delivery.status === "verification_pending" ? "Needs review" : delivery.status === "retry" ? "Retrying" : delivery.status === "processing" ? "Processing" : "Posting";
+        const detail = delivery.status === "published" ? "Posted" : delivery.status === "scheduled" ? `Scheduled ${new Date(delivery.scheduledFor).toLocaleString()}` : delivery.status === "failed" ? "Posting failed" : delivery.status === "verification_pending" ? "Check the existing post before retrying" : delivery.status === "retry" ? "Waiting to retry" : delivery.status === "processing" ? "Processing" : "Posting";
+        return <li key={delivery.id} data-state={state}><span className={styles.badge} data-state={state}>{badge}</span><div><strong>{platformNames[delivery.platform] || delivery.platform}{delivery.account ? ` · ${delivery.account}` : ""}: {detail}</strong>{delivery.error && delivery.status !== "published" && <span>{delivery.error}</span>}</div></li>;
+      })}</ul>}
       {item.type === "story_post" && approved && <p>Download this Story and post it from your social app.</p>}
-      {changesOpen && <form className={styles.changeForm} onSubmit={event => { event.preventDefault(); void review("request_changes"); }}><label htmlFor={`changes-${item.id}`}>What should we change?</label><textarea id={`changes-${item.id}`} value={comment} onChange={event => setComment(event.target.value)} maxLength={2000} required minLength={3} placeholder="For example: use the blue guitar photo and a brighter background." /><button disabled={pending || comment.trim().length < 3}>Send to Admin</button></form>}
+      {changesOpen && <form className={styles.changeForm} onSubmit={event => { event.preventDefault(); void review("request_changes"); }}><label htmlFor={`changes-${item.id}`}>What should we change?</label><textarea id={`changes-${item.id}`} value={comment} onChange={event => setComment(event.target.value)} maxLength={2000} required minLength={3} placeholder="For example: use the blue guitar photo and a brighter background." /><button disabled={pending || comment.trim().length < 3}>Send change request</button></form>}
       {deliveryOpen && canManage && <SchedulePostButton key={item.deliveries.map(d => `${d.id}:${d.status}`).join(",")} contentItemId={item.id} initialStatus="approved" initialScheduledFor={plannedDate} isVideo={item.mediaKind === "video"} videoAssetId={item.mediaKind === "video" ? item.assetId || undefined : undefined} allowPostNow openByDefault excludedConnectionIds={excludedAccounts} onSubmitted={onChanged} />}
       </section>}
       <p role="status" className={styles.message}>{message}</p>
@@ -119,7 +141,7 @@ export default function WeeklyCard({ item, canManage, onChanged, onFinish, busy 
       <div className={styles.previewHeader}><strong>{item.headline || "Post preview"}</strong><button autoFocus onClick={() => preview.current?.close()} aria-label="Close image preview">Close ✕</button></div>
       <img src={item.previewUrl} alt={item.headline || "Full-size post preview"} />
     </dialog>}
-    {pictureOpen && <ReplacePicture item={item} onClose={() => setPictureOpen(false)} onSaved={() => { setPictureOpen(false); setDeliveryOpen(false); setMessage("Picture replaced. Review the updated ad, then approve it again."); onChanged(); }} />}
-    {designOpen && <ChangeDesign item={item} onClose={() => setDesignOpen(false)} onSaved={() => { setDesignOpen(false); setDeliveryOpen(false); setMessage("Design changed. Review the updated ad, then approve it again."); onChanged(); }} />}
+    {pictureOpen && <ReplacePicture item={item} onClose={() => setPictureOpen(false)} onSaved={() => { setPictureOpen(false); setDeliveryOpen(false); setMessage("Picture replaced. Review the updated post, then approve it again."); onChanged(); }} />}
+    {designOpen && <ChangeDesign item={item} onClose={() => setDesignOpen(false)} onSaved={() => { setDesignOpen(false); setDeliveryOpen(false); setMessage("Design changed. Review the updated post, then approve it again."); onChanged(); }} />}
   </article>;
 }

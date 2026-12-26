@@ -1,3 +1,5 @@
+import { requireDeliveryReceipt } from "@/lib/publishing/receipt";
+import { publicCaption } from "@/lib/publishing/delivery-policy";
 import { prisma } from "@/lib/prisma";
 import { publishToProvider } from "@/lib/publishing/providers";
 import { approvedContentStatuses } from "@/lib/publishing/eligibility";
@@ -26,7 +28,7 @@ export async function processDuePublishJob() {
   }
 
   const claim = await prisma.publishJob.updateMany({
-    where: { id: job.id, status: job.status },
+    where: { id: job.id, status: job.status, scheduledFor: { lte: new Date() }, attempts: job.attempts },
     data: {
       status: "publishing",
       attempts: { increment: 1 },
@@ -94,7 +96,7 @@ export async function processDuePublishJob() {
     platform: job.platform,
     token: connection.encryptedToken || "",
     externalAccountId: connection.externalId || "",
-    caption: item.caption || "",
+    caption: publicCaption(item.caption || ""),
     mediaUrl: publishMediaUrl,
     organizationId: job.organizationId,
     contentItemId: item.id,
@@ -105,6 +107,8 @@ export async function processDuePublishJob() {
     await prisma.publishJob.update({ where: { id: job.id }, data: { status: "verification_pending", lastError: error } });
     return { status: "verification_pending" as const, jobId: job.id, attempt, error };
   }
+
+  result = requireDeliveryReceipt(result);
 
   await prisma.publishAttempt.create({
     data: {

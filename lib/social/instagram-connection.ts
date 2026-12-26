@@ -16,14 +16,14 @@ export function canManageInstagram(role: string) {
 
 export function instagramMessage(reason?: string) {
   const messages: Record<string, string> = {
-    setup: "Instagram connection setup is incomplete. Ask the administrator to check the app settings.",
+    setup: "Instagram connection setup is incomplete. Contact support if this continues.",
     session: "This Instagram sign-in expired or was cancelled. Start again from Settings.",
     workspace: "You do not have permission to change Instagram connections for this business.",
     token_exchange: "Instagram did not accept the sign-in. Try Reconnect Instagram and allow the requested access.",
     long_token: "Instagram could not finish authorizing the connection. Try reconnecting again.",
     profile: "Rumi could not read the Instagram account. Use an Instagram Business or Creator account and allow the requested access.",
     account_mismatch: "A different Instagram account was selected. Reconnect using the account shown in Settings, or disconnect it first to change accounts.",
-    encryption_key_missing: "Rumi could not securely save the connection. Ask the administrator to check the app settings.",
+    encryption_key_missing: "Rumi could not securely save the connection. Contact support if this continues.",
     disconnected: "Instagram access has expired or was removed. Choose Reconnect Instagram.",
     temporarily_unavailable: "Instagram could not be checked right now. Try Check connection again shortly.",
   };

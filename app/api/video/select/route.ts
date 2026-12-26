@@ -7,7 +7,7 @@ const S = z.object({ contentItemId: z.string(), assetId: z.string() });
 export async function POST(req: Request) {
   try {
     const ctx = await tenantContext();
-    if (!ctx.isSuperAdmin) return NextResponse.json({ error: "Creative controls are available in Admin. Request a change from This Week." }, { status: 403 });
+    if (!ctx.isSuperAdmin) return NextResponse.json({ error: "This creative change needs a closer look. Request a change from This Week, or contact support." }, { status: 403 });
     if (ctx.role === "viewer") return NextResponse.json({ error: "Your role cannot change posts." }, { status: 403 });
     const p = S.safeParse(await req.json());
     if (!p.success) return NextResponse.json({ error: "Choose a post and video." }, { status: 400 });

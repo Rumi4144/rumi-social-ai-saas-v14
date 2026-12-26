@@ -55,7 +55,7 @@ export async function POST(req: Request) {
     }
     if (!runwayConfigured()) return reply({ error: "Connect Runway and private video storage before generating. No credits were charged." }, 503);
     const plan = existing!.payload as unknown as ProductReelPlan;
-    if (existing!.status === "draft" && plan.postRevision && plan.postRevision !== reelPostRevision(post)) return reply({ error: "This post changed after its video was prepared. Admin needs to prepare a revised video. No generation was started." }, 409);
+    if (existing!.status === "draft" && plan.postRevision && plan.postRevision !== reelPostRevision(post)) return reply({ error: "This post changed after its video was prepared. Request a revised video from This Week. No generation was started." }, 409);
     // A single transaction claims the plan, reserves the exact displayed cost,
     // and records all scene IDs. Retrying never creates a second paid batch.
     await prisma.$transaction(async tx => {

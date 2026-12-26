@@ -1,10 +1,14 @@
-import type { Job } from "@prisma/client";
+import type { ContentItem, Job } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { labQuote, labSubmit, LabProviderError, type LabMedia } from "@/lib/ai-lab/providers";
 import { LabPriceLimitError } from "@/lib/ai-lab/catalog";
 import { labRefresh, type LabPayload } from "@/lib/ai-lab/jobs";
 import { DEFAULT_PRESENTER_DIRECTION } from "@/lib/presenter/speech-text";
 import { presenterChoices } from "./catalog";
+import { presenterMultiShotConcept } from "@/lib/presenter/plan";
+import { startPresenter, type PresenterPayload } from "@/lib/presenter/jobs";
+import { refreshVideo } from "@/lib/video/jobs";
+import { runwayConfigured, validImage } from "@/lib/video/runway";
 import type { ExtraManifest } from "./types";
 import { WeeklyError } from "@/lib/weekly/service";
 
@@ -31,7 +35,7 @@ async function stage(parent: Job, name: "speech" | "video", input: LabPayload, m
       catch { return prisma.job.findUniqueOrThrow({where:{id}}); }
     }catch(error){
       const definitive=error instanceof LabProviderError && error.definitive;
-      job=await prisma.job.update({where:{id},data:{status:definitive?"failed":"unknown",error:definitive?"The presenter service could not accept this request.":"The service has not confirmed this request. Admin must check it before another attempt."}});
+      job=await prisma.job.update({where:{id},data:{status:definitive?"failed":"unknown",error:definitive?"The presenter service could not accept this request.":"The service has not confirmed this request. Contact support before another attempt."}});
     }
   }
   return labRefresh(job);
@@ -47,6 +51,44 @@ async function refund(parent:Job,message:string){
     await tx.creditLedger.create({data:{organizationId:parent.organizationId,delta:-paid.delta,balanceAfter:sub.credits,reason:"extra_presenter_refund",referenceId:parent.id}});
   });
 }
+async function advanceMultiShot(parent:Job,p:ExtraManifest,item:ContentItem,choice:typeof presenterChoices[keyof typeof presenterChoices]){
+  if(!runwayConfigured()){await refund(parent,"Multi-shot video generation is unavailable.");return;}
+  const productImage=p.productImage||"";
+  if(!validImage(productImage)){await refund(parent,"The saved product photo is no longer available.");return;}
+  const id=`${parent.id}-multi-shot`;
+  let video=await prisma.job.findFirst({where:{id,organizationId:parent.organizationId,type:"RUNWAY_VIDEO"}});
+  if(!video){
+    let characterImage=p.characterImage||"";
+    if(!characterImage){
+      const base=new URL(process.env.NEXT_PUBLIC_APP_URL||"https://rumisocialai.com");
+      if(base.protocol!=="https:"||base.username||base.password){await refund(parent,"The presenter image host is unavailable.");return;}
+      characterImage=new URL(choice.image,base).href;
+    }
+    const payload:PresenterPayload={mode:"presenter",stage:"presenter",prompt:presenterMultiShotConcept(p.brief,p.delivery||"natural",15),duration:15,ratio:"720:1280",model:"product_ugc",cost:0,campaignId:p.campaignId,contentItemId:item.id,productImage,productInfo:p.productName||"Guitar",characterImage};
+    video=await prisma.job.create({data:{id,organizationId:parent.organizationId,type:"RUNWAY_VIDEO",status:"starting",payload:payload as any}});
+    const started=await startPresenter(video,characterImage);
+    video=started.payload && typeof started.payload==="object" ? await prisma.job.update({where:{id:started.id},data:{payload:{...(started.payload as object),productImage:""} as any}}) : started;
+  }else if(["running","saving"].includes(video.status)){
+    video=await refreshVideo(video);
+  }
+  if(video.status==="failed"){await refund(parent,"Runway could not generate the multi-shot video.");return;}
+  if(["uncertain","starting"].includes(video.status)){
+    await prisma.job.updateMany({where:{id:parent.id,organizationId:parent.organizationId,status:{in:["queued","running","attention","processing"]}},data:{status:"attention",error:"The video service has not confirmed this request. Your credits are reserved while it is reviewed; do not submit it again."}});
+    return;
+  }
+  if(video.status==="succeeded"){
+    const asset=await prisma.mediaAsset.findFirst({where:{id:video.id,organizationId:parent.organizationId,campaignId:p.campaignId,contentItemId:item.id,kind:"campaign_video",status:"ready"}});
+    if(!asset?.url)throw new Error("Multi-shot video output is not ready");
+    await prisma.$transaction(async tx=>{
+      const done=await tx.job.updateMany({where:{id:parent.id,organizationId:parent.organizationId,status:{in:["queued","running","attention","processing"]}},data:{status:"succeeded",progress:100,error:null}});
+      if(!done.count)return;
+      await tx.contentItem.updateMany({where:{id:item.id,campaignId:p.campaignId,status:"draft"},data:{mediaUrl:`/api/video/media/${asset.id}`}});
+      await tx.campaign.updateMany({where:{id:p.campaignId,status:"generating"},data:{status:"ready"}});
+    });
+    return;
+  }
+  await prisma.job.updateMany({where:{id:parent.id,organizationId:parent.organizationId,status:{in:["queued","running","attention","processing"]}},data:{status:"running",progress:Math.max(parent.progress,video.progress||10),error:null}});
+}
 export async function advancePresenter(organizationId:string,id:string){
   const parent=await prisma.job.findFirst({where:{id,organizationId,type:"EXTRA_CREATION"}});
   if(!parent)throw new WeeklyError("Creation not found in this workspace.",404);
@@ -59,6 +101,7 @@ export async function advancePresenter(organizationId:string,id:string){
   const lease=await prisma.job.updateMany({where:{id,organizationId,status:{in:["queued","running","attention"]}},data:{status:"processing"}});
   if(!lease.count)return;
   const choice=presenterChoices[p.presenter || "alex"];
+  if(p.multiShot){await advanceMultiShot(parent,p,item,choice);return;}
   let current:Job;
   try{
     current=await stage(parent,"speech",{model:"speech",prompt:p.brief,voiceId:choice.voice,voiceSpeed:1,voiceEmotion:"neutral",estimateUsd:0.1});
@@ -79,7 +122,7 @@ export async function advancePresenter(organizationId:string,id:string){
   }
   if(current.status==="failed"){await refund(parent,"The presenter could not be completed.");return;}
   if(current.status==="unknown" || current.status==="starting" && Date.now()-current.updatedAt.getTime()>180000){
-    await prisma.job.updateMany({where:{id,organizationId,status:{in:["queued","running","attention","processing"]}},data:{status:"attention",error:"The service has not confirmed this request. Your saved request and credits are reserved for Admin to check; no duplicate video will be ordered."}});return;
+    await prisma.job.updateMany({where:{id,organizationId,status:{in:["queued","running","attention","processing"]}},data:{status:"attention",error:"The service has not confirmed this request. Your saved request and credits are reserved for a closer look; no duplicate video will be ordered. Contact support if this continues."}});return;
   }
   if(current.id===`${id}-video` && current.status==="succeeded"){
     await prisma.$transaction(async tx=>{

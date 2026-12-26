@@ -5,6 +5,7 @@ const protectedRoutes = [
   "/dashboard",
   "/scheduled",
   "/extras",
+  "/video-studio",
   "/create",
   "/campaigns",
   "/studio",
@@ -18,7 +19,14 @@ const protectedRoutes = [
   "/usage",
   "/agency",
   "/settings",
+  "/onboarding",
+  "/team",
+  "/workspaces",
 ];
+
+function safeCallbackPath(pathname: string) {
+  return pathname.startsWith("/") && !pathname.startsWith("//") ? pathname : "/post-login";
+}
 
 export default auth((req) => {
   const { pathname } = req.nextUrl;
@@ -29,6 +37,7 @@ export default auth((req) => {
 
   if (isProtected && !req.auth?.user) {
     const loginUrl = new URL("/login", req.url);
+    loginUrl.searchParams.set("callbackUrl", safeCallbackPath(pathname));
     return NextResponse.redirect(loginUrl);
   }
 
@@ -40,6 +49,7 @@ export const config = {
     "/dashboard/:path*",
     "/scheduled/:path*",
     "/extras/:path*",
+    "/video-studio/:path*",
     "/create/:path*",
     "/campaigns/:path*",
     "/studio/:path*",
@@ -53,5 +63,8 @@ export const config = {
     "/usage/:path*",
     "/agency/:path*",
     "/settings/:path*",
+    "/onboarding/:path*",
+    "/team/:path*",
+    "/workspaces/:path*",
   ],
 };

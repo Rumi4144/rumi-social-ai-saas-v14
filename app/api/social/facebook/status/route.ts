@@ -17,7 +17,7 @@ export async function GET(req: Request) {
     if (!saved.pageAccessToken || saved.pageId !== connection.externalId) throw new Error("INVALID_PAGE_TOKEN");
     accessToken = String(saved.pageAccessToken);
   }
-  catch { return reply({ ok: false, message: "Rumi could not read the saved Facebook connection. Try reconnecting; if it persists, contact the administrator." }); }
+  catch { return reply({ ok: false, message: "Rumi could not read the saved Facebook connection. Try reconnecting; if it persists, contact support." }); }
   try {
     const response = await fetch("https://graph.facebook.com/v23.0/me?fields=id,name", {
       headers: { Authorization: `Bearer ${accessToken}` }, cache: "no-store", redirect: "error", signal: AbortSignal.timeout(10000),

@@ -18,6 +18,7 @@ export type WeeklyItem = {
   plannedDate?: string; canChangeDate?: boolean;
   type: string; kind: WeeklyKind; headline: string; caption: string;
   status: string; isReady: boolean; approvalBlockedReason: string | null;
+  sourcePhotoUnavailable?: boolean;
   previewUrl: string | null; mediaUrl: string | null; mediaKind: "image" | "video" | null;
   assetId: string | null; downloadUrl: string | null; platforms: string[];
   needsAttention: boolean; deliveries: WeeklyDelivery[];

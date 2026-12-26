@@ -74,6 +74,8 @@ test('worker saves daily mixed drafts and extras without media jobs, and validat
   const job={id:'job',organizationId:'master-mind',type:'CREATE_EVERYTHING',status:'queued',payload:{campaignId:'campaign',brief:'Mindful change',goal:'education',days:7,dailyPlan:rows,contentPlan:slots,photoSource:'none'}};
   const tx={mediaAsset:{findMany:async()=>[{id:'saved',kind:'ai_image',url:'saved-photo',provider:'openai'}],create:async q=>attached.push(q.data)},contentItem:{update:async q=>{assert.equal(q.data.mediaUrl,'saved-photo');},deleteMany:async()=>{},create:async q=>{items.push(q.data);return {id:'item-'+items.length};}},job:{create:async q=>media.push(q),update:async q=>{result=q.data;}},campaign:{findMany:async()=>[{id:"past"}],update:async()=>{}}};
   const api=load('app/api/jobs/run/route.ts',{
+   '@/lib/publishing/delivery-policy':load('lib/publishing/delivery-policy.ts'),
+   '@/lib/ai/campaign-planner':{planSevenDayCampaign:async()=>({days:Array.from({length:7},(_,i)=>({day:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'][i],postType:'lifestyle',fluxPrompt:'A premium portrait scene with beautiful light, dimensional detail, nuanced color, and open space for a clean headline overlay.',headline:'MAKE ROOM',subheadline:'A little music belongs in everyday life',badgeText:'PLAY MORE',caption:'Discover a calm and creative moment with music today.'}))})},
    '@/lib/weekly/preparation':load('lib/weekly/preparation.ts'),
    '@/lib/weekly/plan':require('./helpers/weekly-load.cjs').load('lib/weekly/plan.ts'),
    'next/server':{NextResponse:{json:(body,options)=>({body,status:options?.status||200})}},openai:class {},'@/lib/ai/image-provider':{ImageRejectedError:class extends Error{},generateImage:async()=>{throw Error('No image expected');},imageConfiguration:()=>({provider:'bfl',model:'flux-3-image-klein'})},
@@ -115,6 +117,8 @@ test('worker saves daily mixed drafts and extras without media jobs, and validat
 for(const route of ['schedule','now']) test(`${route} refuses unfinished reel and presenter drafts before accessing publishing accounts`,async()=>{
  let type='reel_post';
  const api=load(`app/api/publishing/${route}/route.ts`,{
+  '@/lib/publishing/delivery-policy':load('lib/publishing/delivery-policy.ts'),
+  '@/lib/publishing/receipt':load('lib/publishing/receipt.ts'),
   'next/server':{NextResponse:{json:(body,options)=>({body,status:options?.status||200})}},
   '@/lib/prisma':{prisma:{contentItem:{findFirst:async()=>({id:'draft',status:'approved',type,mediaUrl:null})},socialConnection:{findFirst:async()=>{throw Error('must not query provider');}}}},
   '@/lib/auth/context':{tenantContext:async()=>({organizationId:'master-mind'})},

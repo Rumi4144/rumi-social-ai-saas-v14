@@ -1,0 +1,8 @@
+/* TEAM */
+Site: Rumi Social AI
+Contact: rumi@rumiguitars.com
+From: https://rumisocialai.com
+
+/* SITE */
+Standards: HTML5, CSS3, Next.js
+Purpose: Prepare a week of on-brand social posts and reels—ready for your review before anything goes live.

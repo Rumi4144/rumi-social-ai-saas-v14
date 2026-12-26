@@ -20,6 +20,6 @@ export function readAccess(value: unknown): AdminAccess | null {
 }
 export function creationPackageSpec(sub: { plan?: string | null; status?: string | null } | null, access: AdminAccess | null, now = new Date()) {
   const spec = weeklyPackageSpec(sub?.plan, sub?.status);
-  if (access && now.getTime() >= Date.parse(access.expiresAt)) return { ...spec, canGenerate: false, blockReason: "Your creation access has ended. Ask Admin to extend it. Your credits and saved posts are preserved." };
+  if (access && now.getTime() >= Date.parse(access.expiresAt)) return { ...spec, canGenerate: false, blockReason: "Your creation access has ended. Contact support to extend it. Your credits and saved posts are preserved." };
   return spec;
 }

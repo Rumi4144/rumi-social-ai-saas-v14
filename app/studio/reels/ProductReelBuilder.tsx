@@ -103,16 +103,29 @@ export default function ProductReelBuilder({ campaignId, contentItemId, disabled
       {canStart && <>
         <p><strong>{job.cost} Rumi credits total</strong> · 3 generated video scenes. Reusing a saved request does not charge again. Failed scene credits are returned.</p>
         <p className={styles.hint}>AI creates movement from the website photos. Check the finished product’s shape and details before using the reel.</p>
-        {!job.configured && <p>Runway and private video storage need to be connected by your administrator before generation.</p>}
+        {!job.configured && <p>Runway and private video storage still need to be connected. <a href="/contact">Contact support</a>, or prepare a reel from <a href="/extras">Create extra</a>.</p>}
         <label><input type="checkbox" checked={consent} disabled={working || disabled} onChange={event => setConsent(event.target.checked)} /> {job.status === "draft" ? `Create this reel for ${job.cost} Rumi credits` : "Continue this saved reel using its existing credit reservation"}</label>
         <button type="button" disabled={working || disabled || checking || !consent || !job.configured} onClick={() => void generate()}>{working ? "Starting scenes…" : job.status === "draft" ? "Create moving product reel" : "Continue queued scenes"}</button>
       </>}
       {job.status === "ready" && <button type="button" disabled={disabled || working || checking} onClick={() => ready.current(job)}>Open reel with music</button>}
-      {job.error && <p role="status">{job.error}</p>}
+      {job.error && (
+        <p role="alert">
+          {job.error} Check <a href="/billing">Plan &amp; credits</a>, open <a href="/library">Library</a>, or{" "}
+          <a href="/contact">contact support</a>.
+        </p>
+      )}
       {job.status !== "draft" && job.status !== "ready" && <p>Your request is saved. Keep this page open for automatic checks, or return to this post later.</p>}
       {["draft", "ready", "partial"].includes(job.status) && <button type="button" disabled={working || disabled || checking} onClick={() => { checkAbort.current?.abort(); applyWhenReady.current = false; setJob(null); setConsent(false); setMessage(""); requestId.current = undefined; }}>Plan another product reel</button>}
     </>}
     <button type="button" disabled={checking || working || disabled} onClick={() => void check(job?.id || requestId.current)}>{checking ? "Checking…" : "Check saved status"}</button>
-    <p role="status">{message}</p>
+    <p role={/could not|failed|error/i.test(message) ? "alert" : "status"}>
+      {message}
+      {/could not|failed/i.test(message) && (
+        <>
+          {" "}
+          <a href="/billing">Credits</a> · <a href="/library">Library</a> · <a href="/contact">Contact</a>
+        </>
+      )}
+    </p>
   </section>;
 }

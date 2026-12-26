@@ -8,6 +8,7 @@ release commercially ready until the checks below have recorded outcomes.
 
 - `npm test`: unit and service regression suite; no production credentials needed.
 - `npm run production:check`: Prisma schema/client validation, TypeScript and Next production build.
+- `node scripts/verify-publishing-traces.cjs`: after the build, verify that the native TikTok encoder exists and is executable in each publishing route's deployment trace. CI runs this against actual build artifacts.
 - `npm run readiness:check`: **read-only** production configuration and required database-table check.
 - `npm run readiness:check -- --billing`: also require the four subscription price IDs and Stripe webhook credentials.
 - `npm run readiness:check -- --signup`: also require public signup challenge keys and verification-email delivery configuration.

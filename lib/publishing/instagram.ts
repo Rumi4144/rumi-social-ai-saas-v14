@@ -24,7 +24,7 @@ export async function publishInstagram(input: {
     return { response, data };
   };
   const failure = (result: { response: Response; data: any }, fallback: string): PublishResult => ({
-    ok: false, code: result.response.status, error: result.data?.error?.message || fallback,
+    ok: false, retryable: result.response.status === 429 || result.response.status >= 500, code: result.response.status, error: result.data?.error?.message || fallback,
   });
 
   let publicWriteAttempted = false;
@@ -39,13 +39,13 @@ export async function publishInstagram(input: {
     if (appUrl && imageUrl.origin === new URL(appUrl).origin) {
       imageUrl.pathname = imageUrl.pathname.replace(/^\/api\/media\/([^/]+)(?:\/publish)?$/, "/api/media/$1/publish");
     }
-    if (imageUrl.protocol !== "https:") return { ok: false, error: "Instagram requires a public HTTPS image URL." };
+    if (imageUrl.protocol !== "https:") return { ok: false, retryable: false, error: "Instagram requires a public HTTPS image URL." };
     const image = await fetch(imageUrl, { cache: "no-store", signal: AbortSignal.timeout(10000) });
-    if (!image.ok) return { ok: false, code: image.status, error: "INSTAGRAM_IMAGE_UNAVAILABLE" };
+    if (!image.ok) return { ok: false, retryable: image.status === 429 || image.status >= 500, code: image.status, error: "INSTAGRAM_IMAGE_UNAVAILABLE" };
     const bytes = new Uint8Array(await image.arrayBuffer());
-    if (bytes.length > 8 * 1024 * 1024) return { ok: false, error: "Instagram images must be at most 8 MB." };
+    if (bytes.length > 8 * 1024 * 1024) return { ok: false, retryable: false, error: "Instagram images must be at most 8 MB." };
     if (bytes[0] !== 0xff || bytes[1] !== 0xd8 || bytes[2] !== 0xff) {
-      return { ok: false, error: "Instagram requires a JPEG image." };
+      return { ok: false, retryable: false, error: "Instagram requires a JPEG image." };
     }
 
     const container = await api(`${input.accountId}/media`, { image_url: imageUrl.toString(), caption: input.caption }, "POST");
@@ -60,16 +60,21 @@ export async function publishInstagram(input: {
       if (!status.response.ok) return failure(status, "INSTAGRAM_CONTAINER_STATUS_FAILED");
       if (status.data.status_code === "FINISHED") { ready = true; break; }
       if (["ERROR", "EXPIRED"].includes(status.data.status_code)) {
-        return { ok: false, error: status.data.status || `INSTAGRAM_CONTAINER_${status.data.status_code}` };
+        return { ok: false, retryable: false, error: "Instagram could not process this image. Choose another picture and review the new preview." };
       }
       if (attempt < 9) await new Promise((resolve) => setTimeout(resolve, 1000));
     }
-    if (!ready) return { ok: false, error: "INSTAGRAM_IMAGE_PROCESSING_TIMEOUT" };
+    if (!ready) return { ok: false, retryable: true, error: "INSTAGRAM_IMAGE_PROCESSING_TIMEOUT" };
 
     publicWriteAttempted = true;
     const published = await api(`${input.accountId}/media_publish`, { creation_id: containerId }, "POST");
     const mediaId = published.data?.id ? String(published.data.id) : "";
-    if (!published.response.ok) return failure(published, "INSTAGRAM_PUBLISH_FAILED");
+    if (!published.response.ok) {
+      if (published.response.status >= 500 || published.response.status === 408) {
+        return { ok: false, needsReview: true, retryable: false, error: "Instagram did not confirm publication. Check the account before retrying." };
+      }
+      return { ...failure(published, "INSTAGRAM_PUBLISH_FAILED"), retryable: false };
+    }
     if (!mediaId) return { ok: false, needsReview: true, retryable: false, error: "Instagram did not confirm a post reference. Check your account before retrying." };
     console.log("INSTAGRAM_PUBLISHED", JSON.stringify({ accountId: input.accountId, containerId, mediaId }));
 
@@ -85,6 +90,6 @@ export async function publishInstagram(input: {
   } catch {
     return publicWriteAttempted
       ? { ok: false, needsReview: true, retryable: false, error: "Instagram publishing could not be confirmed. Check your account before retrying to avoid a duplicate." }
-      : { ok: false, error: "INSTAGRAM_PROVIDER_REQUEST_FAILED" };
+      : { ok: false, retryable: true, error: "INSTAGRAM_PROVIDER_REQUEST_FAILED" };
   }
 }

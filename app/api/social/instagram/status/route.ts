@@ -13,7 +13,7 @@ export async function GET(req: Request) {
   if (!connection.encryptedToken || !connection.externalId) return reply({ ok: false, message: instagramMessage("disconnected") });
   let accessToken;
   try { accessToken = decryptSecret(connection.encryptedToken); }
-  catch { return reply({ ok: false, message: "Rumi could not read the saved Instagram connection. Try reconnecting; if it persists, contact the administrator." }); }
+  catch { return reply({ ok: false, message: "Rumi could not read the saved Instagram connection. Try reconnecting; if it persists, contact support." }); }
   try {
     const response = await fetch("https://graph.instagram.com/v23.0/me?fields=id,username", {
       headers: { Authorization: `Bearer ${accessToken}` }, cache: "no-store", redirect: "error", signal: AbortSignal.timeout(10000),

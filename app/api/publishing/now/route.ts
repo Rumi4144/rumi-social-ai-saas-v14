@@ -1,3 +1,5 @@
+import { requireDeliveryReceipt } from "@/lib/publishing/receipt";
+import { publicCaption } from "@/lib/publishing/delivery-policy";
 import { TikTokOptions } from "@/lib/tiktok/options";
 import { prepareXPost, XPublishError, type XPost } from "@/lib/x/publishing";
 import { prepareTikTokSettings } from "@/lib/tiktok/prepare";
@@ -12,7 +14,7 @@ import { publishToProvider } from "@/lib/publishing/providers";
 import { approvedContentStatuses, reservedDeliveryStatuses, deliveryMessage } from "@/lib/publishing/eligibility";
 import { z } from "zod";
 
-export const maxDuration = 60;
+export const maxDuration = 300;
 const S = z.object({
   x: z.object({ text: z.string().max(5000), sourceText: z.string().max(5000), approved: z.literal(true) }).optional(),
   tiktok:TikTokOptions.optional(),
@@ -53,6 +55,7 @@ export async function POST(req: Request) {
       );
     }
 
+    if (item.caption && publicCaption(item.caption) !== item.caption) return NextResponse.json({ error: "Remove the production note and review this post before sending." }, { status: 409 });
     if (!approvedContentStatuses.includes(item.status)) {
       return NextResponse.json(
         { error: "Content must be approved before publishing." },
@@ -109,6 +112,8 @@ export async function POST(req: Request) {
     );
 
     const job = await prisma.$transaction(async tx => {
+    const reserved = await tx.publishJob.findFirst({ where: { organizationId: ctx.organizationId, contentItemId: item.id, socialConnectionId: connection.id, status: { in: reservedDeliveryStatuses } } });
+    if (reserved) return null;
     const job = await tx.publishJob.create({
       data: {
         organizationId: ctx.organizationId,
@@ -126,7 +131,8 @@ export async function POST(req: Request) {
     if(connection.provider==="tiktok")await tx.job.create({data:{id:`tiktok_settings_${job.id}`,organizationId:ctx.organizationId,type:"TIKTOK_POST_SETTINGS",status:"ready",payload:tiktokSettings!}});
     if (xPost) await tx.job.create({ data: { id: `x_settings_${job.id}`, organizationId: ctx.organizationId, type: "X_POST_SETTINGS", status: "ready", payload: xPost } });
     return job;
-    });
+    }, { isolationLevel: "Serializable" });
+    if (!job) return NextResponse.json({ error: "This destination already has a delivery. Refresh the queue before trying again." }, { status: 409 });
 
     let result: Awaited<ReturnType<typeof publishToProvider>>;
     try {
@@ -145,6 +151,8 @@ export async function POST(req: Request) {
       await prisma.publishJob.update({ where: { id: job.id }, data: { status: "verification_pending", lastError: message } });
       return NextResponse.json({ ok: false, pending: true, jobId: job.id, message }, { status: 202 });
     }
+
+    result = requireDeliveryReceipt(result);
 
     await prisma.publishAttempt.create({
       data: {
@@ -170,6 +178,12 @@ export async function POST(req: Request) {
       return NextResponse.json({ ok: true, pending: true, jobId: job.id, message: result.error }, { status: 202 });
     }
 
+    // Instagram image retries are only marked safe before media_publish.
+    if (!result.ok && result.retryable === true && connection.provider === "instagram" && !campaignVideoId(item.mediaUrl) && !result.externalId) {
+      const scheduledFor = new Date(Date.now() + 5 * 60 * 1000);
+      await prisma.publishJob.update({ where: { id: job.id }, data: { status: "retry", scheduledFor, lastError: result.error } });
+      return NextResponse.json({ ok: true, pending: true, jobId: job.id, message: "Instagram could not prepare the image. The queue will retry in five minutes." }, { status: 202 });
+    }
     if (!result.ok) {
       await prisma.publishJob.update({
         where: { id: job.id },
@@ -212,6 +226,7 @@ export async function POST(req: Request) {
       externalPostId: result.externalId,
     });
   } catch (error) {
+    if (["P2034", "P2002"].includes((error as {code?:string})?.code || "")) return NextResponse.json({error: "Delivery changed. Refresh the queue before trying again."}, {status:409});
     console.error("PUBLISH_NOW_ERROR", error);
 
     return NextResponse.json(

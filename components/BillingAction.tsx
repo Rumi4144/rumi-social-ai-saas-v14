@@ -13,5 +13,5 @@ export default function BillingAction({ plan, portal = false, disabled = false, 
       window.location.assign(destination.href);
     } catch (error) { setError(error instanceof Error ? error.message : "Checkout is unavailable."); setBusy(false); }
   }
-  return <><button type="button" className="button" disabled={disabled || busy} onClick={open}>{busy ? "Opening…" : children}</button>{error && <p role="alert">{error}</p>}</>;
+  return <><button type="button" className="button" disabled={disabled || busy} onClick={open}>{busy ? "Opening…" : children}</button>{error && <p role="alert">{error} You can try again, open <a href="/usage">Credit activity</a>, or <a href="/contact">contact support</a>.</p>}</>;
 }

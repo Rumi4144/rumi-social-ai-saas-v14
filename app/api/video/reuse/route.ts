@@ -7,7 +7,7 @@ import { apiError } from "@/lib/http/errors";
 const schema=z.object({contentItemId:z.string().min(1),assetId:z.string().min(1)});
 export async function GET(req:Request){try{
   const ctx=await tenantContext();
-    if (!ctx.isSuperAdmin) return NextResponse.json({ error: "The creative library is available in Admin." }, { status: 403 });
+    if (!ctx.isSuperAdmin) return NextResponse.json({ error: "Reuse finished creatives from This Week or Create extra." }, { status: 403 });
     const id=new URL(req.url).searchParams.get("contentItemId");
   const item=await prisma.contentItem.findFirst({where:{id:id||"",campaign:{brand:{organizationId:ctx.organizationId}}},select:{campaign:{select:{brandId:true}}}});
   if(!item)return NextResponse.json({error:"Post not found."},{status:404});
@@ -18,7 +18,7 @@ export async function GET(req:Request){try{
 }catch(e){return apiError(e,"Could not load saved videos.");}}
 export async function POST(req:Request){try{
   const ctx=await tenantContext();
-    if (!ctx.isSuperAdmin) return NextResponse.json({ error: "Creative controls are available in Admin. Request a change from This Week." }, { status: 403 });if(ctx.role==="viewer")return NextResponse.json({error:"Your role cannot change posts."},{status:403});
+    if (!ctx.isSuperAdmin) return NextResponse.json({ error: "This creative change needs a closer look. Request a change from This Week, or contact support." }, { status: 403 });if(ctx.role==="viewer")return NextResponse.json({error:"Your role cannot change posts."},{status:403});
   const parsed=schema.safeParse(await req.json());if(!parsed.success)return NextResponse.json({error:"Choose a saved video and destination post."},{status:400});const p=parsed.data;
   const result=await prisma.$transaction(async tx=>{
     const item=await tx.contentItem.findFirst({where:{id:p.contentItemId,campaign:{brand:{organizationId:ctx.organizationId}}},include:{campaign:{select:{brandId:true}}}});

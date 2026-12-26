@@ -14,7 +14,7 @@ function fixture(env={OPENAI_API_KEY:'test',BFL_API_KEY:'test'}){
  }};
  function load(file){const module={exports:{}};vm.runInNewContext(ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true}}).outputText,{
   module,exports:module.exports,process:{env},URL,Buffer,AbortSignal,setTimeout,Date,
-  require:n=>n==='@/lib/prisma'?{prisma}:n==='./image-models'?load('lib/ai/image-models.ts'):n==='@/lib/reels/public-fetch'?{fetchPublicBytes:async()=>{downloads++;if(faults.download)throw Error('download');return{bytes:png(),contentType:'image/png'};}}:require(n),
+  require:n=>n==='@/lib/prisma'?{prisma}:n==='./image-models'?load('lib/ai/image-models.ts'):n==='./ad-compositor'?load('lib/ai/ad-compositor.ts'):n==='@/lib/reels/public-fetch'?{fetchPublicBytes:async()=>{downloads++;if(faults.download)throw Error('download');return{bytes:png(),contentType:'image/png'};}}:require(n),
   fetch:async(url,options)=>{
    if(options.method==='POST'){
     assert.equal(url,'https://api.openai.com/v1/images/generations');assert.equal(options.headers.Authorization,'Bearer test');
@@ -72,7 +72,7 @@ test('a transient persistence failure retries only saving the purchased bytes',a
  const f=fixture();f.faults.save=1;await f.api.generateImage(input);await f.api.generateImage(input);assert.equal(f.submissions.length,1);assert.equal(f.counters().saves,2);
 });
 test('persistent storage failure preserves the claim and never repurchases',async()=>{
- const f=fixture();f.faults.save=2;await assert.rejects(f.api.generateImage(input),f.api.ImagePendingError);await assert.rejects(f.api.generateImage(input),f.api.ImagePendingError);assert.equal(f.submissions.length,1);
+ const f=fixture();f.faults.save=2;await assert.rejects(f.api.generateImage(input),/Image request saved/);await assert.rejects(f.api.generateImage(input),/Image request saved/);assert.equal(f.submissions.length,1);
 });
 test('completed photos recover even with credentials removed or from a previous model',async()=>{
  const f=fixture();await f.api.generateImage(input);delete f.env.OPENAI_API_KEY;assert.equal((await f.api.generateImage(input)).quality,'medium');assert.equal(f.submissions.length,1);

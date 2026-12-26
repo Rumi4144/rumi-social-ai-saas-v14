@@ -5,6 +5,7 @@ import PostDeliveryStatus from "@/components/PostDeliveryStatus";
 import { deliveryMessage, deliveryUrl, type ExistingDelivery } from "@/lib/publishing/eligibility";
 import XCaptionReview, { useXCaptionReview } from "@/components/XCaptionReview";
 import YouTubePostOptions from "@/components/YouTubePostOptions";
+import styles from "@/components/PostOptions.module.css";
 
 export default function PublishingActions({
   contentItemId,
@@ -138,24 +139,42 @@ export default function PublishingActions({
 
   if (existingDelivery) {
     const url = existingDelivery.status === "published" ? deliveryUrl(isX ? "x" : isYouTube ? "youtube" : "", existingDelivery.externalPostId) : null;
-    return <div style={{ marginTop: 16 }}><p><strong>{destination}</strong>: {deliveryMessage(existingDelivery.status)}</p>{url && <p><a href={url} target="_blank" rel="noreferrer">{isYouTube ? "View YouTube video" : "View X post"}</a></p>}</div>;
+    const state = existingDelivery.status === "published" ? "done" : existingDelivery.status === "failed" || existingDelivery.status === "verification_pending" ? "attention" : existingDelivery.status === "scheduled" ? "ready" : "pending";
+    return (
+      <div className={styles.confirm}>
+        <div className={styles.delivery} aria-label="Delivery status">
+          <article className={styles.deliveryRow} data-state={state}>
+            <span className={styles.deliveryBadge} data-state={state}>
+              {existingDelivery.status === "published" ? "Posted" : existingDelivery.status === "scheduled" ? "Scheduled" : existingDelivery.status === "failed" ? "Failed" : "Pending"}
+            </span>
+            <div className={styles.deliveryBody}>
+              <strong>{destination}</strong>
+              <p>{deliveryMessage(existingDelivery.status)}</p>
+              {url && <p><a href={url} target="_blank" rel="noreferrer">{isYouTube ? "View YouTube video" : "View X post"}</a></p>}
+            </div>
+          </article>
+        </div>
+      </div>
+    );
   }
 
   return (
-    <div style={{ marginTop: "16px" }}>
+    <div className={styles.panel} style={{ marginTop: 16 }}>
       {isX && !completed && <XCaptionReview state={xCaption} disabled={busy} />}
       {isYouTube && <YouTubePostOptions disabled={busy || completed} privacy={privacy} onPrivacyChange={setPrivacy} madeForKids={madeForKids} onMadeForKidsChange={setMadeForKids} synthetic={synthetic} onSyntheticChange={setSynthetic} certified={certified} onCertifiedChange={setCertified} />}
       <button
         type="button"
+        className={styles.submit}
         disabled={busy || completed || (isX && !xCaption.ready)}
         onClick={publishNow}
       >
         {busy ? "Working..." : `${isYouTube ? "Upload to" : isX ? "Approve and publish to" : "Publish to"} ${destination}`}
       </button>
 
-      <div style={{ marginTop: "12px" }}>
+      <div style={{ marginTop: 12, display: "grid", gap: 8 }}>
         <input
           type="datetime-local"
+          className={styles.scheduleTime}
           disabled={busy || completed}
           value={scheduledFor}
           onChange={(e) =>
@@ -167,13 +186,20 @@ export default function PublishingActions({
           type="button"
           disabled={busy || completed || !scheduledFor || (isX && !xCaption.ready)}
           onClick={schedulePost}
-          style={{ marginLeft: "8px" }}
         >
           {isX ? "Approve and schedule" : "Schedule"}
         </button>
       </div>
 
-      <p role="status" aria-live="polite" style={{ marginTop: "10px", minHeight: "3em" }}>{message}</p>
+      {message && (
+        <p
+          role="status"
+          aria-live="polite"
+          className={completed ? styles.success : /fail|error|could not|not scheduled|must be|confirm|review|choose/i.test(message) ? styles.errorAlert : styles.helper}
+        >
+          {message}
+        </p>
+      )}
       {postUrl && <p><a href={postUrl} target="_blank" rel="noreferrer">{isYouTube ? "View YouTube video" : "View X post"}</a></p>}
       {watchDelivery && <PostDeliveryStatus contentItemId={contentItemId} />}
     </div>

@@ -59,7 +59,7 @@ export async function designChoices(ctx: Context, id: string, input: { expectedM
 export async function changeDesign(ctx: Context, id: string, input: { expectedMediaUrl: string; layout: string }) {
   if (!isWeeklyDesign(input.layout)) throw new PictureError("Choose a design from the library.", 400);
   const snapshot = await designSnapshot(ctx, id, input.expectedMediaUrl), { item, creative, meta, recipe } = snapshot;
-  if (recipe.designStyle === input.layout) throw new PictureError("That is already this ad’s design. Choose another layout.", 400);
+  if (recipe.designStyle === input.layout) throw new PictureError("That is already this post’s design. Choose another layout.", 400);
   const updatedRecipe = { ...recipe, designStyle: input.layout };
   const jpeg = await svgToPublishJpeg(renderSocialSvg({ ...updatedRecipe, imageUrl: snapshot.imageUrl, designFonts: snapshot.designFonts }));
   return prisma.$transaction(async tx => {

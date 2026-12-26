@@ -54,7 +54,7 @@ const requests = [], errors = []; let saved = { ...item }, rejectSave = false;
  await dialog.getByRole('alert').waitFor(); assert.equal(saved.status, 'approved'); assert.equal(saved.mediaUrl, '/api/media/original');
  assert.equal(await card.locator('img').first().getAttribute('src'), '/api/media/original');
  rejectSave = false; await dialog.getByRole('button', { name: 'Use this picture' }).click();
- await card.getByText('Picture replaced. Review the updated ad, then approve it again.', { exact: true }).waitFor();
+ await card.getByText('Picture replaced. Review the updated post, then approve it again.', { exact: true }).waitFor();
  await card.getByRole('button', { name: 'Approve post', exact: true }).waitFor();
  assert.equal(await dialog.isVisible(), false); assert.equal(saved.caption, item.caption); assert.equal(saved.plannedDate, '2026-11-06');
  assert.equal(requests[1].assetId, 'saved-photo'); assert.equal(requests[1].expectedMediaUrl, '/api/media/original');

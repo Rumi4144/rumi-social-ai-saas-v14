@@ -14,7 +14,7 @@
   "crons": [
     {
       "path": "/api/cron/weekly",
-      "schedule": "*/3 * * * *"
+      "schedule": "* * * * *"
     },
     {
       "path": "/api/cron/publish",

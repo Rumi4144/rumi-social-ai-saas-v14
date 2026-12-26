@@ -17,7 +17,7 @@ const reply = (data: unknown, status = 200) => NextResponse.json(data, { status,
 export async function POST(req: Request) {
   try {
     const ctx = await tenantContext();
-    if (!ctx.isSuperAdmin) return NextResponse.json({ error: "Creative controls are available in Admin. Request a change from This Week." }, { status: 403 });
+    if (!ctx.isSuperAdmin) return NextResponse.json({ error: "This creative change needs a closer look. Request a change from This Week, or contact support." }, { status: 403 });
     if (ctx.role === "viewer") return reply({ error: "Your workspace role cannot generate videos." }, 403);
     if (Number(req.headers.get("content-length")) > 3_100_000) return reply({ error: "The image is too large. Choose an image under 2 MB." }, 413);
     const parsed = S.safeParse(await req.json());
@@ -25,7 +25,7 @@ export async function POST(req: Request) {
     const p = parsed.data;
     const existing = await prisma.job.findFirst({ where: { id: p.requestId, organizationId: ctx.organizationId, type: "RUNWAY_VIDEO" } });
     if (existing) return reply({ job: videoSummary(existing) });
-    if (!runwayConfigured()) return reply({ error: "Runway setup is not complete. Your administrator must connect Runway and private video storage." }, 503);
+    if (!runwayConfigured()) return reply({ error: "Runway video setup is not complete yet. Contact support, or create a reel from Create extra." }, 503);
     let imageUrl = p.imageUrl || "";
     if (p.assetId) {
       const asset = await prisma.mediaAsset.findFirst({ where: { id: p.assetId, organizationId: ctx.organizationId, status: "ready", kind: { in: ["ai_image", "social_creative"] } } });

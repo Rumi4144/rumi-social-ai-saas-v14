@@ -10,11 +10,11 @@ const schema = z.object({ plan: z.enum(PACKAGE_KEYS) }).strict();
 export async function POST(req: Request) {
   try {
     const ctx = await tenantContext();
-    if (!canManageBilling(ctx.role, ctx.isSuperAdmin)) return NextResponse.json({ error: "Only the workspace owner or administrator can change billing." }, { status: 403 });
+    if (!canManageBilling(ctx.role, ctx.isSuperAdmin)) return NextResponse.json({ error: "Only the workspace owner can change billing." }, { status: 403 });
     const parsed = schema.safeParse(await req.json());
     if (!parsed.success) return NextResponse.json({ error: "Choose a listed plan." }, { status: 400 });
     const plan = parsed.data.plan, price = configuredPlanPrice(plan);
-    if (!process.env.STRIPE_SECRET_KEY?.trim() || !process.env.STRIPE_WEBHOOK_SECRET?.trim() || !price) return NextResponse.json({ error: "Online checkout for this plan is not configured yet. Contact support." }, { status: 503 });
+    if (!process.env.STRIPE_SECRET_KEY?.trim() || !process.env.STRIPE_WEBHOOK_SECRET?.trim() || !price?.trim()) return NextResponse.json({ error: "Online checkout for this plan is not configured yet. Contact support." }, { status: 503 });
     const sub = await prisma.subscription.findUnique({ where: { organizationId: ctx.organizationId } });
     if (!sub) return NextResponse.json({ error: "Workspace subscription not found." }, { status: 404 });
     if (sub.stripeSubscriptionId && !["canceled", "incomplete_expired"].includes(sub.status)) return NextResponse.json({ error: "Use Manage subscription to change your existing plan." }, { status: 409 });

@@ -558,7 +558,10 @@ export default function Create() {
               </div>
 
               {importError && (
-                <p className="status">{importError}</p>
+                <p className="status" role="alert">
+                  {importError} Try another page, open <a href="/brand">Brand Brain</a>, browse{" "}
+                  <a href="/library">Library</a>, or <a href="/contact">contact support</a>.
+                </p>
               )}
 
               {productTitle && (
@@ -727,7 +730,7 @@ export default function Create() {
 
           <p style={{ opacity: 0.65, marginTop: 8 }}>
             <span style={{ color: "#dc2626", fontWeight: 700 }}>
-            Campaign Director will prepare a {days}-day campaign.
+            Rumi will prepare a {days}-day campaign draft for your review.
           </span>
           </p>
         </div>
@@ -989,6 +992,19 @@ export default function Create() {
       </fieldset>
       {status && <p className="status" role="status">{status}</p>}
       </GuidedFlow>
+      <p>
+        <a href="/dashboard">← This Week</a>
+        {" · "}
+        <a href="/extras">Create extra</a>
+        {" · "}
+        <a href="/campaigns">Campaigns</a>
+        {" · "}
+        <a href="/library">Library</a>
+        {" · "}
+        <a href="/brand">Brand Brain</a>
+        {" · "}
+        <a href="/contact">Contact</a>
+      </p>
     </>
   );
 }

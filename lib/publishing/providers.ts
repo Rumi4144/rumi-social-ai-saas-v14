@@ -1,3 +1,4 @@
+import { socialCaption } from "@/lib/extras/zoe";
 import { publishTikTokVideo } from "./tiktok";
 import { publishX } from "./x";
 import { publishGoogleBusiness } from "./google-business";
@@ -35,6 +36,7 @@ export async function publishToProvider(input: {
   contentItemId?: string;
   publishJobId?: string;
 }): Promise<PublishResult> {
+  if (input.contentItemId?.endsWith("-zoe-post")) input = { ...input, caption: socialCaption(input.platform,input.caption) };
   if (input.platform.toLowerCase() === "x") return publishX(input);
   if(input.platform.toLowerCase()==="tiktok"){const assetId=campaignVideoId(input.mediaUrl);return assetId?publishTikTokVideo({...input,assetId}):{ok:false,retryable:false,error:"Select a finished MP4 reel for TikTok."};}
   if (input.platform.toLowerCase() === "google_business") return publishGoogleBusiness(input);
