@@ -1,3 +1,4 @@
+import { requireDeliveryReceipt } from "@/lib/publishing/receipt";
 import { publicCaption } from "@/lib/publishing/delivery-policy";
 import { TikTokOptions } from "@/lib/tiktok/options";
 import { prepareXPost, XPublishError, type XPost } from "@/lib/x/publishing";
@@ -150,6 +151,8 @@ export async function POST(req: Request) {
       await prisma.publishJob.update({ where: { id: job.id }, data: { status: "verification_pending", lastError: message } });
       return NextResponse.json({ ok: false, pending: true, jobId: job.id, message }, { status: 202 });
     }
+
+    result = requireDeliveryReceipt(result);
 
     await prisma.publishAttempt.create({
       data: {

@@ -1,3 +1,4 @@
+import { requireDeliveryReceipt } from "@/lib/publishing/receipt";
 import { publicCaption } from "@/lib/publishing/delivery-policy";
 import { prisma } from "@/lib/prisma";
 import { publishToProvider } from "@/lib/publishing/providers";
@@ -106,6 +107,8 @@ export async function processDuePublishJob() {
     await prisma.publishJob.update({ where: { id: job.id }, data: { status: "verification_pending", lastError: error } });
     return { status: "verification_pending" as const, jobId: job.id, attempt, error };
   }
+
+  result = requireDeliveryReceipt(result);
 
   await prisma.publishAttempt.create({
     data: {

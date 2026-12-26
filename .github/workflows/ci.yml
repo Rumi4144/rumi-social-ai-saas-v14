@@ -35,6 +35,7 @@ jobs:
           TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/rumi
       - run: npm run typecheck
       - run: npm run build
+      - run: node scripts/verify-publishing-traces.cjs
   reels-browser:
     runs-on: ubuntu-latest
     steps:

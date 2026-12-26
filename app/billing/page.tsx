@@ -49,7 +49,7 @@ export default async function Billing() {
             <Link href="/contact">contact support</Link>.
           </p>
         )}
-        {!process.env.STRIPE_SECRET_KEY && allowed && (
+        {(!process.env.STRIPE_SECRET_KEY?.trim() || !process.env.STRIPE_WEBHOOK_SECRET?.trim()) && allowed && (
           <p style={warnStyle} role="status">
             Online checkout is not available yet. <Link href="/contact">Contact support</Link> if you need a plan change.
             Your existing credits and saved posts stay available.
@@ -67,7 +67,7 @@ export default async function Billing() {
         </section>
         {PACKAGE_KEYS.map((key) => {
           const pack = PACKAGE_CATALOG[key];
-          const configured = Boolean(process.env.STRIPE_SECRET_KEY && configuredPlanPrice(key));
+          const configured = Boolean(process.env.STRIPE_SECRET_KEY?.trim() && process.env.STRIPE_WEBHOOK_SECRET?.trim() && configuredPlanPrice(key)?.trim());
           return (
             <section className="card" key={key}>
               <h2>{pack.label}</h2>

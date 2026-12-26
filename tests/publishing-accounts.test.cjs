@@ -164,3 +164,11 @@ test('a provider accepted receipt needing review stays reserved and visible with
  assert.equal((await f.run('now')).status,202);assert.equal(f.jobs[0].status,'verification_pending');assert.equal(f.jobs[0].externalPostId,'accepted-post');
  assert.equal((await f.run('now')).status,202);assert.equal(f.calls.length,1);
 });
+
+
+test('an immediate provider success without a receipt requires review instead of claiming publication',async()=>{
+ const f=fixture({result:{ok:true}});
+ const response=await f.run('now');assert.equal(response.status,202);
+ assert.equal((await response.json()).pending,true);assert.equal(f.jobs[0].status,'verification_pending');
+ assert.equal(f.item.status,'approved');assert.equal((await f.run('now')).status,202);assert.equal(f.calls.length,1);
+});
