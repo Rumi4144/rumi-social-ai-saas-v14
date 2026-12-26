@@ -46,6 +46,7 @@ export default async function AdminPage() {
   });
 
   const pendingRequests = await prisma.job.count({ where: { type: "CONTENT_CHANGE_REQUEST", status: "pending" } });
+  const pendingBilling = await prisma.job.count({ where: { type: "BILLING_REVIEW", status: "pending" } });
 
   const totals = organizations.reduce(
     (acc, org) => {
@@ -130,6 +131,12 @@ export default async function AdminPage() {
       </section>
 
       <AdminCreateOrganization />
+
+      <section className="card" style={{ marginTop: 24, borderColor: pendingBilling ? "#cf9b3d" : undefined }}>
+        <h2>Billing review · {pendingBilling} pending</h2>
+        <p>Review payment failures, refunds, disputes, fraud warnings and subscription price configuration.</p>
+        <Link className="button" href="/admin/billing">Review billing notices →</Link>
+      </section>
 
       <AdminOrganizationGrid organizations={organizations} />
     </>

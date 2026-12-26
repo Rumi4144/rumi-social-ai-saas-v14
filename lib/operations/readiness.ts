@@ -1,3 +1,5 @@
+import { stripeBillingConfigurationValid } from "../billing/mode";
+
 export type ReadinessEnvironment = Record<string, string | undefined>;
 export const REQUIRED_TABLES = [
   "User", "Organization", "Membership", "Brand", "Campaign", "ContentItem",
@@ -30,6 +32,7 @@ export function configurationChecks(env: ReadinessEnvironment, billing = false, 
   if (billing) {
     for (const name of ["STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET", "STRIPE_STARTER_PRICE_ID", "STRIPE_CREATOR_PRICE_ID", "STRIPE_BUSINESS_PRICE_ID", "STRIPE_AGENCY_PRICE_ID"])
       checks[name] = Boolean(env[name]?.trim()) && !placeholder.test(env[name]!);
+    checks.STRIPE_BILLING_MODE = stripeBillingConfigurationValid(env);
   }
   if (signup) {
     for (const name of ["TURNSTILE_SITE_KEY", "TURNSTILE_SECRET_KEY", "RESEND_API_KEY"])

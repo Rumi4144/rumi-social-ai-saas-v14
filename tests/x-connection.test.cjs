@@ -21,10 +21,11 @@ function fixture() {
     count: async ({ where }) => [...map.values()].filter(row => matches(row, where)).length,
     create: async ({ data }) => { data = { id: crypto.randomUUID(), ...data }; assert.ok(!map.has(data.id)); map.set(data.id, { createdAt: new Date(), ...data }); return map.get(data.id); },
     upsert: async ({ where, create, update }) => { if (map.has(where.id)) Object.assign(map.get(where.id), update); else map.set(where.id, { createdAt: new Date(), ...create }); return map.get(where.id); },
+    update: async ({ where, data }) => Object.assign(map.get(where.id), data),
     updateMany: async ({ where, data }) => { let count = 0; for (const row of map.values()) if (matches(row, where)) { Object.assign(row, data); count++; } return { count }; },
     deleteMany: async ({ where }) => { let count = 0; for (const [id, row] of map) if (matches(row, where)) { map.delete(id); count++; } return { count }; },
   });
-  const prisma = { publishJob: model(publishes), job: model(jobs), socialConnection: model(connections), organization: model(organizations), auditLog: model(audits), user: { findUnique: async () => ({ id: ctx.userId, isSuperAdmin: ctx.isSuperAdmin }) }, $transaction: async run => run(prisma) };
+  const prisma = { $executeRaw: async () => {}, subscription: { findUnique: async () => ({plan: ctx.plan || "business", status: ctx.subscriptionStatus || "active"}) }, publishJob: model(publishes), job: model(jobs), socialConnection: model(connections), organization: model(organizations), auditLog: model(audits), user: { findUnique: async () => ({ id: ctx.userId, isSuperAdmin: ctx.isSuperAdmin }) }, $transaction: async run => run(prisma) };
   const reply = response => {
     response.savedCookies = new Map();
     response.cookies = { set: (name, value, options) => response.savedCookies.set(name, { value, options }) };
@@ -375,4 +376,15 @@ test('X developer setup is visible only in Master Admin and never echoes saved s
   const customer = render(await f.load('app/settings/x/page.tsx').default(query));
   assert.match(customer, /href="\/admin\/social-apps"/);
   assert.ok(!customer.includes('name="clientSecret"')); assert.ok(!customer.includes('name="clientId"'));
+});
+
+test('X callback applies the shared account cap and revokes an unused over-limit authorization', async () => {
+  const f = fixture(); f.ctx.plan = 'starter'; await f.configure();
+  f.connections.set('page', { id: 'page', organizationId: 'org', provider: 'facebook', externalId: 'page', status: 'connected', encryptedToken: 'page-unchanged' });
+  f.connections.set('ig', { id: 'ig', organizationId: 'org', provider: 'instagram', externalId: 'ig', status: 'connected', encryptedToken: 'ig-unchanged' });
+  const attempt = await f.start();
+  assert.match(location(await f.callback(attempt.url.searchParams.get('state'))), /reason=plan_limit/);
+  assert.equal(linked(f).length, 0);
+  assert.equal(f.connections.get('page').encryptedToken, 'page-unchanged'); assert.equal(f.connections.get('ig').encryptedToken, 'ig-unchanged');
+  assert.equal(f.calls.filter(call => call.url.endsWith('/revoke')).length, 2);
 });

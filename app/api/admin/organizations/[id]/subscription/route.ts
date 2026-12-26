@@ -9,7 +9,7 @@ import { accessGrant, accessRecordId } from "@/lib/billing/admin-access";
 const S = z.object({
   accessDuration: z.enum(["week", "month", "ongoing", "trial", "keep", "past_due", "canceled"]).optional(),
   plan: z.enum(["starter", "creator", "business", "agency", "pro", "enterprise"]),
-  status: z.enum(["trialing", "active", "past_due", "canceled"]),
+  status: z.enum(["trialing", "active", "past_due", "canceled", "billing_review"]),
   credits: z.number().int().min(0).max(1000000),
 });
 

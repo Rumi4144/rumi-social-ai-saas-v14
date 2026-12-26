@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { WorkspacePlanLimitError } from "@/lib/billing/workspace-limits";
 import { prisma } from "@/lib/prisma";
 import { decryptSecret } from "@/lib/security/crypto";
 import { tenantContext } from "@/lib/auth/context";
@@ -27,10 +28,11 @@ export async function POST(req: Request) {
       if (selectedPages.some(page => !page)) throw new Error("PAGE_NOT_AVAILABLE");
       const consumed = await tx.job.updateMany({ where: { id: job.id, organizationId: ctx.organizationId, type: FACEBOOK_SELECTION_TYPE, status: "pending" }, data: { status: "completed", progress: 100, payload: {} } });
       if (consumed.count !== 1) throw new Error("SESSION_CANCELLED");
-      for (const page of selectedPages) await saveFacebookPage(tx, ctx.organizationId, payload, page!);
+      for (const page of selectedPages) await saveFacebookPage(tx, ctx.organizationId, payload, page!, ctx.isSuperAdmin);
     });
     return NextResponse.redirect(new URL("/settings?facebook=connected", appUrl), 303);
-  } catch {
+  } catch (error) {
+    if (error instanceof WorkspacePlanLimitError) reason = "plan_limit";
     return NextResponse.redirect(new URL(`/settings?facebook=error&reason=${reason}`, appUrl), 303);
   }
 }

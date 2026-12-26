@@ -1,4 +1,5 @@
 import { saveProviderAccount } from "@/lib/social/save-account";
+import { WorkspacePlanLimitError } from "@/lib/billing/workspace-limits";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { encryptSecret } from "@/lib/security/crypto";
@@ -124,7 +125,7 @@ export async function GET(req: Request) {
 
     const encryptedToken = encryptSecret(tokenBundle);
 
-    await saveProviderAccount(state.organizationId, "youtube", String(channel.id), channel.snippet?.title || "YouTube", encryptedToken);
+    await saveProviderAccount(state.organizationId, "youtube", String(channel.id), channel.snippet?.title || "YouTube", encryptedToken, !!oauthUser?.isSuperAdmin);
 
     return NextResponse.redirect(
       `${appUrl}/settings?youtube=connected`
@@ -135,7 +136,7 @@ export async function GET(req: Request) {
     const message =
       error instanceof Error ? error.message : "UNKNOWN_ERROR";
 
-    const reason = message.startsWith("YOUTUBE_TOKEN_EXCHANGE_FAILED")
+    const reason = error instanceof WorkspacePlanLimitError ? "plan_limit" : message.startsWith("YOUTUBE_TOKEN_EXCHANGE_FAILED")
       ? "token_exchange"
       : message.startsWith("YOUTUBE_CHANNEL_FAILED")
       ? "channel"

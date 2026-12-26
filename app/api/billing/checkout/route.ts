@@ -6,6 +6,7 @@ import { tenantContext } from "@/lib/auth/context";
 import { apiError } from "@/lib/http/errors";
 import { PACKAGE_KEYS, PACKAGE_CATALOG, configuredPlanPrice } from "@/lib/billing/packages";
 import { canManageBilling, billingBaseUrl } from "@/lib/billing/access";
+import { stripeBillingConfigurationValid, stripeObjectMatchesBillingMode } from "@/lib/billing/mode";
 const schema = z.object({ plan: z.enum(PACKAGE_KEYS) }).strict();
 export async function POST(req: Request) {
   try {
@@ -14,13 +15,13 @@ export async function POST(req: Request) {
     const parsed = schema.safeParse(await req.json());
     if (!parsed.success) return NextResponse.json({ error: "Choose a listed plan." }, { status: 400 });
     const plan = parsed.data.plan, price = configuredPlanPrice(plan);
-    if (!process.env.STRIPE_SECRET_KEY?.trim() || !process.env.STRIPE_WEBHOOK_SECRET?.trim() || !price?.trim()) return NextResponse.json({ error: "Online checkout for this plan is not configured yet. Contact support." }, { status: 503 });
+    if (!stripeBillingConfigurationValid() || !process.env.STRIPE_WEBHOOK_SECRET?.trim() || !price?.trim()) return NextResponse.json({ error: "Online checkout for this plan is not configured yet. Contact support." }, { status: 503 });
     const sub = await prisma.subscription.findUnique({ where: { organizationId: ctx.organizationId } });
     if (!sub) return NextResponse.json({ error: "Workspace subscription not found." }, { status: 404 });
     if (sub.stripeSubscriptionId && !["canceled", "incomplete_expired"].includes(sub.status)) return NextResponse.json({ error: "Use Manage subscription to change your existing plan." }, { status: 409 });
-    const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
+    const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!);
     const actualPrice = await stripe.prices.retrieve(price);
-    if (!actualPrice.active || actualPrice.currency !== "usd" || actualPrice.unit_amount !== PACKAGE_CATALOG[plan].priceUsd * 100 || actualPrice.recurring?.interval !== "month" || actualPrice.recurring.interval_count !== 1) return NextResponse.json({ error: "This plan’s checkout price needs configuration. No charge was made." }, { status: 503 });
+    if (!stripeObjectMatchesBillingMode(actualPrice.livemode) || !actualPrice.active || actualPrice.type !== "recurring" || actualPrice.billing_scheme !== "per_unit" || actualPrice.transform_quantity || actualPrice.custom_unit_amount || actualPrice.currency !== "usd" || actualPrice.unit_amount !== PACKAGE_CATALOG[plan].priceUsd * 100 || actualPrice.recurring?.usage_type !== "licensed" || actualPrice.recurring.interval !== "month" || actualPrice.recurring.interval_count !== 1) return NextResponse.json({ error: "This plan’s checkout price needs configuration. No charge was made." }, { status: 503 });
     const customer = sub.stripeCustomerId || (await stripe.customers.create({ metadata: { organizationId: ctx.organizationId }, name: ctx.organization.name }, { idempotencyKey: `rumi-customer-${ctx.organizationId}` })).id;
     if (!sub.stripeCustomerId) await prisma.subscription.update({ where: { organizationId: ctx.organizationId }, data: { stripeCustomerId: customer } });
     const base = billingBaseUrl();

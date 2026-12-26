@@ -56,6 +56,13 @@ When enabling paid checkout, verify Stripe live/test mode matches the release,
 price amounts match the in-app catalog, webhook signatures succeed, replayed
 paid events grant credits once, and a real subscription cancellation preserves
 saved content. Use Stripe test mode and a staging workspace before live charges.
+Vercel Production requires live Stripe secret/restricted keys and live prices;
+Preview and Development require test keys and test prices. The billing preflight
+checks this as `STRIPE_BILLING_MODE`. Outside Vercel, billing defaults to test;
+set `STRIPE_BILLING_MODE=live` only on an intended live deployment. This setting
+cannot override Vercel's production/preview boundary, and `NODE_ENV=production`
+alone does not select live billing. Webhook handlers must reject signed events
+whose `livemode` differs from the deployment before recording or granting them.
 Verify password-reset email delivery and signup abuse controls with the configured
 email/Turnstile providers. New public signups receive a 30-minute verification link. A pending registration
 uses the existing Job table; no user, workspace or trial credits are created
@@ -63,6 +70,43 @@ until an explicit same-origin confirmation POST claims that link atomically.
 GET requests and mail scanners cannot consume it. Existing accounts retain
 access. Resend delivery and a verified sender must be configured; otherwise new
 signup fails closed. Turnstile remains a separate bot-protection requirement.
+
+### Billing failure and risk review
+
+After deploying the billing review handlers, configure the Stripe destination for
+these ten events (do not enable them against an older deployment):
+`checkout.session.completed`, `checkout.session.async_payment_succeeded`,
+`invoice.paid`, `invoice.payment_failed`, `customer.subscription.created`,
+`customer.subscription.updated`, `customer.subscription.deleted`,
+`charge.dispute.created`, `charge.refunded`, and
+`radar.early_fraud_warning.created`.
+
+The handler verifies signatures and environment mode, then resolves subscriptions
+by stored Stripe subscription/customer IDs before a guarded metadata fallback.
+Risk events retrieve the Charge and Invoice using the existing pinned
+`2025-02-24.acacia` API shape. One-time credit purchases resolve through their
+Checkout Session and stored credit-grant/ledger reference first. Restricted
+Stripe keys therefore need read access to Charges, PaymentIntents, Invoices,
+Subscriptions and Checkout Sessions alongside the existing checkout permissions.
+No refund, cancellation or dispute-write permission is used by these handlers.
+
+Failed payments synchronize the **current** Stripe subscription status without
+granting credits. Refunds, disputes and fraud warnings create a transactional,
+tenant-bound `BILLING_REVIEW` job and audit record; they do not automatically
+refund money, reverse credits or cancel access. Super administrators review these
+under **Control Center → Billing Review**, inspect the Stripe resource, record
+their action, then acknowledge the notice. Acknowledgement changes only the
+review state and audit trail. The financial response policy remains an operator
+decision, and no review-notification emails are sent by this workflow.
+
+An active subscription must contain exactly one configured Rumi plan at quantity
+one. Unknown prices, multiple items or changed quantities put weekly creation on
+hold (`billing_review`), preserve existing credits/content, and leave the event
+unprocessed with HTTP 500 for retry. Correct the Stripe/configured price mapping
+and replay the event; marking its notice reviewed does not itself restore access
+or grant credits. Replay and risk-event arrival cannot create a second review
+record for the same event and kind. Ordinary generation dispatchers exclude this
+review job type.
 
 ## Database initialization and recovery
 

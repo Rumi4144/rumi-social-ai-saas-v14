@@ -7,7 +7,14 @@ const vm = require('node:vm');
 const ts = require('typescript');
 const moduleState = { exports: {} };
 const source = fs.readFileSync(path.join(__dirname, '../lib/operations/readiness.ts'), 'utf8');
-vm.runInNewContext(ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, { module: moduleState, exports: moduleState.exports, URL, Set });
+const modeModule = { exports: {} };
+const modeSource = fs.readFileSync(path.join(__dirname, '../lib/billing/mode.ts'), 'utf8');
+const compile = value => ts.transpileModule(value, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
+vm.runInNewContext(compile(modeSource), { module: modeModule, exports: modeModule.exports });
+vm.runInNewContext(compile(source), { module: moduleState, exports: moduleState.exports, URL, Set, require: name => {
+  if (name === '../billing/mode') return modeModule.exports;
+  throw new Error('Unsupported preflight module');
+} });
 const { configurationChecks, missingTables } = moduleState.exports;
 async function main() {
   const checks = configurationChecks(process.env, process.argv.includes('--billing'), process.argv.includes('--signup'));

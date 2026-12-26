@@ -23,12 +23,14 @@ test('aliases resolve consistently; alternate mix never exceeds paid slots or vi
   assert.equal(catalog.planFromPrice('unconfigured-price', {}), null);
 });
 function billingFixture() {
-  let state = { sub: { organizationId: 'org', credits: 8, stripeCustomerId: 'cus', stripeSubscriptionId: 'sub', status: 'active' }, grants: [], events: {}, ledgers: [] }, tail = Promise.resolve();
+  let state = { sub: { organizationId: 'org', credits: 8, stripeCustomerId: 'cus', stripeSubscriptionId: 'sub', status: 'active' }, grants: [], events: {}, ledgers: [], reviews: [], audits: [] }, tail = Promise.resolve();
   const tx = {
     $queryRaw: async () => [],
     subscription: { findUniqueOrThrow: async q => { assert.equal(q.where.organizationId, 'org'); return state.sub; }, update: async q => { assert.equal(q.where.organizationId, 'org'); const { credits, ...data } = q.data; if (credits) state.sub.credits += credits.increment; Object.assign(state.sub, data); return state.sub; } },
     creditGrant: { findFirst: async q => state.grants.find(x => x.organizationId === q.where.organizationId && x.externalRef === q.where.externalRef), create: async q => { state.grants.push(q.data); return q.data; } },
     creditLedger: { create: async q => { state.ledgers.push(q.data); return q.data; }, findFirst: async q => state.ledgers.find(row => row.organizationId === q.where.organizationId && q.where.referenceId.in.includes(row.referenceId) && row.reason === q.where.reason && row.delta > 0) },
+    job: { findUnique: async q => state.reviews.find(row => row.id === q.where.id), create: async q => { if (state.failReview) throw Error('review write failed'); state.reviews.push(q.data); return q.data; } },
+    auditLog: { create: async q => { state.audits.push(q.data); return q.data; } },
     billingEvent: {
       upsert: async q => state.events[q.where.stripeEventId] ||= { ...q.create, processed: false },
       findUniqueOrThrow: async q => state.events[q.where.stripeEventId],
@@ -56,6 +58,31 @@ test('failed or cross-customer billing updates remain unprocessed and retryable'
   assert.equal(f.state().events[event.id], undefined);
   await f.transaction(tx => f.api.applyBillingEvent(tx, event, { organizationId: 'org', customerId: 'cus', subscriptionId: 'sub', plan: 'business', status: 'active' }));
   assert.equal(f.state().events[event.id].processed, true); assert.equal(f.state().sub.plan, 'business');
+});
+test('risk reviews are atomic and idempotent, preserve credits, and never call financial APIs', async () => {
+  const f = billingFixture(), event = { id: 'risk-one', type: 'charge.refunded', livemode: false };
+  const action = { organizationId: 'org', customerId: 'cus', subscriptionId: 'sub', status: 'active', reviews: [{ kind: 'refund', chargeId: 'ch_one', invoiceId: 'in_one' }] };
+  await Promise.all([1, 2].map(() => f.transaction(tx => f.api.applyBillingEvent(tx, event, action))));
+  assert.equal(f.state().sub.credits, 8); assert.equal(f.state().ledgers.length, 0);
+  assert.equal(f.state().reviews.length, 1); assert.equal(f.state().audits.length, 1);
+  assert.equal(f.state().reviews[0].organizationId, 'org'); assert.equal(f.state().reviews[0].status, 'pending');
+  assert.equal(f.state().reviews[0].payload.livemode, false);
+});
+test('unsupported subscription prices fail closed yet recover after configuration without duplicating reviews', async () => {
+  const f = billingFixture(), event = { id: 'unsupported-one', type: 'invoice.paid' };
+  const blocked = { organizationId: 'org', customerId: 'cus', subscriptionId: 'sub', status: 'billing_review', retryable: true, reviews: [{ kind: 'unsupported_subscription', priceIds: ['new_price'] }] };
+  for (const ignored of [1, 2]) {
+    const result = await f.transaction(tx => f.api.applyBillingEvent(tx, event, blocked));
+    assert.equal(result.processed, false); assert.equal(f.state().events[event.id].processed, false);
+  }
+  assert.equal(f.state().sub.status, 'billing_review'); assert.equal(f.state().sub.credits, 8); assert.equal(f.state().reviews.length, 1);
+  await f.transaction(tx => f.api.applyBillingEvent(tx, event, { organizationId: 'org', customerId: 'cus', subscriptionId: 'sub', status: 'active', plan: 'starter', grant: { source: 'subscription', reference: 'invoice:recover', plan: 'starter' } }));
+  assert.equal(f.state().sub.status, 'active'); assert.equal(f.state().sub.credits, 158); assert.equal(f.state().grants.length, 1); assert.equal(f.state().events[event.id].processed, true);
+});
+test('a review storage failure rolls back status changes and event acknowledgement', async () => {
+  const f = billingFixture(); f.state().failReview = true;
+  await assert.rejects(f.transaction(tx => f.api.applyBillingEvent(tx, { id: 'review-failed', type: 'invoice.payment_failed' }, { organizationId: 'org', customerId: 'cus', subscriptionId: 'sub', status: 'past_due', reviews: [{ kind: 'payment_failed' }] })), /review write failed/);
+  assert.equal(f.state().sub.status, 'active'); assert.equal(f.state().events['review-failed'], undefined); assert.equal(f.state().reviews.length, 0);
 });
 test('ended plans can restart and delayed cancellation never overwrites their replacement', async () => {
   const f = billingFixture(); f.state().sub.status = 'incomplete_expired';
@@ -90,12 +117,12 @@ test('checkout rejects arbitrary prices and non-billing roles before Stripe acce
   assert.equal((await api.POST(req({ priceId: 'price_attack' }))).status, 400);
 });
 test('checkout allows an ended subscription to restart but refuses another active subscription', async () => {
-  const previous = process.env.STRIPE_SECRET_KEY, previousWebhook = process.env.STRIPE_WEBHOOK_SECRET; process.env.STRIPE_SECRET_KEY = 'browser-test-only'; process.env.STRIPE_WEBHOOK_SECRET = 'webhook-test-only';
+  const previous = process.env.STRIPE_SECRET_KEY, previousWebhook = process.env.STRIPE_WEBHOOK_SECRET; process.env.STRIPE_SECRET_KEY = 'sk_test_fixtureOnly'; process.env.STRIPE_WEBHOOK_SECRET = 'webhook-test-only';
   try {
     const sub = { organizationId: 'org', status: 'canceled', stripeSubscriptionId: 'old-sub', stripeCustomerId: 'cus' };
     let remote = [], created = 0;
     class StripeMock {
-      prices = { retrieve: async () => ({ active: true, currency: 'usd', unit_amount: 1900, recurring: { interval: 'month', interval_count: 1 } }) };
+      prices = { retrieve: async () => ({ livemode: false, active: true, type: 'recurring', billing_scheme: 'per_unit', currency: 'usd', unit_amount: 1900, recurring: { interval: 'month', interval_count: 1, usage_type: 'licensed' } }) };
       subscriptions = { list: async () => ({ data: remote }) };
       checkout = { sessions: { list: async () => ({ data: [] }), create: async () => { created++; return { url: 'https://checkout.stripe.com/c/pay/test' }; } } };
     }
