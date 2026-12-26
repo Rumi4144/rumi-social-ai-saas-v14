@@ -1,9 +1,11 @@
+import { SOCIAL_ACCOUNT_LIMIT_MESSAGE } from "@/lib/billing/workspace-limits";
 import { tenantContext } from "@/lib/auth/context";
 import { googleBusinessConfigured, googleBusinessRedirectUri, listBusinessLocations, type BusinessLocation } from "@/lib/google-business/client";
 import { googleSelection } from "@/lib/google-business/session";
 export const dynamic = "force-dynamic";
 const alertStyle = { margin: "0 0 18px", padding: "12px 14px", borderRadius: 12, background: "#fff0e9", color: "#783720", fontSize: 14, lineHeight: 1.55 } as const;
 const messages: Record<string, string> = {
+  plan_limit: SOCIAL_ACCOUNT_LIMIT_MESSAGE,
   setup: "Google Business Profile connection setup is still in progress. Contact support if you need this option.",
   cancelled: "Google connection was cancelled. You can try again.",
   session: "Your connection session expired or changed. Start again below.",

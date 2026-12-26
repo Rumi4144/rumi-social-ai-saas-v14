@@ -1,3 +1,5 @@
+import { SOCIAL_ACCOUNT_LIMIT_MESSAGE } from "@/lib/billing/workspace-limits";
+
 // Preserve the callback registered in the existing Meta app unless explicitly configured.
 export function instagramConfig() {
   const appId = process.env.INSTAGRAM_APP_ID || process.env.META_APP_ID;
@@ -16,6 +18,7 @@ export function canManageInstagram(role: string) {
 
 export function instagramMessage(reason?: string) {
   const messages: Record<string, string> = {
+    plan_limit: SOCIAL_ACCOUNT_LIMIT_MESSAGE,
     setup: "Instagram connection setup is incomplete. Contact support if this continues.",
     session: "This Instagram sign-in expired or was cancelled. Start again from Settings.",
     workspace: "You do not have permission to change Instagram connections for this business.",

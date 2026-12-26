@@ -1,3 +1,4 @@
+import { SOCIAL_ACCOUNT_LIMIT_MESSAGE } from "@/lib/billing/workspace-limits";
 import { tenantContext } from "@/lib/auth/context";
 import { prisma } from "@/lib/prisma";
 import { xCredentials } from "@/lib/x/connection";
@@ -8,6 +9,7 @@ const noticeStyle = { margin: "0 0 18px", padding: "12px 14px", borderRadius: 12
 const alertStyle = { ...noticeStyle, background: "#fff0e9", color: "#783720" } as const;
 const warnStyle = { ...noticeStyle, background: "#fff5df", color: "#75501d" } as const;
 const errors: Record<string, string> = {
+  plan_limit: SOCIAL_ACCOUNT_LIMIT_MESSAGE,
   setup: "X setup needs a closer look from Rumi support. Please contact support.",
   credentials: "Rumi could not verify its X app settings. Please contact support.",
   session: "This sign-in session expired or changed. Select Connect X to start again.",

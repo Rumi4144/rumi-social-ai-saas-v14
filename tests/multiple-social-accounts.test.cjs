@@ -3,7 +3,7 @@ const {load}=require('./helpers/weekly-load.cjs');
 function fixture(){
  const rows=[{id:'one',organizationId:'org',provider:'youtube',externalId:'channel1',status:'connected',encryptedToken:'one-token'},{id:'other-org',organizationId:'foreign',provider:'youtube',externalId:'channel1',status:'connected',encryptedToken:'foreign-token'}];
  const match=(row,q)=>Object.entries(q).every(([k,v])=>typeof v==='object'&&v!==null?'not'in v?row[k]!==v.not:'in'in v?v.in.includes(row[k]):false:row[k]===v);
- const tx={socialConnection:{findFirst:async({where})=>rows.find(r=>match(r,where))||null,update:async({where,data})=>Object.assign(rows.find(r=>r.id===where.id),data),create:async({data})=>{const r={id:'new'+rows.length,...data};rows.push(r);return r;}},$executeRaw:async()=>{}};
+ const tx={subscription:{findUnique:async()=>({plan:"business",status:"active"})},socialConnection:{findFirst:async({where})=>rows.find(r=>match(r,where))||null,count:async({where})=>rows.filter(r=>match(r,where)).length,update:async({where,data})=>Object.assign(rows.find(r=>r.id===where.id),data),create:async({data})=>{const r={id:'new'+rows.length,...data};rows.push(r);return r;}},$executeRaw:async()=>{}};
  let queue=Promise.resolve();const prisma={$transaction:fn=>{const r=queue.then(()=>fn(tx));queue=r.catch(()=>{});return r;}};
  return {rows,prisma,save:load('lib/social/save-account.ts',{'@/lib/prisma':{prisma}}).saveProviderAccount};
 }

@@ -1,4 +1,5 @@
 import { saveProviderAccount } from "@/lib/social/save-account";
+import { WorkspacePlanLimitError } from "@/lib/billing/workspace-limits";
 import { refreshExpiry } from "@/lib/tiktok/token-refresh";
 import { tikTokOAuthConfig } from "@/lib/tiktok/oauth-config";
 import { cookies } from "next/headers";
@@ -155,7 +156,7 @@ export async function GET(req: Request) {
 
     const encryptedToken = encryptSecret(tokenBundle);
 
-    await saveProviderAccount(state.organizationId, "tiktok", openId, tikTokUser.display_name || "TikTok", encryptedToken);
+    await saveProviderAccount(state.organizationId, "tiktok", openId, tikTokUser.display_name || "TikTok", encryptedToken, !!oauthUser?.isSuperAdmin);
 
     const response=NextResponse.redirect(`${appUrl}/settings?tiktok=connected`);
     response.cookies.set("tiktok_oauth","",{path:"/api/social/tiktok",maxAge:0});
@@ -166,7 +167,7 @@ export async function GET(req: Request) {
     const message =
       error instanceof Error ? error.message : "UNKNOWN_ERROR";
 
-    const reason = message.startsWith("TIKTOK_TOKEN_EXCHANGE_FAILED")
+    const reason = error instanceof WorkspacePlanLimitError ? "plan_limit" : message.startsWith("TIKTOK_TOKEN_EXCHANGE_FAILED")
       ? "token_exchange"
       : message.startsWith("TIKTOK_USER_INFO_FAILED")
       ? "user_info"

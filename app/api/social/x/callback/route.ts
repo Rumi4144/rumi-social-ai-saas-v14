@@ -1,4 +1,5 @@
 import { cookies } from "next/headers";
+import { socialAccountForSave, WorkspacePlanLimitError } from "@/lib/billing/workspace-limits";
 import { NextResponse } from "next/server";
 import { tenantContext } from "@/lib/auth/context";
 import { prisma } from "@/lib/prisma";
@@ -31,14 +32,18 @@ export async function GET(req: Request) {
     const id = xId("account", `${ctx.organizationId}:${account.id}`);
     const data = { accountName: account.username, externalId: account.id, status: "connected", encryptedToken: encryptSecret(JSON.stringify(grant)) };
     await prisma.$transaction(async tx => {
+      const existing = await socialAccountForSave(tx, ctx.organizationId, "x", account.id, ctx.isSuperAdmin);
       const claim = await tx.job.deleteMany({ where: { id: session.id, organizationId: ctx.organizationId, type: X_OAUTH_TYPE, status: "exchanging" } });
       if (!claim.count) throw new Error("X_SESSION");
-      await tx.socialConnection.upsert({ where: { id }, create: { id, organizationId: ctx.organizationId, provider: "x", ...data }, update: data });
-    }, { isolationLevel: "Serializable" });
+      if (existing) await tx.socialConnection.update({ where: { id: existing.id }, data });
+      else await tx.socialConnection.create({ data: { id, organizationId: ctx.organizationId, provider: "x", ...data } });
+    // The workspace lock serializes slot claims. ReadCommitted ensures a
+    // waiter sees accounts committed by other providers after it acquires it.
+    }, { isolationLevel: "ReadCommitted" });
     return finish("status=connected");
   } catch (error) {
     if (grant && credentials) await revokeXGrant(grant, credentials);
-    const reason = error instanceof XConnectionError ? error.reason : error instanceof Error && error.message === "X_SESSION" ? "session" : "connection";
+    const reason = error instanceof WorkspacePlanLimitError ? "plan_limit" : error instanceof XConnectionError ? error.reason : error instanceof Error && error.message === "X_SESSION" ? "session" : "connection";
     return finish(`reason=${reason}`);
   } finally {
     if (sessionId) await prisma.job.deleteMany({ where: { id: sessionId, type: X_OAUTH_TYPE } }).catch(() => {});

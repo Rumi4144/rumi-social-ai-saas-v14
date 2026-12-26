@@ -2,12 +2,14 @@ import type { Prisma } from "@prisma/client";
 import { grantCreditsInTransaction } from "./grants";
 import { PACKAGE_CATALOG, type PaidPackageKey } from "./packages";
 import { TOPUPS } from "./plans";
+import { BILLING_REVIEW_TYPE, type BillingReview } from "./review";
 export type BillingAction = {
   organizationId: string; customerId?: string; subscriptionId?: string;
   plan?: PaidPackageKey; status?: string;
+  reviews?: BillingReview[]; retryable?: boolean;
   grant?: { source: "subscription"; reference: string; plan: PaidPackageKey } | { source: "topup"; reference: string; pack: keyof typeof TOPUPS };
 };
-export async function applyBillingEvent(tx: Prisma.TransactionClient, event: { id: string; type: string }, action: BillingAction | null) {
+export async function applyBillingEvent(tx: Prisma.TransactionClient, event: { id: string; type: string; livemode?: boolean }, action: BillingAction | null) {
   await tx.billingEvent.upsert({ where: { stripeEventId: event.id }, create: { stripeEventId: event.id, type: event.type }, update: {} });
   await tx.$queryRaw`SELECT id FROM "BillingEvent" WHERE "stripeEventId" = ${event.id} FOR UPDATE`;
   const saved = await tx.billingEvent.findUniqueOrThrow({ where: { stripeEventId: event.id } });
@@ -26,7 +28,16 @@ export async function applyBillingEvent(tx: Prisma.TransactionClient, event: { i
       const g = action.grant, amount = g.source === "subscription" ? PACKAGE_CATALOG[g.plan].monthlyCredits : TOPUPS[g.pack].credits;
       await grantCreditsInTransaction(tx, action.organizationId, amount, g.reference, g.source);
     }
+    for (const review of action.reviews || []) {
+      const id = `billing-review:${event.id}:${review.kind}`;
+      const payload = { ...review, stripeEventId: event.id, eventType: event.type, livemode: event.livemode === true };
+      const existingReview = await tx.job.findUnique({ where: { id } });
+      if (!existingReview) {
+        await tx.job.create({ data: { id, organizationId: action.organizationId, type: BILLING_REVIEW_TYPE, status: "pending", payload } });
+        await tx.auditLog.create({ data: { organizationId: action.organizationId, action: "billing.review_required", resource: "Job", resourceId: id, metadata: payload } });
+      }
+    }
   }
-  await tx.billingEvent.update({ where: { stripeEventId: event.id }, data: { processed: true, organizationId: action?.organizationId } });
-  return { duplicate: false };
+  await tx.billingEvent.update({ where: { stripeEventId: event.id }, data: { processed: !action?.retryable, organizationId: action?.organizationId } });
+  return { duplicate: false, ...(action?.retryable ? { processed: false } : {}) };
 }

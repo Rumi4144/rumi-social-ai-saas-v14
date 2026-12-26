@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { WorkspacePlanLimitError } from "@/lib/billing/workspace-limits";
 import { prisma } from "@/lib/prisma";
 import { encryptSecret, hashSensitive } from "@/lib/security/crypto";
 import { verifyFacebookOAuthState } from "@/lib/social/oauth-state";
@@ -82,7 +83,7 @@ export async function GET(req: Request) {
       const consumed = await tx.job.updateMany({ where: { id, organizationId: state.organizationId, type: FACEBOOK_OAUTH_TYPE, status: "processing" }, data: { status: "completed", payload: {} } });
       if (consumed.count !== 1) throw new Error("SESSION_CANCELLED");
       if (page) {
-        await saveFacebookPage(tx, state.organizationId, payload!, page);
+        await saveFacebookPage(tx, state.organizationId, payload!, page, user.isSuperAdmin);
         return null;
       }
       const selection = await tx.job.create({ data: {
@@ -92,7 +93,8 @@ export async function GET(req: Request) {
       return selection.id;
     });
     return redirect(selectionId ? `/settings/facebook/select?job=${encodeURIComponent(selectionId)}` : "/settings?facebook=connected");
-  } catch {
+  } catch (error) {
+    if (error instanceof WorkspacePlanLimitError) reason = "plan_limit";
     // Provider payloads may contain tokens; return safe reason codes only.
     if (attemptId) await prisma.job.updateMany({ where: { id: attemptId, status: "processing" }, data: { status: "failed", payload: {}, error: reason } }).catch(() => {});
     return redirect(`/settings?facebook=error&reason=${reason}`);

@@ -12,11 +12,13 @@ function fixture() {
     findFirst: async ({ where }) => rows.find(r => matches(r, where)) || null,
     findUnique: async ({ where }) => rows.find(r => matches(r, where)) || null,
     findMany: async ({ where }) => rows.filter(r => matches(r, where)),
+    count: async ({ where }) => rows.filter(r => matches(r, where)).length,
     create: async ({ data }) => { const row = { id: 'id-' + rows.length, createdAt: new Date(), ...data }; rows.push(row); return row; },
     update: async ({ where, data }) => Object.assign(rows.find(r => matches(r, where)), data),
     updateMany: async ({ where, data }) => { const selected = rows.filter(r => matches(r, where)); selected.forEach(r => Object.assign(r, data)); return { count: selected.length }; },
   });
   const prisma = {
+    subscription: { findUnique: async () => ({plan: ctx.plan || "business", status: ctx.subscriptionStatus || "active"}) },
     socialConnection: model(connections), job: model(jobs), publishJob: model(publishes),
     membership: { findFirst: async ({ where }) => where.userId === ctx.userId && where.organizationId === ctx.organizationId && !ctx.removed ? { role: ctx.role, organization: { status: ctx.suspended ? 'suspended' : 'active' } } : null },
     user: { findUnique: async () => ctx.deleted ? null : { isSuperAdmin: !!ctx.isSuperAdmin } },
@@ -182,4 +184,17 @@ test('Settings shows working Instagram controls and callback errors without rend
 test('image-less legacy Instagram delivery fails before any API call and is not automatically retried', async () => {
   const f = fixture(); const result = await f.load('lib/publishing/instagram.ts').publishInstagram({ accessToken: 'token', accountId: '12345', caption: 'A post', mediaUrl: null });
   assert.equal(result.ok, false); assert.equal(result.retryable, false); assert.match(result.error, /no finished image/); assert.equal(f.calls.length, 0);
+});
+
+test('Instagram callback enforces the shared plan cap without blocking an existing account reconnect', async () => {
+  const f = fixture(); f.ctx.plan = 'starter';
+  f.connections.push({ id: 'page', organizationId: 'org', provider: 'facebook', externalId: 'page', status: 'connected', encryptedToken: 'page-unchanged' }, { id: 'channel', organizationId: 'org', provider: 'youtube', externalId: 'channel', status: 'connected', encryptedToken: 'channel-unchanged' });
+  let attempt = await f.start();
+  assert.match(location(await f.callback(attempt.url.searchParams.get('state'))), /reason=plan_limit/);
+  assert.equal(f.connections.length, 2);
+  f.connections.push({ id: 'existing', organizationId: 'org', provider: 'instagram', externalId: '12345', status: 'connected', encryptedToken: 'old' });
+  attempt = await f.start('existing');
+  assert.match(location(await f.callback(attempt.url.searchParams.get('state'))), /instagram=connected/);
+  assert.equal(f.connections.length, 3); assert.equal(f.connections[2].id, 'existing'); assert.notEqual(f.connections[2].encryptedToken, 'old');
+  assert.equal(f.connections[0].encryptedToken, 'page-unchanged'); assert.equal(f.connections[1].encryptedToken, 'channel-unchanged');
 });

@@ -1,4 +1,5 @@
 import type { Prisma } from "@prisma/client";
+import { socialAccountForSave, SOCIAL_ACCOUNT_LIMIT_MESSAGE } from "@/lib/billing/workspace-limits";
 import { encryptSecret } from "@/lib/security/crypto";
 
 export const FACEBOOK_OAUTH_TYPE = "FACEBOOK_OAUTH";
@@ -31,13 +32,10 @@ export function validFacebookAttempt(payload: FacebookAttempt | null, userId: st
 }
 
 // Call within the organization lock, after claiming the one-use OAuth/selection job.
-export async function saveFacebookPage(tx: Prisma.TransactionClient, organizationId: string, attempt: FacebookAttempt, page: FacebookPage) {
+export async function saveFacebookPage(tx: Prisma.TransactionClient, organizationId: string, attempt: FacebookAttempt, page: FacebookPage, actorIsSuperAdmin = false) {
   if (!page.id || !page.accessToken || (attempt.accountId && attempt.accountId !== page.id)) throw new Error("PAGE_MISMATCH");
-  const existing = await tx.socialConnection.findFirst({ where: {
-    organizationId, provider: "facebook",
-    ...(attempt.connectionId ? { id: attempt.connectionId } : { externalId: page.id }),
-  } });
-  if (attempt.connectionId && (!existing || existing.externalId !== page.id)) throw new Error("CONNECTION_CHANGED");
+  const existing = await socialAccountForSave(tx, organizationId, "facebook", page.id, actorIsSuperAdmin, attempt.connectionId);
+  if (attempt.connectionId && (!existing || existing.id !== attempt.connectionId || existing.externalId !== page.id)) throw new Error("CONNECTION_CHANGED");
   const data = {
     accountName: page.name || "Facebook Page", status: "connected",
     encryptedToken: encryptSecret(JSON.stringify({ pageAccessToken: page.accessToken, pageId: page.id, tasks: page.tasks || [] })),
@@ -49,6 +47,7 @@ export async function saveFacebookPage(tx: Prisma.TransactionClient, organizatio
 
 export function facebookMessage(reason?: string) {
   const messages: Record<string, string> = {
+    plan_limit: SOCIAL_ACCOUNT_LIMIT_MESSAGE,
     setup: "Facebook connection setup is incomplete. Contact support if this continues.",
     session: "This Facebook sign-in expired or was cancelled. Start again from Settings.",
     workspace: "You do not have permission to change Facebook connections for this business.",
