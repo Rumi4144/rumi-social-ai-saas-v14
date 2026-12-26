@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { tenantContext } from "@/lib/auth/context";
+import { BILLING_REVIEW_TYPE } from "@/lib/billing/review";
 
 export async function GET(req: Request) {
   try {
@@ -12,6 +13,7 @@ export async function GET(req: Request) {
     const jobs = await prisma.job.findMany({
       where: {
         organizationId: ctx.organizationId,
+        type: { not: BILLING_REVIEW_TYPE },
         ...(campaignId
           ? {
               payload: {

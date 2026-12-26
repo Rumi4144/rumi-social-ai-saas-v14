@@ -49,6 +49,7 @@ export default async function Billing() {
             <Link href="/contact">contact support</Link>.
           </p>
         )}
+        {subscription?.status === "billing_review" && <p style={warnStyle} role="status">Your subscription needs a billing review before preparing another weekly pack. Your existing credits and saved posts are preserved. <Link href="/contact">Contact support</Link> for help.</p>}
         {(!process.env.STRIPE_SECRET_KEY?.trim() || !process.env.STRIPE_WEBHOOK_SECRET?.trim()) && allowed && (
           <p style={warnStyle} role="status">
             Online checkout is not available yet. <Link href="/contact">Contact support</Link> if you need a plan change.

@@ -13,11 +13,13 @@ function fixture() {
     findFirst: async ({ where }) => rows.find(r => matches(r, where)) || null,
     findUnique: async ({ where }) => rows.find(r => matches(r, where)) || null,
     findMany: async ({ where }) => rows.filter(r => matches(r, where)),
+    count: async ({ where }) => rows.filter(r => matches(r, where)).length,
     create: async ({ data }) => { const row = { id: 'id-' + rows.length, createdAt: new Date(), ...data }; rows.push(row); return row; },
     update: async ({ where, data }) => Object.assign(rows.find(r => matches(r, where)), data),
     updateMany: async ({ where, data }) => { const selected = rows.filter(r => matches(r, where)); selected.forEach(r => Object.assign(r, data)); return { count: selected.length }; },
   });
   const prisma = {
+    subscription: { findUnique: async () => ({plan: ctx.plan || "business", status: ctx.subscriptionStatus || "active"}) },
     socialConnection: model(connections), job: model(jobs), publishJob: model(publishes),
     membership: { findFirst: async ({ where }) => where.userId === ctx.userId && where.organizationId === ctx.organizationId && !ctx.removed ? { role: ctx.role, organization: { status: ctx.suspended ? 'suspended' : 'active' } } : null },
     user: { findUnique: async () => ctx.deleted ? null : { isSuperAdmin: !!ctx.isSuperAdmin } },
@@ -273,4 +275,19 @@ test('a batch containing an unavailable Page never partially connects or consume
  const {url}=await f.start();const r=await f.callback(url.searchParams.get('state'));const id=new URL(location(r)).searchParams.get('job');
  assert.match(location(await f.select(id,['1','foreign'])),/facebook=error/);assert.equal(f.connections.length,0);assert.equal(f.jobs.find(j=>j.id===id).status,'pending');
  assert.match(location(await f.select(id,['1','2'])),/facebook=connected/);assert.equal(f.connections.length,2);
+});
+
+test('Facebook callback returns a plan-limit reason without adding a third account, but reconnects a legacy identity', async () => {
+  const f = fixture(); f.ctx.plan = 'starter';
+  f.connections.push({ id: 'existing', organizationId: 'org', provider: 'facebook', externalId: '12345', status: 'connected', encryptedToken: 'old' }, { id: 'ig', organizationId: 'org', provider: 'instagram', externalId: 'ig', status: 'connected', encryptedToken: 'instagram-unchanged' });
+  f.pages([{ id: 'new-page', name: 'New page', access_token: 'new-token' }]);
+  let attempt = await f.start();
+  assert.match(location(await f.callback(attempt.url.searchParams.get('state'))), /reason=plan_limit/);
+  assert.equal(f.connections.length, 2); assert.equal(f.connections[0].encryptedToken, 'old');
+  f.connections.push({ id: 'legacy', organizationId: 'org', provider: 'youtube', externalId: 'channel', status: 'connected', encryptedToken: 'youtube-unchanged' });
+  f.pages([{ id: '12345', name: 'Existing page', access_token: 'renewed-token' }]);
+  attempt = await f.start('existing');
+  assert.match(location(await f.callback(attempt.url.searchParams.get('state'))), /facebook=connected/);
+  assert.equal(f.connections.length, 3); assert.equal(f.connections[0].id, 'existing');
+  assert.equal(f.connections[1].encryptedToken, 'instagram-unchanged'); assert.equal(f.connections[2].encryptedToken, 'youtube-unchanged');
 });

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { clientLinkForSave, WorkspacePlanLimitError } from "@/lib/billing/workspace-limits";
 import { prisma } from "@/lib/prisma";
 import { tenantContext } from "@/lib/auth/context";
 import { apiError } from "@/lib/http/errors";
@@ -17,9 +18,12 @@ export async function POST(req: Request) {
     const target = await tenantContext(p.clientOrganizationId);
     if (target.organization.status === "suspended") return NextResponse.json({ error: "This client workspace is suspended." }, { status: 403 });
     const data = { displayName: p.displayName, status: "active" };
-    const link = await prisma.clientWorkspace.upsert({ where: { agencyOrganizationId_clientOrganizationId: { agencyOrganizationId: ctx.organizationId, clientOrganizationId: target.organizationId } }, update: data, create: { agencyOrganizationId: ctx.organizationId, clientOrganizationId: target.organizationId, ...data } });
+    const link = await prisma.$transaction(async tx => {
+      await clientLinkForSave(tx, ctx.organizationId, target.organizationId, ctx.isSuperAdmin);
+      return tx.clientWorkspace.upsert({ where: { agencyOrganizationId_clientOrganizationId: { agencyOrganizationId: ctx.organizationId, clientOrganizationId: target.organizationId } }, update: data, create: { agencyOrganizationId: ctx.organizationId, clientOrganizationId: target.organizationId, ...data } });
+    });
     return NextResponse.json({ id: link.id }, { status: 201 });
-  } catch (error) { return apiError(error, "Could not save client. Confirm that you have access to its workspace."); }
+  } catch (error) { if (error instanceof WorkspacePlanLimitError) return NextResponse.json({ error: error.message }, { status: 403 }); return apiError(error, "Could not save client. Confirm that you have access to its workspace."); }
 }
 export async function DELETE(req: Request) {
   try {

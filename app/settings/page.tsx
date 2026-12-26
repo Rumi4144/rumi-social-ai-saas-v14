@@ -1,3 +1,4 @@
+import { SOCIAL_ACCOUNT_LIMIT_MESSAGE } from "@/lib/billing/workspace-limits";
 import Link from "next/link";
 import TikTokConnectionStatus from "./TikTokConnectionStatus";
 import YouTubeDisconnect from "./YouTubeDisconnect";
@@ -104,7 +105,9 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
 
       {query.googleBusiness === "connected" && <p style={noticeStyle} role="status">Google Business Profile connected. Text and photo posts can now be scheduled for your selected location.</p>}
       {query.googleBusiness === "disconnected" && <p style={warnStyle} role="status">Google Business Profile disconnected and stored connection credentials removed. You can also remove app access in <a href="https://myaccount.google.com/connections" target="_blank" rel="noreferrer">Google account settings</a>.</p>}
-      {query.tiktok === "error" && (
+      {query.youtube === "error" && query.reason === "plan_limit" && <p style={alertStyle} role="alert">{SOCIAL_ACCOUNT_LIMIT_MESSAGE} <Link href="/billing">View plans</Link>.</p>}
+      {query.tiktok === "error" && query.reason === "plan_limit" && <p style={alertStyle} role="alert">{SOCIAL_ACCOUNT_LIMIT_MESSAGE} <Link href="/billing">View plans</Link>.</p>}
+      {query.tiktok === "error" && query.reason !== "plan_limit" && (
         <p style={alertStyle} role="alert">
           TikTok could not finish connecting. Confirm Content Posting API and video.publish are enabled in the TikTok
           developer app, then reconnect. <Link href="/contact">Contact support</Link> if this keeps happening.

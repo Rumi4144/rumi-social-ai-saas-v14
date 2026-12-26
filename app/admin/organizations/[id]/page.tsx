@@ -105,6 +105,7 @@ export default async function AdminOrganizationPage({
             <div style={{ display: "flex", gap: 20, flexWrap: "wrap", marginTop: 18 }}>
               <Link href={`/admin/archive?organizationId=${encodeURIComponent(organization.id)}`}>Published archive</Link>
               <Link href={`/admin/requests?organizationId=${encodeURIComponent(organization.id)}`}>Customer requests</Link>
+              <Link href={`/admin/billing?organizationId=${encodeURIComponent(organization.id)}`}>Billing review</Link>
             </div>
           </div>
         </div>

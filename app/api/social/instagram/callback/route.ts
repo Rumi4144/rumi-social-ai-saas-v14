@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { socialAccountForSave, WorkspacePlanLimitError } from "@/lib/billing/workspace-limits";
 import { prisma } from "@/lib/prisma";
 import { encryptSecret, hashSensitive } from "@/lib/security/crypto";
 import { verifyInstagramOAuthState } from "@/lib/social/oauth-state";
@@ -71,14 +72,15 @@ export async function GET(req: Request) {
       // A disconnect while the provider was responding must win over this callback.
       const consumed = await tx.job.updateMany({ where: { id, organizationId: state.organizationId, type: INSTAGRAM_OAUTH_TYPE, status: "processing" }, data: { status: "completed", payload: {} } });
       if (consumed.count !== 1) throw new Error("SESSION_CANCELLED");
-      const existing = await tx.socialConnection.findFirst({ where: { organizationId: state.organizationId, provider: "instagram", externalId: String(profile.id) } });
+      const existing = await socialAccountForSave(tx, state.organizationId, "instagram", String(profile.id), user.isSuperAdmin);
       if (payload.connectionId && existing?.id !== payload.connectionId) throw new Error("CONNECTION_CHANGED");
       const data = { accountName: profile.username || "Instagram", status: "connected", encryptedToken };
       if (existing) await tx.socialConnection.update({ where: { id: existing.id }, data });
       else await tx.socialConnection.create({ data: { organizationId: state.organizationId, provider: "instagram", externalId: String(profile.id), ...data } });
     });
     return redirect("instagram=connected");
-  } catch {
+  } catch (error) {
+    if (error instanceof WorkspacePlanLimitError) reason = "plan_limit";
     // Provider payloads can contain credentials; expose only our safe reason codes.
     if (attemptId) await prisma.job.updateMany({ where: { id: attemptId, status: "processing" }, data: { status: "failed", payload: {}, error: reason } }).catch(() => {});
     return redirect(`instagram=error&reason=${reason}`);
