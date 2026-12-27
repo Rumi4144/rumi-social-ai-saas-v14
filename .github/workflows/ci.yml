@@ -49,6 +49,7 @@ jobs:
       - run: node --test tests/*.test.cjs
       - run: npm install --no-save --package-lock=false esbuild@0.28.2 playwright@1.62.1
       - run: npx playwright install --with-deps chromium
+      - run: node tests/presenter-catalog-browser.cjs
       - run: node tests/x-publishing-browser.cjs
       - run: node tests/guided-flow-browser.cjs
         env:
@@ -76,7 +77,6 @@ jobs:
       - run: node tests/extras-browser.cjs
         env:
           EXTRAS_QA_DIR: qa-weekly/extras
-      - run: node tests/presenter-catalog-browser.cjs
       - run: node tests/weekly-customer-browser.cjs
       - run: node tests/weekly-picture-browser.cjs
         env:
