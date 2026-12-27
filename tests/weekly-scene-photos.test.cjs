@@ -1,5 +1,5 @@
 const {test} = require('node:test'), assert = require('node:assert/strict');
-const {load} = require('./helpers/weekly-load.cjs');
+const {load} = require('./helpers/legacy-access-load.cjs');
 const {weeklyScenePhotos} = load('lib/weekly/scene-photos.ts');
 const {automaticReelPlan} = load('lib/reels/auto-plan.ts');
 const {reelDuration} = load('lib/reels/timeline.ts');

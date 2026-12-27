@@ -1,5 +1,5 @@
 const {test}=require('node:test'),assert=require('node:assert/strict');
-const {load}=require('./helpers/weekly-load.cjs');
+const {load}=require('./helpers/legacy-access-load.cjs');
 function fixture(){
  const rows=[{id:'one',organizationId:'org',provider:'youtube',externalId:'channel1',status:'connected',encryptedToken:'one-token'},{id:'other-org',organizationId:'foreign',provider:'youtube',externalId:'channel1',status:'connected',encryptedToken:'foreign-token'}];
  const match=(row,q)=>Object.entries(q).every(([k,v])=>typeof v==='object'&&v!==null?'not'in v?row[k]!==v.not:'in'in v?v.in.includes(row[k]):false:row[k]===v);

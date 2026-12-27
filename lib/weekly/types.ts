@@ -1,3 +1,4 @@
+import type { TrialPublicState } from "../billing/trial-types";
 import type { WeeklyMix } from "../billing/packages";
 
 export type WeeklyKind = "image" | "motion_reel" | "ai_video";
@@ -27,6 +28,7 @@ export type WeeklyItem = {
   nextAction: "prepare" | "finish_motion_reel" | "finish_ai_video" | "review" | "delivery_attention";
 };
 export type WeeklyResponse = {
+  trial?:TrialPublicState;
   organizationId: string; canManage: boolean;
   brands: Array<{ id: string; name: string }>;
   brand: { id: string; name: string; website: string | null; logoUrl: string | null } | null;

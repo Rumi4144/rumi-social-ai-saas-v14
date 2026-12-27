@@ -3,6 +3,7 @@ import { z } from "zod";
 import { tenantContext } from "@/lib/auth/context";
 import { prisma } from "@/lib/prisma";
 import { apiError } from "@/lib/http/errors";
+import { assertTrialGenerationAccess } from "@/lib/billing/trial";
 import { weekDates } from "@/lib/reels/week";
 const S=z.object({requestId:z.string().uuid(),campaignId:z.string().min(1),startDate:z.string(),days:z.array(z.object({headline:z.string().min(1).max(120),caption:z.string().max(2000)})).length(7)});
 export async function POST(req:Request){
@@ -15,6 +16,7 @@ export async function POST(req:Request){
   const result=await prisma.$transaction(async tx=>{
    const previous=await tx.job.findFirst({where:{id:p.requestId,organizationId:ctx.organizationId,type:"REEL_WEEK"}});
    if(previous){const payload=previous.payload as {campaignId:string};if(payload.campaignId!==p.campaignId)throw new Error("FORBIDDEN");return previous.result;}
+   await assertTrialGenerationAccess(ctx.organizationId,tx);
    await tx.job.create({data:{id:p.requestId,organizationId:ctx.organizationId,type:"REEL_WEEK",status:"starting",payload:{campaignId:p.campaignId,startDate:p.startDate}}});
    const days=[];
    for(let i=0;i<7;i++){const item=await tx.contentItem.create({data:{campaignId:campaign.id,type:"post",platform:"facebook",status:"draft",headline:p.days[i].headline,caption:p.days[i].caption}});days.push({...dates[i],contentItemId:item.id});}

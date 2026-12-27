@@ -4,6 +4,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { tenantContext } from "@/lib/auth/context";
 import { apiError } from "@/lib/http/errors";
+import { assertTrialGenerationAccess, TrialAccessError } from "@/lib/billing/trial";
 import { PresenterAccessError } from "@/lib/presenter/catalog";
 import { assertLabCustomPresenterAccess, assertLabPresenterAccess, resolveLabPresenterReference } from "@/lib/ai-lab/presenters";
 import { LabPriceLimitError, labCanRun, labAccentAvailable, labConfigured, labCost, labDailyLimit, labModels, type LabInput } from "@/lib/ai-lab/catalog";
@@ -104,6 +105,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ job: labSummary(await labRefresh(job)) });
     }
     if (p.action === "quote") {
+      await assertTrialGenerationAccess(ctx.organizationId);
       if (!labConfigured(p.input.model)) return NextResponse.json({ error: "This provider needs platform setup before you can test it. Contact support if you need help." }, { status: 503 });
       let estimateUsd: number;
       let media: Awaited<ReturnType<typeof inputMedia>>;
@@ -120,6 +122,7 @@ export async function POST(req: Request) {
     const id = labJobId(ctx.organizationId, p.requestId);
     const existing = await prisma.job.findFirst({ where: { id, organizationId: ctx.organizationId, type: "AI_LAB" } });
     if (existing) return NextResponse.json({ job: labSummary(existing) });
+    await assertTrialGenerationAccess(ctx.organizationId);
     const quote = await prisma.job.findFirst({ where: { id: p.quoteId, organizationId: ctx.organizationId, type: "AI_LAB_QUOTE", status: "quoted", createdAt: { gt: new Date(Date.now() - 120000) } } });
     if (!quote) return NextResponse.json({ error: "This estimate has expired or was already used. Get a fresh estimate." }, { status: 409 });
     const quoted = quote.payload as unknown as LabPayload;
@@ -130,6 +133,7 @@ export async function POST(req: Request) {
     let job;
     try {
       job = await prisma.$transaction(async tx => {
+        await assertTrialGenerationAccess(ctx.organizationId,tx);
         for (const presenterId of payload.presenterIds || (payload.presenterId ? [payload.presenterId] : [])) await assertLabPresenterAccess(ctx.organizationId, presenterId, tx);
         if (payload.customPresenter) await assertLabCustomPresenterAccess(ctx.organizationId, tx);
         const today = new Date(); today.setUTCHours(0,0,0,0);
@@ -143,7 +147,7 @@ export async function POST(req: Request) {
         return tx.job.create({ data: { id, organizationId: ctx.organizationId, type: "AI_LAB", status: "starting", progress: 5, payload: { ...payload } } });
       }, { isolationLevel: "Serializable" });
     } catch (error) {
-      if (error instanceof PresenterAccessError) throw error;
+      if (error instanceof PresenterAccessError || error instanceof TrialAccessError) throw error;
       const duplicate = await prisma.job.findFirst({ where: { id, organizationId: ctx.organizationId, type: "AI_LAB" } });
       if (duplicate) return NextResponse.json({ job: labSummary(duplicate) });
       const code = error instanceof Error ? error.message : "";

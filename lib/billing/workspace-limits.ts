@@ -1,5 +1,6 @@
 import type { Prisma } from "@prisma/client";
 import { weeklyPackageSpec } from "@/lib/billing/packages";
+import { assertAndClaimTrialBusinessInTransaction } from "@/lib/billing/trial-business";
 
 export const SOCIAL_ACCOUNT_LIMIT_MESSAGE = "This business has reached its plan’s connected-account limit. Disconnect an account or review Plans & credits before adding or restoring another account.";
 export class WorkspacePlanLimitError extends Error {
@@ -31,6 +32,7 @@ export async function socialAccountForSave(tx: Prisma.TransactionClient, organiz
   await lockWorkspace(tx, organizationId);
   const existing = await tx.socialConnection.findFirst({ where: { organizationId, provider, ...(connectionId ? { id: connectionId } : { externalId }) } });
   if (existing && existing.externalId !== externalId) throw new Error("CONNECTION_CHANGED");
+  await assertAndClaimTrialBusinessInTransaction(tx, { organizationId, provider, externalId });
   if (actorIsSuperAdmin || (existing && ["connected", "linked"].includes(existing.status))) return existing;
   const spec = await packageFor(tx, organizationId, "social_accounts");
   const count = await tx.socialConnection.count({ where: { organizationId, provider: { in: [...accountProviders] }, status: { in: ["connected", "linked"] } } });

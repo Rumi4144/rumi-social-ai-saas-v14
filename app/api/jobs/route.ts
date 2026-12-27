@@ -13,7 +13,7 @@ export async function GET(req: Request) {
     const jobs = await prisma.job.findMany({
       where: {
         organizationId: ctx.organizationId,
-        type: { not: BILLING_REVIEW_TYPE },
+        type: { notIn: [BILLING_REVIEW_TYPE, "TRIAL_ACCESS", "TRIAL_SCHEDULE_CLAIM", "TRIAL_BUSINESS_CLAIM", "TRIAL_IDENTITY_CLAIM", "TRIAL_CARD_METHOD", "TRIAL_CHECKOUT_PENDING", "TRIAL_BILLING_RETRY", "TRIAL_REMINDER", "TRIAL_CARD_CLAIM", "TRIAL_EMAIL_CLAIM"] },
         ...(campaignId
           ? {
               payload: {

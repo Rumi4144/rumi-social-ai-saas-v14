@@ -3,7 +3,7 @@ import { auth } from "@/auth";
 import VerifyEmail from "./verify-email";
 
 export const metadata = {
-  title: "Unlock your free week",
+  title: "Verify your email",
   robots: { index: false, follow: false },
   referrer: "no-referrer",
 };

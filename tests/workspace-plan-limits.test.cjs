@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { load } = require('./helpers/weekly-load.cjs');
+const { load } = require('./helpers/legacy-access-load.cjs');
 
 function fixture(plan = 'starter', status = 'active') {
   const rows = [], links = [], subscriptions = new Map([['org', { plan, status }]]), locks = new Map();

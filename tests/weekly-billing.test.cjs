@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { load } = require('./helpers/weekly-load.cjs');
+const { load } = require('./helpers/legacy-access-load.cjs');
 const catalog = load('lib/billing/packages.ts');
 test('paid package balances cover five complete weekly packs; trial is one pack', () => {
   for (const key of catalog.PACKAGE_KEYS) {

@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs'), path = require('node:path'), vm = require('node:vm'), ts = require('typescript');
 const root = path.resolve(__dirname, '..');
 function load(file, mocks = {}, globals = {}, cache = new Map()) {
+ const {'@/lib/http/errors':_legacyHttpErrors,...legacyTrial}=require('./helpers/legacy-trial.cjs');mocks={...legacyTrial,...mocks};
   file = path.resolve(root, file);
   if (cache.has(file)) return cache.get(file).exports;
   const module = { exports: {} }; cache.set(file, module);

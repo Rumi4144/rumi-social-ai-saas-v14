@@ -1,5 +1,6 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),ts=require('typescript'),path=require('node:path');
-function load(file,mocks={},extra={}){const full=path.resolve(__dirname,'..',file),module={exports:{}};vm.runInNewContext(ts.transpileModule(fs.readFileSync(full,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{module,exports:module.exports,require:n=>n in mocks?mocks[n]:n.startsWith('@/')?load(n.slice(2)+'.ts',mocks,extra):require(n),process,Buffer,URL,URLSearchParams,AbortSignal,fetch,Response,console,...extra});return module.exports;}
+function load(file,mocks={},extra={}){
+ mocks={...require('./helpers/legacy-trial.cjs'),...mocks};const full=path.resolve(__dirname,'..',file),module={exports:{}};vm.runInNewContext(ts.transpileModule(fs.readFileSync(full,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{module,exports:module.exports,require:n=>n in mocks?mocks[n]:n.startsWith('@/')?load(n.slice(2)+'.ts',mocks,extra):require(n),process,Buffer,URL,URLSearchParams,AbortSignal,fetch,Response,console,...extra});return module.exports;}
 const input={organizationId:'org',contentItemId:'post',publishJobId:'job',externalAccountId:'accounts/account/locations/location',caption:'A real business update.',mediaUrl:'/api/media/photo'};
 function fixture({foreign=false,state='LIVE',lost=false}={}){
  const jobs=new Map(),calls=[];

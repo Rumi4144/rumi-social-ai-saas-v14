@@ -77,6 +77,8 @@ function webhookFixture(options = {}) {
     '@/lib/billing/packages': { planFromPrice: id => id === 'price-intro' ? 'starter' : null },
     '@/lib/billing/events': { applyBillingEvent: async (_tx, _event, action) => { applied.push(action); processed = !action?.retryable; return { duplicate: false, ...(action?.retryable ? { processed: false } : {}) }; } },
     '@/lib/billing/plans': { TOPUPS: { small: { credits: 250 } } },
+    '@/lib/billing/trial': { readManagedTrialAccess: async () => ({ managed: false }) },
+    '@/lib/billing/trial-stripe': { fulfillManagedTrialCheckout: async () => assert.fail('Legacy billing must not activate a managed trial'), sendManagedTrialReminder: async () => assert.fail('Unexpected trial reminder') },
   });
   const send = (signature = 'fixture-signature') => api.POST(new Request('https://rumi.test', { method: 'POST', headers: signature ? { 'stripe-signature': signature } : {}, body: '{}' }));
   return { send, applied, setEvent: value => { event = value; }, setSignature: value => { signatureValid = value; }, fail: value => { failRetrieve = value; }, reads: () => invoiceReads };

@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { load } = require('./helpers/weekly-load.cjs');
+const { load } = require('./helpers/legacy-access-load.cjs');
 
 function fixture(kind = 'weeklyPackId') {
   const clone = value => JSON.parse(JSON.stringify(value));

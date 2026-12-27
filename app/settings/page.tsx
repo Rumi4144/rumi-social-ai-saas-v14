@@ -105,9 +105,10 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
 
       {query.googleBusiness === "connected" && <p style={noticeStyle} role="status">Google Business Profile connected. Text and photo posts can now be scheduled for your selected location.</p>}
       {query.googleBusiness === "disconnected" && <p style={warnStyle} role="status">Google Business Profile disconnected and stored connection credentials removed. You can also remove app access in <a href="https://myaccount.google.com/connections" target="_blank" rel="noreferrer">Google account settings</a>.</p>}
+      {(["youtube","tiktok"].some(provider=>query[provider as "youtube"|"tiktok"]==="error")) && query.reason === "trial_used" && <p style={alertStyle} role="alert">This social business account has already used a Rumi free trial. Choose a paid plan to connect it here. <Link href="/billing">View plans</Link>.</p>}
       {query.youtube === "error" && query.reason === "plan_limit" && <p style={alertStyle} role="alert">{SOCIAL_ACCOUNT_LIMIT_MESSAGE} <Link href="/billing">View plans</Link>.</p>}
       {query.tiktok === "error" && query.reason === "plan_limit" && <p style={alertStyle} role="alert">{SOCIAL_ACCOUNT_LIMIT_MESSAGE} <Link href="/billing">View plans</Link>.</p>}
-      {query.tiktok === "error" && query.reason !== "plan_limit" && (
+      {query.tiktok === "error" && !["plan_limit","trial_used"].includes(query.reason||"") && (
         <p style={alertStyle} role="alert">
           TikTok could not finish connecting. Confirm Content Posting API and video.publish are enabled in the TikTok
           developer app, then reconnect. <Link href="/contact">Contact support</Link> if this keeps happening.

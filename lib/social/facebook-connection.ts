@@ -48,6 +48,7 @@ export async function saveFacebookPage(tx: Prisma.TransactionClient, organizatio
 export function facebookMessage(reason?: string) {
   const messages: Record<string, string> = {
     plan_limit: SOCIAL_ACCOUNT_LIMIT_MESSAGE,
+    trial_used: "This social business account has already used a Rumi free trial. Choose a paid plan to connect it here.",
     setup: "Facebook connection setup is incomplete. Contact support if this continues.",
     session: "This Facebook sign-in expired or was cancelled. Start again from Settings.",
     workspace: "You do not have permission to change Facebook connections for this business.",

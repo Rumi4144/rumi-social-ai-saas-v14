@@ -25,7 +25,7 @@ export default function TermsPage() {
         {" · "}
         <Link href="/login">Sign in</Link>
       </p>
-      <p><strong>Effective date:</strong> October 2, 2026</p>
+      <p><strong>Effective date:</strong> December 26, 2026</p>
 
       <p>
         These Terms of Service govern your use of Rumi Social AI, a web-based
@@ -93,13 +93,45 @@ export default function TermsPage() {
         activity performed through your account.
       </p>
 
-      <h2>8. Changes</h2>
+      <h2>8. Free Trial, Subscriptions, and Cancellation</h2>
+      <p>
+        New eligible accounts can activate a five-day trial with 100 one-time
+        credits after verifying their email, selecting a monthly plan and
+        confirming a payment card. There is no subscription charge during the
+        first five days. The selected monthly plan starts automatically when
+        the trial ends unless you cancel before the end date shown in your
+        account and Stripe Checkout. Trial access is subject to eligibility,
+        daily creation unlocks and a maximum of three scheduled posts. Existing
+        legacy trial accounts retain the trial terms shown in their account.
+      </p>
+      <p>
+        Paid plans are monthly subscriptions. The plan, price, billing interval,
+        and total payable are shown before you confirm payment in Stripe
+        Checkout. Your subscription renews each month until you cancel renewal.
+        Your selected plan&apos;s credits and usage limits are described on the{" "}
+        <Link href="/billing">Plan &amp; credits</Link> page.
+      </p>
+      <p>
+        To cancel renewal, open Billing in Rumi Social AI, choose Manage
+        subscription, and confirm cancellation in Stripe&apos;s customer portal.
+        During a trial, cancel before its displayed end date to avoid the first subscription charge. For paid subscriptions, cancellation takes effect at the end of your current paid billing period. Your paid access continues until that date, and the subscription will not renew after it.
+      </p>
+      <p>
+        Cancelling renewal does not delete your saved posts. Paid subscription
+        charges are non-refundable under our standard policy, except where a
+        refund is required by applicable law. We may review exceptional billing
+        or refund requests internally; any discretionary refund is considered
+        individually and is not guaranteed. To request a review, contact{" "}
+        <a href="mailto:rumi@rumiguitars.com">rumi@rumiguitars.com</a>.
+      </p>
+
+      <h2>9. Changes</h2>
       <p>
         We may update these Terms as Rumi Social AI develops or as legal,
         security, or third-party platform requirements change.
       </p>
 
-      <h2>9. Contact</h2>
+      <h2>10. Contact</h2>
       <p>
         Questions concerning these Terms may be sent to{" "}
         <a href="mailto:rumi@rumiguitars.com">rumi@rumiguitars.com</a>.

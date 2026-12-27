@@ -6,6 +6,7 @@ const vm = require('node:vm');
 const ts = require('typescript');
 const root = path.resolve(__dirname, '..');
 function load(file, mocks = {}, cache = new Map()) {
+ mocks={...require('./helpers/legacy-trial.cjs'),...mocks};
   file = path.resolve(root, file);
   if (cache.has(file)) return cache.get(file).exports;
   const module = { exports: {} }; cache.set(file, module);

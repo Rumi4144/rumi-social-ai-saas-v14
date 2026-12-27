@@ -43,18 +43,17 @@ export default function VerifyEmail({ token }: { token: string }) {
           Rumi Social AI
         </Link>
         <div className="eyebrow">START FREE</div>
-        <h1>{verified ? "You're verified. Welcome in." : "One click to unlock your free week."}</h1>
+        <h1>{verified ? "You're verified. Welcome in." : "Verify your email to continue."}</h1>
 
         {verified ? (
           <>
             <p>
-              You&apos;re in—100 trial credits are ready. Sign in to prepare your first week of posts. Finished media will
-              also appear in Library after you create it.
+              Your email is verified. Sign in and choose a monthly plan in Billing, then confirm your card to activate the five-day trial and its 100 one-time credits. Your trial has not started yet.
             </p>
             <ol className="signup-next">
               <li>Sign in with your verified email</li>
               <li>Finish a short business setup</li>
-              <li>Prepare This Week and review before anything goes live</li>
+              <li>Choose a monthly plan and confirm your card in Billing</li><li>Open your five-day guide and review each creation before publishing</li>
             </ol>
             <Link className="button" href="/login">
               Sign in to continue
@@ -66,7 +65,7 @@ export default function VerifyEmail({ token }: { token: string }) {
         ) : (
           <>
             <p>
-              Confirm your email to finish signup and unlock your free trial. Links expire 30 minutes after they are sent.
+              Confirm your email to finish signup. Card activation in Billing starts the five-day trial. Links expire 30 minutes after they are sent.
             </p>
             <button className="button" type="button" disabled={busy || !valid} onClick={confirm}>
               {busy ? "Verifying…" : "Verify email"}

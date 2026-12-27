@@ -6,6 +6,7 @@ let server, browser;
   fs.writeFileSync(path.join(out, 'entry.tsx'), `import React from 'react';import {createRoot} from 'react-dom/client';import Page from ${JSON.stringify(root + '/app/billing/page')};import ${JSON.stringify(root + '/app/globals.css')};Page().then(view=>createRoot(document.getElementById('root')).render(view));`);
   const mocks = {
     '@/lib/auth/context': `export async function tenantContext(){return {organizationId:'org',role:'owner',isSuperAdmin:false}}`,
+    '@/lib/billing/trial': `export async function readManagedTrialAccess(){return {managed:false,paid:false,status:'legacy',record:null,expiresAt:null}}`,
     '@/lib/prisma': `export const prisma={subscription:{findUnique:async()=>({plan:'starter',status:'trialing',credits:100})}}`,
     'next/link': `import React from 'react';export default function Link(props){return <a {...props}/>}`,
   };
@@ -26,7 +27,7 @@ let server, browser;
   browser = await chromium.launch(require('./browser-launch.cjs')()); const page = await browser.newPage({ viewport: { width: 1440, height: 1100 } }), errors = [];
   page.on('pageerror', e => errors.push(e.message)); await page.goto('http://127.0.0.1:' + server.address().port);
   await page.getByRole('heading', { name: 'Plans & Rumi credits' }).waitFor();
-  for (const name of ['Trial', 'Intro', 'Growth', 'Business', 'Agency']) assert.equal(await page.getByRole('heading', { name, exact: true }).count(), 1);
+  for (const name of ['Your legacy trial', 'Intro', 'Growth', 'Business', 'Agency']) assert.equal(await page.getByRole('heading', { name, exact: true }).count(), 1);
   assert.equal(await page.getByRole('button', { name: 'Choose Intro', exact: true }).isEnabled(), true);
   await page.getByRole('button', { name: 'Choose Growth', exact: true }).click(); await page.getByRole('alert').waitFor(); assert.deepEqual(requests, [{ plan: 'creator' }]);
   await page.screenshot({ path: path.join(out, 'plans-desktop.png'), fullPage: true });

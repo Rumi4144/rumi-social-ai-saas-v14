@@ -1,6 +1,7 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),ts=require('typescript');
 function load(file,deps={}) {
+ deps={...require('./helpers/legacy-trial.cjs'),...deps};
  const module={exports:{}};
  const js=ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
  vm.runInNewContext(js,{module,exports:module.exports,require:n=>n in deps?deps[n]:n === "@/lib/campaign/setup-photos" ? load("lib/campaign/setup-photos.ts") : require(n),Date,Intl,Map,Set,process});
@@ -77,7 +78,7 @@ test('worker saves daily mixed drafts and extras without media jobs, and validat
    '@/lib/publishing/delivery-policy':load('lib/publishing/delivery-policy.ts'),
    '@/lib/ai/campaign-planner':{planSevenDayCampaign:async()=>({days:Array.from({length:7},(_,i)=>({day:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'][i],postType:'lifestyle',fluxPrompt:'A premium portrait scene with beautiful light, dimensional detail, nuanced color, and open space for a clean headline overlay.',headline:'MAKE ROOM',subheadline:'A little music belongs in everyday life',badgeText:'PLAY MORE',caption:'Discover a calm and creative moment with music today.'}))})},
    '@/lib/weekly/preparation':load('lib/weekly/preparation.ts'),
-   '@/lib/weekly/plan':require('./helpers/weekly-load.cjs').load('lib/weekly/plan.ts'),
+   '@/lib/weekly/plan':require('./helpers/legacy-access-load.cjs').load('lib/weekly/plan.ts'),
    'next/server':{NextResponse:{json:(body,options)=>({body,status:options?.status||200})}},openai:class {},'@/lib/ai/image-provider':{ImageRejectedError:class extends Error{},generateImage:async()=>{throw Error('No image expected');},imageConfiguration:()=>({provider:'bfl',model:'flux-3-image-klein'})},
    '@/lib/prisma':{prisma:{job:{findFirst:async()=>job,updateMany:async()=>({count:1}),update:async()=>{}},campaign:{findUnique:async q=>{assert.equal(q.where.brand.organizationId,'master-mind');return {id:'campaign',brandId:'brand',brand:{name:'Master Mind',description:'Hypnosis service'}};}},$transaction:async fn=>{transactions++;return fn(tx);}}},
    '@/lib/weekly/scene-photos':{},'@/lib/reels/reviewed-scene-photo':{},'@/lib/weekly/website-logo':{},'@/lib/creative/save-revision':{},'@/lib/render/picture-recipe':{},

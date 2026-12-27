@@ -5,6 +5,9 @@ import { applyBillingEvent, type BillingAction } from "@/lib/billing/events";
 import { TOPUPS } from "@/lib/billing/plans";
 import { idOf, invoiceAction, riskAction, subscriptionAction } from "@/lib/billing/stripe-actions";
 import { stripeBillingConfigurationValid, stripeObjectMatchesBillingMode } from "@/lib/billing/mode";
+import { readManagedTrialAccess } from "@/lib/billing/trial";
+import { rememberTrialCardInTransaction, TRIAL_CARD_TYPE, TRIAL_BILLING_ORGANIZATION, TRIAL_PROGRAM, trialCardId } from "@/lib/billing/trial-eligibility";
+import { fulfillManagedTrialCheckout, sendManagedTrialReminder } from "@/lib/billing/trial-stripe";
 export async function POST(req: Request) {
   const key = process.env.STRIPE_SECRET_KEY?.trim();
   if (!key || !stripeBillingConfigurationValid() || !process.env.STRIPE_WEBHOOK_SECRET?.trim()) return NextResponse.json({ error: "Billing webhook is not configured" }, { status: 503 });
@@ -17,6 +20,30 @@ export async function POST(req: Request) {
   try {
     const existing = await prisma.billingEvent.findUnique({ where: { stripeEventId: event.id } });
     if (existing?.processed) return NextResponse.json({ received: true, duplicate: true });
+    if(event.type==="payment_method.attached"){
+      const method=event.data.object as Stripe.PaymentMethod,customerId=idOf(method.customer);
+      const matches=customerId?await prisma.subscription.findMany({where:{stripeCustomerId:customerId},take:2}):[];
+      const managed=matches.length===1?(await readManagedTrialAccess(matches[0].organizationId)).managed:false;
+      const result=await prisma.$transaction(async tx=>{
+        if(managed&&customerId)await rememberTrialCardInTransaction(tx,{methodId:method.id,customerId,methodType:method.type,fingerprint:method.card?.fingerprint,livemode:event.livemode,eventId:event.id});
+        return applyBillingEvent(tx,event,null);
+      });
+      return NextResponse.json({received:true,...result});
+    }
+    if(event.type==="payment_method.detached"){
+      const method=event.data.object as Stripe.PaymentMethod;
+      const result=await prisma.$transaction(async tx=>{
+        await tx.job.updateMany({where:{id:trialCardId(method.id),organizationId:TRIAL_BILLING_ORGANIZATION,type:TRIAL_CARD_TYPE},data:{status:"detached"}});
+        return applyBillingEvent(tx,event,null);
+      });
+      return NextResponse.json({received:true,...result});
+    }
+    if(event.type==="customer.subscription.trial_will_end"){
+      const reminder=await sendManagedTrialReminder(stripe,(event.data.object as Stripe.Subscription).id);
+      if("pending" in reminder&&reminder.pending)return NextResponse.json({received:true,processed:false,pending:true},{status:500});
+      const result=await prisma.$transaction(tx=>applyBillingEvent(tx,event,null));
+      return NextResponse.json({received:true,...result});
+    }
     let action: BillingAction | null = null;
     if (["customer.subscription.created", "customer.subscription.updated", "customer.subscription.deleted"].includes(event.type)) {
       action = await subscriptionAction(stripe, (event.data.object as Stripe.Subscription).id);
@@ -28,6 +55,10 @@ export async function POST(req: Request) {
       action = await riskAction(stripe, event.type, event.data.object as Stripe.Charge | Stripe.Dispute | Stripe.Radar.EarlyFraudWarning);
     } else if (event.type === "checkout.session.completed" || event.type === "checkout.session.async_payment_succeeded") {
       const session = event.data.object as Stripe.Checkout.Session;
+      if(session.mode==="subscription"&&session.metadata?.trial_program===TRIAL_PROGRAM){
+        const trial=await fulfillManagedTrialCheckout(stripe,session.id);
+        if(trial.pending)return NextResponse.json({received:true,processed:false,pending:true},{status:500});
+      }
       if (session.mode === "subscription" && idOf(session.subscription)) action = await subscriptionAction(stripe, idOf(session.subscription)!);
       if (session.mode === "payment" && session.payment_status === "paid") {
         const pack = session.metadata?.pack;

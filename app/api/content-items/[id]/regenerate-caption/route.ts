@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import OpenAI from "openai";
 import { prisma } from "@/lib/prisma";
 import { tenantContext } from "@/lib/auth/context";
+import { assertTrialGenerationAccess, TrialAccessError } from "@/lib/billing/trial";
+import { apiError } from "@/lib/http/errors";
 
 const schema = {
   type: "object",
@@ -47,6 +49,7 @@ export async function POST(
       );
     }
 
+    await assertTrialGenerationAccess(ctx.organizationId);
     const onboarding = await prisma.onboardingState.findUnique({
       where: {
         organizationId: ctx.organizationId,
@@ -137,6 +140,7 @@ Return a concise headline and complete caption.`;
       item: updated,
     });
   } catch (error) {
+    if (error instanceof TrialAccessError) return apiError(error);
     console.error("REGENERATE_CAPTION_ERROR", error);
 
     const message =

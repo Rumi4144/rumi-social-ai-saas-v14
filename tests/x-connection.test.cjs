@@ -40,7 +40,7 @@ function fixture() {
     if (url.endsWith('/revoke')) return Response.json({ revoked: true });
     throw new Error(`Unexpected URL: ${url}`);
   };
-  const mocks = {
+  const mocks = { ...require('./helpers/legacy-trial.cjs'),
     '@/auth': { auth: async () => ctx.signedOut ? null : { user: { id: ctx.userId } } },
     'next/navigation': { redirect: url => { throw Error('REDIRECT:' + url); } },
     'next/link': { __esModule: true, default: props => require('react').createElement('a', props) },

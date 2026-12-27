@@ -16,7 +16,7 @@ test('public signup stores only a hashed-token pending registration and sends a 
   assert.equal(JSON.stringify(pending).includes(input.password), false); assert.equal(JSON.stringify(pending).includes(token), false);
   assert.equal(f.sent[0].to[0], 'new@example.com'); assert.equal(f.sent[0].text.includes(input.password), false);
 });
-test('only explicit same-origin verification POST creates exactly one workspace, membership and trial then scrubs the pending data', async () => {
+test('only explicit same-origin verification POST creates a zero-credit pending-card workspace and atomic access marker, then scrubs the pending data', async () => {
   const f = fixture(); await f.load('app/api/auth/register/route.ts').POST(request());
   const token = f.token(), api = f.load('app/api/auth/verify-email/route.ts');
   assert.equal((await api.GET()).status, 405); assert.equal(f.state().users.size, 0);
@@ -25,7 +25,15 @@ test('only explicit same-origin verification POST creates exactly one workspace,
   assert.equal(f.state().users.size, 0);
   assert.equal((await api.POST(request({ token }, '/api/auth/verify-email'))).status, 200);
   assert.equal(f.state().users.size, 1); assert.equal(f.state().organizations.length, 1); assert.equal(f.state().brands.length, 1);
-  assert.equal(f.state().memberships[0].role, 'owner'); assert.equal(f.state().subscriptions[0].credits, 100);
+  assert.equal(f.state().memberships[0].role, 'owner');
+  assert.deepEqual(JSON.parse(JSON.stringify(f.state().subscriptions[0])), { organizationId: f.state().organizations[0].id, plan: 'trial', status: 'trial_pending', credits: 0 });
+  const trial = f.load('lib/billing/trial.ts'), user = f.state().users.get(input.email);
+  const marker = f.state().jobs.get(trial.trialRecordId(f.state().organizations[0].id));
+  assert.equal(marker.type, trial.TRIAL_ACCESS_TYPE); assert.equal(marker.status, 'awaiting_card');
+  assert.equal(marker.payload.userId, user.id); assert.equal(marker.payload.state, 'awaiting_card');
+  assert.equal(marker.payload.days, 5); assert.equal(marker.payload.version, 2); assert.equal(marker.payload.claims.length, 0);
+  for (const field of ['startsAt', 'expiresAt', 'subscriptionId', 'convertedAt', 'convertedInvoiceId', 'passwordHash', 'email']) assert.equal(marker.payload[field], undefined);
+  assert.equal([...f.state().jobs.values()].filter(row => row.type === 'TRIAL_IDENTITY_CLAIM' || row.type === 'TRIAL_CARD_METHOD').length, 0);
   const completed = f.state().jobs.get(f.pendingId(token));
   assert.equal(completed.status, 'completed'); assert.equal(JSON.stringify(completed.payload), '{}');
   assert.equal(JSON.stringify(completed).includes(f.PASSWORD_HASH), false);
@@ -49,6 +57,10 @@ test('concurrent confirmation clicks and distinct signup tokens for the same ema
   assert.deepEqual(results.map(result => result.status).sort(), [200, 200, 410, 410]);
   assert.equal(f.state().users.size, 1); assert.equal(f.state().organizations.length, 1);
   assert.equal(f.state().memberships.length, 1); assert.equal(f.state().subscriptions.length, 1);
+  assert.equal(f.state().subscriptions[0].credits, 0); assert.equal(f.state().subscriptions[0].status, 'trial_pending');
+  const markers = [...f.state().jobs.values()].filter(row => row.type === 'TRIAL_ACCESS');
+  assert.equal(markers.length, 1); assert.equal(markers[0].payload.state, 'awaiting_card');
+  assert.equal(markers[0].payload.startsAt, undefined); assert.equal(markers[0].payload.expiresAt, undefined);
 });
 test('failed verification transaction rolls back its claim and every partial account write, allowing a safe retry', async () => {
   const f = fixture({ failTransaction: true }); await f.load('app/api/auth/register/route.ts').POST(request());
@@ -115,4 +127,49 @@ test('verification page never automatically submits and offers explicit confirma
   assert.doesNotMatch(effect, /fetch|confirm\(/); assert.match(page, /href="\/signup"/);
   const serverPage = fs.readFileSync(__dirname + '/../app/verify-email/page.tsx', 'utf8');
   assert.match(serverPage, /referrer: "no-referrer"/);
+});
+
+test('access-marker failure rolls back the user, workspace, subscription and verification claim before a safe retry', async () => {
+  const f = fixture({ failTrialMarker: true });
+  await f.load('app/api/auth/register/route.ts').POST(request());
+  const token = f.token(), verify = f.load('app/api/auth/verify-email/route.ts');
+  assert.equal((await verify.POST(request({ token }, '/api/auth/verify-email'))).status, 503);
+  assert.equal(f.state().users.size, 0); assert.equal(f.state().organizations.length, 0);
+  assert.equal(f.state().brands.length, 0); assert.equal(f.state().memberships.length, 0); assert.equal(f.state().subscriptions.length, 0);
+  assert.equal([...f.state().jobs.values()].filter(row => row.type === 'TRIAL_ACCESS').length, 0);
+  assert.equal(f.state().jobs.get(f.pendingId(token)).status, 'awaiting_verification');
+  f.failTrialMarker(false);
+  assert.equal((await verify.POST(request({ token }, '/api/auth/verify-email'))).status, 200);
+  assert.equal(f.state().subscriptions[0].credits, 0);
+  assert.equal([...f.state().jobs.values()].filter(row => row.type === 'TRIAL_ACCESS').length, 1);
+});
+test('a failure after the trial marker is written still rolls back the whole signup transaction', async () => {
+  const f = fixture({ failVerificationCompletion: true });
+  await f.load('app/api/auth/register/route.ts').POST(request());
+  const token = f.token(), verify = f.load('app/api/auth/verify-email/route.ts');
+  assert.equal((await verify.POST(request({ token }, '/api/auth/verify-email'))).status, 503);
+  assert.equal(f.state().users.size, 0); assert.equal(f.state().organizations.length, 0); assert.equal(f.state().subscriptions.length, 0);
+  assert.equal([...f.state().jobs.values()].filter(row => row.type === 'TRIAL_ACCESS').length, 0);
+  assert.equal(f.state().jobs.get(f.pendingId(token)).status, 'awaiting_verification');
+  f.failVerificationCompletion(false);
+  assert.equal((await verify.POST(request({ token }, '/api/auth/verify-email'))).status, 200);
+  assert.equal(f.state().subscriptions.length, 1); assert.equal(f.state().subscriptions[0].credits, 0);
+});
+test('verification and resends reserve no global free-trial identity and never start or reset the card-activation clock', async () => {
+  const f = fixture(), register = f.load('app/api/auth/register/route.ts');
+  await register.POST(request()); const first = f.token();
+  await register.POST(request()); const second = f.token();
+  const verify = f.load('app/api/auth/verify-email/route.ts');
+  assert.equal((await verify.POST(request({ token: first }, '/api/auth/verify-email'))).status, 200);
+  const trial = f.load('lib/billing/trial.ts'), eligibility = f.load('lib/billing/trial-eligibility.ts');
+  const pending = await trial.pendingTrial(f.state().users.get(input.email).id);
+  assert.equal(pending.organizationId, f.state().organizations[0].id); assert.equal(pending.trial.state, 'awaiting_card');
+  const original = JSON.stringify(pending.trial);
+  assert.equal((await verify.POST(request({ token: second }, '/api/auth/verify-email'))).status, 200);
+  await register.POST(request());
+  const after = await trial.pendingTrial(f.state().users.get(input.email).id);
+  assert.equal(JSON.stringify(after.trial), original); assert.equal(after.trial.startsAt, undefined); assert.equal(after.trial.expiresAt, undefined);
+  assert.equal(f.state().subscriptions[0].credits, 0); assert.equal(f.sent.length, 2);
+  assert.equal([...f.state().jobs.values()].filter(row => [eligibility.TRIAL_IDENTITY_TYPE, eligibility.TRIAL_CARD_TYPE].includes(row.type)).length, 0);
+  assert.match(f.sent[0].text, /add a payment card/); assert.match(f.sent[0].text, /starts automatically after five days unless you cancel/);
 });

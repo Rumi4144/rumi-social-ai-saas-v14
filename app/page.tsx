@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
-import { TRIAL_PACKAGE, type WeeklyMix } from "@/lib/billing/packages";
+import { TRIAL_PACKAGE } from "@/lib/billing/packages";
 import LandingNav from "@/components/LandingNav";
 
 export const metadata = {
@@ -25,7 +25,7 @@ export const metadata = {
 
 const STEPS = [
   ["01", "Brief", "Share your business, products, website photos, and the voice you want to keep."],
-  ["02", "Strategy", "Rumi plans a seven-day mix matched to the posts in your free trial."],
+  ["02", "Strategy", "Choose a monthly plan and confirm your card to start five days of guided creation."],
   ["03", "Design", "Each post is laid out in your approved formats, with captions ready to edit."],
   ["04", "Video", "A photo-motion reel is crafted from your product photos."],
   ["05", "Approve", "Review the set, request an edit, or approve—then publish when you're ready."],
@@ -43,10 +43,11 @@ const EXAMPLE_WEEK = [
 ];
 
 const FAQS = [
+  {question:"How do I cancel, and are payments refundable?",answer:"Open Billing, choose Manage subscription and confirm cancellation in Stripe’s customer portal. Cancel before the trial end date to avoid the first subscription charge. Paid subscription charges are non-refundable under our standard policy except where applicable law requires a refund. We may review exceptional requests internally; a discretionary refund is not guaranteed."},
   {
     question: "What do I get in the free trial?",
     answer:
-      "You get 100 one-time credits for one prepared week of posts and a photo-motion reel. No card is required.",
+      "The five-day trial includes 100 one-time credits with daily creation unlocks: two image posts, one photo-motion reel, one five-second AI video, and one talking presenter. A card is required. You approve everything before publishing; up to three posts can be scheduled during the trial.",
   },
   {
     question: "Will anything post without my approval?",
@@ -56,17 +57,17 @@ const FAQS = [
   {
     question: "How long does the free trial last?",
     answer:
-      "Your trial unlocks after you verify your email. Use the credits to prepare and review your first week when you're ready.",
+      "Your five-day trial starts after email verification, selection of a monthly plan and confirmed card activation. Your account shows the exact end date and the creation available each day.",
   },
   {
     question: "What happens after the trial?",
     answer:
-      "You can keep preparing weeks when you're ready. Contact us if you want help choosing what comes next.",
+      "Your selected monthly plan starts automatically after five days unless you cancel before the trial ends. Plans are $19, $39, $79 or $199 per month in USD, before applicable tax. Cancel renewal from Billing; saved files stay available.",
   },
   {
     question: "Do downloads use my credits?",
     answer:
-      "Downloading and posting a saved post keeps your remaining credits intact. Credits are used to prepare the week of posts.",
+      "Downloads do not spend Rumi credits. Creating content uses credits; each trial day unlocks one specified creation. You can keep viewing saved files after the trial.",
   },
 ] as const;
 
@@ -92,7 +93,7 @@ const STRUCTURED_DATA = {
         "@type": "Offer",
         price: "0",
         priceCurrency: "USD",
-        description: "Free trial with 100 credits. No card required.",
+        description: "Five-day trial with 100 one-time credits. Card required; selected monthly plan renews automatically after five days unless cancelled. Monthly plans from USD19 before applicable tax.",
       },
     },
     {
@@ -105,13 +106,6 @@ const STRUCTURED_DATA = {
     },
   ],
 };
-
-function mixSummary(mix: WeeklyMix) {
-  const images = `${mix.images} image ${mix.images === 1 ? "post" : "posts"}`;
-  const reels = `${mix.motionReels} photo-motion ${mix.motionReels === 1 ? "reel" : "reels"}`;
-  const videos = mix.aiVideos ? ` + ${mix.aiVideos} AI ${mix.aiVideos === 1 ? "video" : "videos"}` : "";
-  return `${images} + ${reels}${videos}`;
-}
 
 export default async function Home() {
   const session = await auth();
@@ -139,7 +133,7 @@ export default async function Home() {
           <h1>Your next seven days of social, ready to share.</h1>
           <p>Rumi turns your products, photos, and brand voice into a week of posts and reels—so you can review, approve, and publish with confidence.</p>
           <div className="landing-actions">
-            <Link className="button gold" href="/signup">Start with 100 credits</Link>
+            <Link className="button gold" href="/signup">Start your five-day trial</Link>
             <a className="demolink" href="#trial">See the free trial</a>
           </div>
         </div>
@@ -179,7 +173,7 @@ export default async function Home() {
         <article>
           <span className="eyebrow">THIS WEEK</span>
           <h2>A full week, ready to review.</h2>
-          <p>Your free trial includes one prepared week. Approved posts stay in the week they belong to.</p>
+          <p>Try one guided creation each day for five days, then continue with weekly packs on your selected monthly plan.</p>
         </article>
         <article>
           <span className="eyebrow">YOUR BUSINESS</span>
@@ -196,25 +190,24 @@ export default async function Home() {
       <section className="landing-plans landing-inner" id="trial" aria-labelledby="trial-heading">
         <div className="landing-plans-intro">
           <span className="eyebrow">FREE TRIAL</span>
-          <h2 id="trial-heading">Start with one week, on us.</h2>
-          <p>Get a full week ready to review—no card required.</p>
+          <h2 id="trial-heading">Five days. Five guided creations.</h2>
+          <p>100 trial credits. Card required. No subscription charge during the first five days.</p>
         </div>
         <article className="landing-plan featured">
           <div className="landing-plan-main">
-            <h3>Free trial</h3>
-            <p className="landing-price">Free</p>
-            <p>{TRIAL_PACKAGE.monthlyCredits} one-time credits · {mixSummary(TRIAL_PACKAGE.mix)}, or seven images.</p>
+            <h3>Five-day trial</h3>
+            <p className="landing-price">$0 <small>for five days</small></p>
+            <p>{TRIAL_PACKAGE.monthlyCredits} one-time credits · daily unlocks using 83 credits in total.</p>
           </div>
           <ul className="landing-includes">
-            <li>One prepared week of posts and a photo-motion reel</li>
+            <li>Days 1–2: one image post each day</li><li>Day 3: one photo-motion reel</li><li>Day 4: one five-second AI video</li><li>Day 5: one talking presenter · two included presenter choices</li>
             <li>Your business details, photos, and voice stay in place</li>
             <li>Approve every post before anything goes live</li>
-            <li>No card required—just start when you&apos;re ready</li>
+            <li>Up to three scheduled posts during the trial</li><li>Card required · selected monthly plan starts after five days unless cancelled</li>
           </ul>
           <Link className="button" href="/signup">Start free</Link>
           <p className="landing-plan-note">
-            After the trial, you can keep preparing weeks when you&apos;re ready.{" "}
-            <Link href="/contact">Contact us</Link> if you want help choosing what comes next.
+            Choose Intro $19, Growth $39, Business $79 or Agency $199 per month before confirming your card. Cancel renewal from Billing before the trial ends to avoid the subscription charge. Prices are USD before applicable tax. <Link href="/terms">Trial, cancellation and refund terms</Link>.
           </p>
         </article>
       </section>

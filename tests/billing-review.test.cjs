@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { load } = require('./helpers/weekly-load.cjs');
+const { load } = require('./helpers/legacy-access-load.cjs');
 const json = (body, init) => new Response(JSON.stringify(body), init);
 function fixture(options = {}) {
   const job = { id: 'review', organizationId: 'org', type: 'BILLING_REVIEW', status: 'pending' }, audits = [];
@@ -49,7 +49,7 @@ test('customer generation history excludes internal billing review jobs before p
   const api = load('app/api/jobs/route.ts', {
     'next/server': { NextResponse: { json } },
     '@/lib/auth/context': { tenantContext: async () => ({ organizationId: 'org' }) },
-    '@/lib/prisma': { prisma: { job: { findMany: async ({ where }) => { assert.equal(where.organizationId, 'org'); assert.equal(where.type.not, 'BILLING_REVIEW'); return jobs.filter(job => job.type !== where.type.not); } } } },
+    '@/lib/prisma': { prisma: { job: { findMany: async ({ where }) => { assert.equal(where.organizationId, 'org'); assert.ok(where.type.notIn.includes('BILLING_REVIEW')); assert.ok(where.type.notIn.includes('TRIAL_ACCESS')); return jobs.filter(job => !where.type.notIn.includes(job.type)); } } } },
   });
   const response = await api.GET(new Request('https://rumi.test/api/jobs'));
   const body = await response.json(); assert.equal(body.jobs.length, 1); assert.equal(body.jobs[0].id, 'generation');
