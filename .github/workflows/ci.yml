@@ -36,6 +36,7 @@ jobs:
       - run: npm run typecheck
       - run: npm run build
       - run: node scripts/verify-publishing-traces.cjs
+      - run: node scripts/verify-presenter-traces.cjs
   reels-browser:
     runs-on: ubuntu-latest
     steps:
@@ -48,6 +49,7 @@ jobs:
       - run: node --test tests/*.test.cjs
       - run: npm install --no-save --package-lock=false esbuild@0.28.2 playwright@1.62.1
       - run: npx playwright install --with-deps chromium
+      - run: node tests/presenter-catalog-browser.cjs
       - run: node tests/x-publishing-browser.cjs
       - run: node tests/guided-flow-browser.cjs
         env:

@@ -8,12 +8,12 @@ export type PaidPackageKey = typeof PACKAGE_KEYS[number];
 export type WeeklyMix = { images: number; motionReels: number; aiVideos: number };
 export const WEEKLY_CREDIT_COST = { packCopy: 1, postPreparation: 2, motionReelCompletion: 4, aiVideoCompletion: 120 } as const;
 export const PACKAGE_CATALOG = {
-  starter: { label: "Intro", priceUsd: 19, monthlyCredits: 150, weeklyPosts: 7, mix: { images: 6, motionReels: 1, aiVideos: 0 }, brands: 1, team: 1, clients: 0, socialAccounts: 2, scheduledPosts: 40, whiteLabel: false },
-  creator: { label: "Growth", priceUsd: 39, monthlyCredits: 500, weeklyPosts: 7, mix: { images: 5, motionReels: 2, aiVideos: 0 }, brands: 3, team: 2, clients: 0, socialAccounts: 5, scheduledPosts: 100, whiteLabel: false },
-  business: { label: "Business", priceUsd: 79, monthlyCredits: 1500, weeklyPosts: 14, mix: { images: 10, motionReels: 3, aiVideos: 1 }, brands: 10, team: 5, clients: 0, socialAccounts: 15, scheduledPosts: 500, whiteLabel: false },
-  agency: { label: "Agency", priceUsd: 199, monthlyCredits: 5000, weeklyPosts: 21, mix: { images: 16, motionReels: 4, aiVideos: 1 }, brands: 50, team: 15, clients: 25, socialAccounts: 75, scheduledPosts: 2500, whiteLabel: true },
+  starter: { presenterUploads: false, presenterOptions: 2, label: "Intro", priceUsd: 19, monthlyCredits: 150, weeklyPosts: 7, mix: { images: 6, motionReels: 1, aiVideos: 0 }, brands: 1, team: 1, clients: 0, socialAccounts: 2, scheduledPosts: 40, whiteLabel: false },
+  creator: { presenterUploads: false, presenterOptions: 6, label: "Growth", priceUsd: 39, monthlyCredits: 500, weeklyPosts: 7, mix: { images: 5, motionReels: 2, aiVideos: 0 }, brands: 3, team: 2, clients: 0, socialAccounts: 5, scheduledPosts: 100, whiteLabel: false },
+  business: { presenterUploads: true, presenterOptions: 12, label: "Business", priceUsd: 79, monthlyCredits: 1500, weeklyPosts: 14, mix: { images: 10, motionReels: 3, aiVideos: 1 }, brands: 10, team: 5, clients: 0, socialAccounts: 15, scheduledPosts: 500, whiteLabel: false },
+  agency: { presenterUploads: true, presenterOptions: 24, label: "Agency", priceUsd: 199, monthlyCredits: 5000, weeklyPosts: 21, mix: { images: 16, motionReels: 4, aiVideos: 1 }, brands: 50, team: 15, clients: 25, socialAccounts: 75, scheduledPosts: 2500, whiteLabel: true },
 } as const;
-export const TRIAL_PACKAGE = { label: "Trial", priceUsd: 0, monthlyCredits: 100, weeklyPosts: 7, mix: { images: 6, motionReels: 1, aiVideos: 0 }, brands: 1, team: 1, clients: 0, socialAccounts: 2, scheduledPosts: 7, whiteLabel: false } as const;
+export const TRIAL_PACKAGE = { presenterUploads: false, presenterOptions: 2, label: "Trial", priceUsd: 0, monthlyCredits: 100, weeklyPosts: 7, mix: { images: 6, motionReels: 1, aiVideos: 0 }, brands: 1, team: 1, clients: 0, socialAccounts: 2, scheduledPosts: 7, whiteLabel: false } as const;
 export function canonicalPlan(value?: string | null): PaidPackageKey {
   const aliases: Record<string, PaidPackageKey> = { starter: "starter", intro: "starter", creator: "creator", growth: "creator", pro: "creator", business: "business", agency: "agency", enterprise: "agency" };
   return aliases[(value || "starter").toLowerCase()] || "starter";

@@ -1,18 +1,19 @@
 "use client";
+import { useUploadScope } from "@/lib/workflow/upload-scope";
 import ExactProductVideo from "@/components/ExactProductVideo";
 import VideoLogoEditor from "@/components/VideoLogoEditor";
 import { useEffect, useRef, useState } from "react";
 import styles from "./lab.module.css";
-import PresenterGallery from "../studio/presenters/PresenterGallery";
+import PresenterGallery, { usePresenterCatalog, type CatalogPresenter } from "../studio/presenters/PresenterGallery";
 import { presenterSpeechText, DEFAULT_PRESENTER_DIRECTION } from "../../lib/presenter/speech-text";
 import { isFlare, isLabPhoto, labPhotoBriefs } from "../../lib/ai-lab/photos";
 import { labVoices, labVoiceStyles, labAccents, labAccentAvailable, labAccentSpeakers, labAccentVoice, VEO_SCENE_ESTIMATE_USD } from "../../lib/ai-lab/catalog";
 
 type Model = { id: "flare-medium" | "flare-high" | "flux" | "infinitetalk" | "kling" | "speech" | "holding" | "veo"; name: string; provider: string; model: string; kind: "image" | "video" | "audio"; configured: boolean; estimateUsd: number; source: string };
-type Sample = { veoMode?: "presenter" | "scene"; usageCostUsd?: number | null; photoSettings?: {model:string;quality:string;size:string}; elapsedMs?: number; productLayout?: "beside"; productAssetId?: string; id: string; status: string; model: Model["id"]; kind: Model["kind"]; prompt: string; estimateUsd: number; error: string | null; createdAt: string; url: string | null; campaignId?: string; contentItemId?: string; imageAssetId?: string | null; audioAssetId?: string | null; voiceId?: keyof typeof labVoices; voiceAccent?: keyof typeof labAccents; accentSpeaker?: string | null; voiceEmotion?: keyof typeof labVoiceStyles; voiceSpeed?: number };
-type PhotoInput = {id:string;name:string;needsReview?:boolean};
+type Sample = { presenterId?: string; veoMode?: "presenter" | "scene"; usageCostUsd?: number | null; photoSettings?: {model:string;quality:string;size:string}; elapsedMs?: number; productLayout?: "beside"; productAssetId?: string; id: string; status: string; model: Model["id"]; kind: Model["kind"]; prompt: string; estimateUsd: number; error: string | null; createdAt: string; url: string | null; campaignId?: string; contentItemId?: string; imageAssetId?: string | null; audioAssetId?: string | null; voiceId?: keyof typeof labVoices; voiceAccent?: keyof typeof labAccents; accentSpeaker?: string | null; voiceEmotion?: keyof typeof labVoiceStyles; voiceSpeed?: number };
+type PhotoInput = {presenterId?:string;id:string;name:string;needsReview?:boolean};
 type Lab = { inputs?: PhotoInput[]; organizationId: string; dailyLimitUsd: number; models: Model[]; jobs: Sample[] };
-type Quote = { quoteId: string; estimateUsd: number; expiresAt: string; purpose: "voice" | "sample" | "holding" };
+type Quote = { presenterId?: string; quoteId: string; estimateUsd: number; expiresAt: string; purpose: "voice" | "sample" | "holding" };
 const money = (amount: number) => "$" + amount.toFixed(3).replace(/0$/, "");
 const statuses: Record<string,string> = { starting: "Starting", running: "Generating", saving: "Saving", succeeded: "Ready", failed: "Failed", uncertain: "Needs account check" };
 async function request(path: string, body?: object) {
@@ -44,7 +45,12 @@ export default function TestLab({ workspaceName, presenterMode = false, campaign
   const [voiceAccent,setVoiceAccent] = useState<keyof typeof labAccents>("original");
   const [voiceEmotion, setVoiceEmotion] = useState<keyof typeof labVoiceStyles>("neutral");
   const [voiceSpeed, setVoiceSpeed] = useState(1);
-  const [gallerySelection,setGallerySelection]=useState<number|null>(null);
+  const [gallerySelection,setGallerySelection]=useState<string|null>(null);
+  const presenterCatalog = usePresenterCatalog(lab?.organizationId);
+  const uploadScope = useUploadScope(lab?.organizationId, presenterCatalog.loading ? undefined : !!presenterCatalog.catalog?.uploadsAllowed);
+  const activeUpload = useRef<"image" | "audio" | "product" | null>(null);
+  const selectedPresenter = presenterCatalog.catalog?.presenters.find(item => item.id === gallerySelection);
+  const presenterScope = useRef<string | undefined>(undefined);
   const [product, setProduct] = useState<PhotoInput | null>(null);
   const [productUrl, setProductUrl] = useState("");
   const [presenterSource,setPresenterSource]=useState<PhotoInput|null>(null);
@@ -59,6 +65,7 @@ export default function TestLab({ workspaceName, presenterMode = false, campaign
   const selectedVoicePlayer = useRef<HTMLAudioElement>(null);
   const [voicePreviewError, setVoicePreviewError] = useState(false);
   const requestId = useRef("");
+  const quoteRevision = useRef(0);
   const pending = useRef(false);
   const promptByKind = useRef({ image: "", video: DEFAULT_PRESENTER_DIRECTION });
   function chooseModel(next: Model["id"]) {
@@ -70,14 +77,35 @@ export default function TestLab({ workspaceName, presenterMode = false, campaign
     setHoldingJobId("");
     setModel(next); invalidate(); setMessage("");
   }
-  const invalidate = () => { setQuote(null); setAcknowledge(false); requestId.current = ""; };
+  const invalidate = () => { ++quoteRevision.current; setQuote(null); setAcknowledge(false); requestId.current = ""; };
   function resetPreparedProduct() {
     setProductReviewed(false); setHoldingJobId("");
     setImage(current => current?.needsReview ? presenterSource : current);
     invalidate();
   }
-  const reload = async () => { const data = await request("/api/ai-lab"); setLab(data); return data as Lab; };
-  useEffect(() => { reload().catch(error => setMessage(error.message)); }, []);
+  function clearCatalogPresenter() { setGallerySelection(null); setImage(null); setPresenterSource(null); setHoldingJobId(""); setProductReviewed(false); invalidate(); }
+  const canUseSavedPresenter = (photo: {presenterId?:string}) => photo.presenterId
+    ? !!presenterCatalog.catalog?.presenters.some(item => item.id === photo.presenterId)
+    : !!presenterCatalog.catalog?.uploadsAllowed;
+  function chooseSavedPresenter(photo: PhotoInput | null) {
+    clearCatalogPresenter();
+    if (!photo) return;
+    if (!canUseSavedPresenter(photo)) { setMessage("Choose an available included presenter or upgrade to Business or Agency."); return; }
+    setGallerySelection(photo.presenterId || null); setImage(photo); setPresenterSource(photo.needsReview ? null : photo);
+  }
+  function chooseCatalogPresenter(presenter: CatalogPresenter) { clearCatalogPresenter(); setGallerySelection(presenter.id); }
+  useEffect(() => {
+    if (presenterScope.current === lab?.organizationId) return;
+    if (presenterScope.current) { clearCatalogPresenter(); setProduct(null); setAudio(null); }
+    presenterScope.current = lab?.organizationId;
+  }, [lab?.organizationId]);
+  useEffect(() => {
+    if (!presenterCatalog.loading && (gallerySelection && !selectedPresenter || !gallerySelection && (image || presenterSource) && !presenterCatalog.catalog?.uploadsAllowed)) clearCatalogPresenter();
+  }, [presenterCatalog.catalog, presenterCatalog.loading, gallerySelection, image, presenterSource]);
+  useEffect(() => { if (activeUpload.current) { activeUpload.current = null; setBusy(false); setMessage(""); } }, [uploadScope.scopeRevision]);
+  useEffect(() => { if (activeUpload.current === "image") { activeUpload.current = null; setBusy(false); setMessage(""); } }, [uploadScope.presenterRevision]);
+  const reload = async (current?: () => boolean) => { const data = await request("/api/ai-lab"); if (!current || current()) setLab(data); return data as Lab; };
+  useEffect(() => { reload().catch(error => setMessage(error.message)); const focus = () => { void reload().catch(error => setMessage(error.message)); }; window.addEventListener("focus", focus); return () => window.removeEventListener("focus", focus); }, []);
   useEffect(() => {
     if (!lab?.jobs.some(j => ["running", "saving"].includes(j.status))) return;
     const interval = setInterval(async () => {
@@ -116,7 +144,8 @@ export default function TestLab({ workspaceName, presenterMode = false, campaign
   const videoMode = model === "infinitetalk" || model === "kling" || model === "veo";
   const estimateBlocker = !selected?.configured ? "Connect this provider before getting an estimate."
     : prompt.trim().length < 10 ? (photoMode ? "Add image instructions above." : "Add delivery and setting instructions above.")
-    : videoMode && !sceneMode && !image ? "Choose a presenter photo above."
+    : videoMode && !sceneMode && (presenterCatalog.loading || !presenterCatalog.catalog) ? "Load your plan’s presenter options before continuing."
+    : videoMode && !sceneMode && !image && !selectedPresenter ? "Choose a presenter photo above."
     : sceneMode && (!product || product.needsReview) ? "Choose an original product photo above."
     : model === "veo" && !sceneMode && (!product || image?.needsReview || product.needsReview || product.id === image?.id) ? "Choose separate original presenter and product photos for Veo."
     : videoMode && model !== "veo" && !audio ? "Choose a saved voice or create a voice sample above."
@@ -127,46 +156,56 @@ export default function TestLab({ workspaceName, presenterMode = false, campaign
   useEffect(() => { setVoicePreviewError(false); }, [audio?.id, selectedVoiceUrl]);
   async function upload(file: File, kind: "image" | "audio" | "product") {
     if (!lab) return;
+    if (kind === "image" && !presenterCatalog.catalog?.uploadsAllowed) { setMessage("Use an included presenter or upgrade to Business or Agency."); return false; }
+    const current = uploadScope.begin(kind === "image"); if (!current) return false; activeUpload.current = kind;
     invalidate(); setBusy(true); setMessage(`Uploading ${kind === "image" ? "presenter photo" : kind === "product" ? "product photo" : "voice recording"}…`);
     try {
       if (file.size > 10_000_000) throw new Error(`The ${kind === "image" ? "presenter photo" : kind === "product" ? "product photo" : "voice recording"} “${file.name}” is ${(file.size / 1_000_000).toFixed(1)} MB. Choose a file under 10 MB. Your existing selections have been kept.`);
       const extension = file.name.split(".").pop()?.toLowerCase();
       const type = file.type || ({ mp3: "audio/mpeg", wav: "audio/wav", m4a: "audio/mp4", ogg: "audio/ogg" } as Record<string,string>)[extension || ""];
       const ticket = await request("/api/ai-lab/upload", { action: "prepare", organizationId: lab.organizationId, filename: file.name.replace(/[^\w .()-]/g, "_"), size: file.size, contentType: type });
+      if (!current()) return false;
       const sent = await fetch(ticket.upload.url, { method: "PUT", headers: ticket.upload.headers, body: file, credentials: "omit", redirect: "error" });
       if (!sent.ok) throw new Error("Upload did not finish. Choose the file again.");
+      if (!current()) return false;
       await request("/api/ai-lab/upload", { action: "complete", organizationId: lab.organizationId, assetId: ticket.assetId });
+      if (!current()) return false;
       (kind === "image" ? setImage : kind === "product" ? setProduct : setAudio)({ id: ticket.assetId, name: file.name });
       if (kind === "product") resetPreparedProduct();
       if (kind === "image") {setPresenterSource({id:ticket.assetId,name:file.name});setProductReviewed(false);setGallerySelection(null);}
       setMessage("Photo or recording ready. No paid image or video generation has started.");
       return true;
-    } catch (error) { setMessage((error as Error).message); return false; }
-    finally { setBusy(false); }
+    } catch (error) { if (current()) setMessage((error as Error).message); return false; }
+    finally { if (current()) { activeUpload.current = null; setBusy(false); } }
   }
   async function importProduct() {
     if (!lab || busy) return;
+    const current = uploadScope.begin(); if (!current) return; activeUpload.current = "product";
     invalidate(); setBusy(true); setMessage("Importing the original product photo…");
     try {
       const result = await request("/api/ai-lab/upload", { action: "import", organizationId: lab.organizationId, url: productUrl.trim() });
-      setProduct({ id: result.assetId, name: result.name }); resetPreparedProduct(); await reload();
+      if (!current()) return;
+      setProduct({ id: result.assetId, name: result.name }); resetPreparedProduct(); await reload(current);
+      if (!current()) return;
       setMessage("Original product photo ready. No paid generation has started.");
-    } catch (error) { setMessage((error as Error).message); }
-    finally { setBusy(false); }
+    } catch (error) { if (current()) setMessage((error as Error).message); }
+    finally { if (current()) { activeUpload.current = null; setBusy(false); } }
   }
   async function estimate(target: Model["id"] = model) {
-    if (!lab) return; if(target === "speech" && !voiceId){setMessage("Choose a female or male voice before getting an estimate.");return;} setBusy(true); setMessage(""); invalidate();
+    if (!lab) return; if ((target === "holding" || target === "infinitetalk" || target === "kling" || target === "veo" && !sceneMode) && (!presenterCatalog.catalog || presenterCatalog.loading || gallerySelection && !selectedPresenter)) { setMessage("Load your plan’s presenter options and choose an available photo."); return; } if(target === "speech" && !voiceId){setMessage("Choose a female or male voice before getting an estimate.");return;} setBusy(true); setMessage(""); invalidate(); const revision = quoteRevision.current;
     try {
-      const result = await request("/api/ai-lab", { action: "quote", organizationId: lab.organizationId, input: { ...campaignContext, model: target, prompt: target === "speech" ? script : target === "holding" ? "Show the presenter naturally holding the exact product in a portrait photo, looking at the camera." : prompt, ...(target === "speech" ? { voiceId, voiceAccent, accentSpeaker:accentSpeaker || undefined, voiceEmotion, voiceSpeed } : {}), ...(target === "veo" ? {veoMode, ...(sceneMode ? {} : {imageAssetId:image?.id}), productAssetId:product?.id} : {}), ...(target === "holding" ? {imageAssetId:presenterSource?.id || (!image?.needsReview ? image?.id : undefined),productAssetId:product?.id,holdingPose} : {}), ...((target === "infinitetalk" || target === "kling") ? { imageAssetId: image?.id, audioAssetId: audio?.id, productReviewed, ...(besideProduct ? {productLayout:"beside",productAssetId:product?.id} : {}) } : {}), ...(target === "flux" && product?.id ? {productAssetId:product.id} : {}) } });
-      setQuote({ ...result, purpose: target === "speech" ? "voice" : target === "holding" ? "holding" : "sample" }); requestId.current = crypto.randomUUID();
+      const result = await request("/api/ai-lab", { action: "quote", organizationId: lab.organizationId, ...((target === "holding" || target === "infinitetalk" || target === "kling" || target === "veo" && !sceneMode) && selectedPresenter ? { presenterId: selectedPresenter.id } : {}), input: { ...campaignContext, model: target, prompt: target === "speech" ? script : target === "holding" ? "Show the presenter naturally holding the exact product in a portrait photo, looking at the camera." : prompt, ...(target === "speech" ? { voiceId, voiceAccent, accentSpeaker:accentSpeaker || undefined, voiceEmotion, voiceSpeed } : {}), ...(target === "veo" ? {veoMode, ...(sceneMode ? {} : {imageAssetId:image?.id}), productAssetId:product?.id} : {}), ...(target === "holding" ? {imageAssetId:presenterSource?.id || (!image?.needsReview ? image?.id : undefined),productAssetId:product?.id,holdingPose} : {}), ...((target === "infinitetalk" || target === "kling") ? { imageAssetId: image?.id, audioAssetId: audio?.id, productReviewed, ...(besideProduct ? {productLayout:"beside",productAssetId:product?.id} : {}) } : {}), ...(target === "flux" && product?.id ? {productAssetId:product.id} : {}) } });
+      if (revision !== quoteRevision.current) return;
+      setQuote({ ...result, presenterId: (target === "holding" || target === "infinitetalk" || target === "kling" || target === "veo" && !sceneMode) ? selectedPresenter?.id : undefined, purpose: target === "speech" ? "voice" : target === "holding" ? "holding" : "sample" }); requestId.current = crypto.randomUUID();
     } catch (error) { setMessage((error as Error).message); }
     finally { setBusy(false); }
   }
   async function generate(approveVideo = false) {
     if (!lab || !quote || (!acknowledge && !(approveVideo && quote.purpose === "sample" && videoMode)) || !requestId.current || busy) return;
+    if (quote.presenterId && (presenterCatalog.loading || selectedPresenter?.id !== quote.presenterId)) { invalidate(); setMessage("Choose an available presenter and get a new estimate."); return; }
     setBusy(true); setMessage("");
     try {
-      const result = await request("/api/ai-lab", { action: "generate", organizationId: lab.organizationId, quoteId: quote.quoteId, requestId: requestId.current, acknowledge: true });
+      const result = await request("/api/ai-lab", { action: "generate", organizationId: lab.organizationId, quoteId: quote.quoteId, ...(quote.presenterId ? { presenterId: quote.presenterId } : {}), requestId: requestId.current, acknowledge: true });
       if (quote.purpose === "voice") setVoiceJobId(result.job.id);
       if (quote.purpose === "holding") setHoldingJobId(result.job.id);
       invalidate(); setMessage(["uncertain", "failed"].includes(result.job.status) ? result.job.error || "The provider could not complete this sample. Check the sample history before trying again." : (quote.purpose === "voice" ? "Voice generation started. The video has not started. Listen to the voice when it is ready." : "Sample started. It will appear below; you can leave and return to check it."));
@@ -231,9 +270,9 @@ export default function TestLab({ workspaceName, presenterMode = false, campaign
           <h2>2. {sceneMode ? "Original product photo" : "Original presenter and product photos"}</h2>
           {sceneMode ? <p>One silent 8-second, 720p vertical product scene. Use an original product photo and describe the camera movement and light. Add the same music to your comparison reels during editing. Review the guitar details before using the result.</p> : <>
           <p>One 8-second, 720p vertical video with generated speech and sound. Both original photos go directly to Veo; no holding-photo generation is needed. Product accuracy, hands and pronunciation need review. Your saved voice is not used.</p>
-          <PresenterGallery selected={gallerySelection} disabled={busy || !selected?.configured} onChoose={async(file,index)=>{const ready=await upload(file,"image");if(ready)setGallerySelection(index);return ready;}}/>
-          <label>Original presenter photo<input aria-label="Original presenter photo" type="file" accept="image/jpeg,image/png,image/webp" disabled={busy || !selected?.configured} onChange={e=>{const file=e.target.files?.[0];if(file)void upload(file,"image");}}/><small>{image?.name || "JPEG, PNG or WebP · up to 10 MB"}</small></label>
-          <label htmlFor="veo-presenter">Saved original presenter</label><select id="veo-presenter" value={image?.needsReview ? "" : image?.id || ""} disabled={busy} onChange={e=>{setImage(lab?.inputs?.find(item=>item.id===e.target.value)||null);setGallerySelection(null);invalidate();}}><option value="">Choose original presenter</option>{lab?.inputs?.filter(item=>!item.needsReview).map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select>
+          <PresenterGallery state={presenterCatalog} selected={gallerySelection} disabled={busy || !selected?.configured} onChoose={chooseCatalogPresenter} onUnavailable={id => { if (id === gallerySelection) clearCatalogPresenter(); }}/>{selectedPresenter && <p>Selected presenter: {selectedPresenter.name}</p>}
+          {presenterCatalog.catalog?.uploadsAllowed ? <label>Original presenter photo<input aria-label="Original presenter photo" type="file" accept="image/jpeg,image/png,image/webp" disabled={busy || !selected?.configured} onChange={e=>{const file=e.target.files?.[0];if(file)void upload(file,"image");}}/><small>{image?.name || "JPEG, PNG or WebP · up to 10 MB"}</small></label> : presenterCatalog.catalog && <p>Use your own presenter with Business or Agency. <a href="/billing">View plans</a>.</p>}
+          {!!lab?.inputs?.some(item=>!item.needsReview&&canUseSavedPresenter(item)) && <><label htmlFor="veo-presenter">Saved original presenter</label><select id="veo-presenter" value={image?.needsReview ? "" : image?.id || ""} disabled={busy} onChange={e=>chooseSavedPresenter(lab.inputs?.find(item=>item.id===e.target.value)||null)}><option value="">Choose original presenter</option>{lab.inputs?.filter(item=>!item.needsReview&&canUseSavedPresenter(item)).map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select></>}
           </>}
           <label>Original product photo<input aria-label="Original product photo" type="file" accept="image/jpeg,image/png,image/webp" disabled={busy || !selected?.configured} onChange={e=>{const file=e.target.files?.[0];if(file)void upload(file,"product");}}/><small>{product?.name || "JPEG, PNG or WebP · up to 10 MB"}</small></label>
           <label htmlFor="product-photo-url">Or import a photo from your website</label><input id="product-photo-url" type="url" value={productUrl} placeholder="https://your-website.com/product-photo.jpg" disabled={busy} onChange={e=>setProductUrl(e.target.value)}/><button type="button" disabled={busy || !selected?.configured || !productUrl.trim()} onClick={()=>void importProduct()}>Import original photo</button><small>Paste a direct image link from your brand website. Importing does not start a paid generation.</small>
@@ -242,9 +281,9 @@ export default function TestLab({ workspaceName, presenterMode = false, campaign
         {(model === "infinitetalk" || model === "kling") && <div className={styles.uploads}>
           <h2>2. Choose your presenter and voice</h2>
           <p>Choose a presenter photo you have permission to use. Type a script for an AI voice, or upload your own recording.</p>
-          <PresenterGallery selected={gallerySelection} disabled={busy || !selected?.configured} onChoose={async(file,index)=>{const ready=await upload(file,"image");if(ready)setGallerySelection(index);return ready;}}/>
-          <label>Presenter photo<input aria-label="Presenter photo" type="file" accept="image/jpeg,image/png,image/webp" disabled={busy || !selected?.configured} onChange={e => { const file = e.target.files?.[0]; if (file) void upload(file, "image"); }}/><small>{image?.name || "JPEG, PNG or WebP · up to 10 MB"}</small></label>
-          {!!lab?.inputs?.length && <><label htmlFor="saved-presenter">Or choose a saved presenter photo</label><select id="saved-presenter" value={image?.id || ""} disabled={busy} onChange={e => {const photo=lab.inputs?.find(item => item.id === e.target.value) || null;setImage(photo);setPresenterSource(photo?.needsReview?null:photo);setGallerySelection(null);setProductReviewed(false);invalidate();}}><option value="">Choose saved photo</option>{lab.inputs.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select></>}
+          <PresenterGallery state={presenterCatalog} selected={gallerySelection} disabled={busy || !selected?.configured} onChoose={chooseCatalogPresenter} onUnavailable={id => { if (id === gallerySelection) clearCatalogPresenter(); }}/>{selectedPresenter && <p>Selected presenter: {selectedPresenter.name}</p>}
+          {presenterCatalog.catalog?.uploadsAllowed ? <label>Presenter photo<input aria-label="Presenter photo" type="file" accept="image/jpeg,image/png,image/webp" disabled={busy || !selected?.configured} onChange={e => { const file = e.target.files?.[0]; if (file) void upload(file, "image"); }}/><small>{image?.name || "JPEG, PNG or WebP · up to 10 MB"}</small></label> : presenterCatalog.catalog && <p>Use your own presenter with Business or Agency. <a href="/billing">View plans</a>.</p>}
+          {!!lab?.inputs?.some(canUseSavedPresenter) && <><label htmlFor="saved-presenter">Or choose a saved presenter photo</label><select id="saved-presenter" value={image?.id || ""} disabled={busy} onChange={e => chooseSavedPresenter(lab.inputs?.find(item => item.id === e.target.value) || null)}><option value="">Choose saved photo</option>{lab.inputs?.filter(canUseSavedPresenter).map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select></>}
           <label className={styles.consent}><input type="checkbox" checked={holdProduct} disabled={busy} onChange={e=>{setHoldProduct(e.target.checked);if(e.target.checked)setBesideProduct(false);invalidate();}}/>Have the presenter hold a guitar or product</label>
           <label className={styles.consent}><input type="checkbox" checked={besideProduct} disabled={busy} onChange={e=>{setBesideProduct(e.target.checked);if(e.target.checked){setHoldProduct(false);setHoldingJobId("");if(image?.needsReview){setImage(presenterSource);setProductReviewed(false);}}invalidate();}}/>Presenter beside my exact product photo · keep the guitar unchanged</label>
           {besideProduct && <p>Use an original presenter portrait. Your product photo stays separate from AI generation. When the talking clip is ready, click “Create video beside my exact product” below to combine them automatically, with the original voice.</p>}
@@ -252,13 +291,13 @@ export default function TestLab({ workspaceName, presenterMode = false, campaign
             {holdProduct && <><p>Use the original presenter portrait and a clear photo of the exact guitar. For another attempt, choose the original portrait instead of the earlier prepared product photo.</p>
             <label htmlFor="holding-pose">Product scale and pose</label><select id="holding-pose" value={holdingPose} disabled={busy} onChange={e=>{setHoldingPose(e.target.value as "guitar"|"guitar-standing-strum"|"reference");resetPreparedProduct();}}><option value="guitar">Full-size adult guitar · seated, across the lap</option><option value="guitar-standing-strum">Full-size adult guitar · standing, strumming pose</option><option value="reference">Other product · match reference scale</option></select>
             {presenterSource && <p className={styles.hint}>Original presenter reference: {presenterSource.name}</p>}
-            {!presenterSource && image?.needsReview && <p className={styles.hint}>Choose an original presenter portrait above before preparing a new holding photo.</p>}
+            {!presenterSource && !selectedPresenter && image?.needsReview && <p className={styles.hint}>Choose an original presenter portrait above before preparing a new holding photo.</p>}
             </>}<label>Guitar or product photo<input aria-label="Guitar or product photo" type="file" accept="image/jpeg,image/png,image/webp" disabled={busy || !selected?.configured} onChange={e=>{const file=e.target.files?.[0];if(file)void upload(file,"product");}}/><small>{product?.name || "Upload the exact product · up to 10 MB"}</small></label>
             {!!lab?.inputs?.length && <><label htmlFor="saved-product">Or choose a saved product photo</label><select id="saved-product" value={product?.id || ""} disabled={busy} onChange={e=>{setProduct(lab.inputs?.find(item=>item.id===e.target.value)||null);resetPreparedProduct();}}><option value="">Choose saved photo</option>{lab.inputs.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select></>}
-            {holdProduct && <><button type="button" disabled={busy || active || !selected?.configured || (!presenterSource && (!image || image.needsReview)) || !product || (presenterSource?.id || image?.id)===product.id || (presenterMode && (!campaignId || !postId))} onClick={()=>estimate("holding")}>Prepare presenter holding product</button>
+            {holdProduct && <><button type="button" disabled={busy || active || !selected?.configured || (presenterCatalog.loading || !presenterCatalog.catalog || !selectedPresenter && !presenterSource && (!image || image.needsReview)) || !product || (presenterSource?.id || image?.id)===product.id || (presenterMode && (!campaignId || !postId))} onClick={()=>estimate("holding")}>Prepare presenter holding product</button>
             <p className={styles.hint}>Get an image-edit estimate first. Voice and video are priced separately. Check the product shape, details, hands and face before continuing. This creates a still holding or strumming pose. Presenter animation may not reproduce realistic strumming and does not generate guitar music.</p></>}
           </div>}
-          {image?.needsReview && <div className={styles.setup}>
+          {image?.needsReview && (!gallerySelection || selectedPresenter) && <div className={styles.setup}>
             {lab?.jobs.find(job=>job.imageAssetId===image.id)?.url && <img className={styles.productPreview} src={lab.jobs.find(job=>job.imageAssetId===image.id)!.url!} alt="Prepared presenter holding product"/>}
             <label className={styles.consent}><input type="checkbox" checked={productReviewed} disabled={busy || active} onChange={e=>{setProductReviewed(e.target.checked);invalidate();}}/>I checked the product details, hands and presenter and approve this photo for the video.</label>
           </div>}
@@ -326,7 +365,7 @@ export default function TestLab({ workspaceName, presenterMode = false, campaign
     <section className={styles.history}><div className={styles.sectionTitle}><div><h2>Sample history</h2><p>Choose up to three results, then click Compare selected. Refreshing history never starts a new generation.</p></div><button type="button" disabled={busy} onClick={() => { setBusy(true); reload().catch(error => setMessage(error.message)).finally(() => setBusy(false)); }}>Refresh history</button></div>
       {!lab?.jobs.length && <div className={styles.empty}>Your test samples will appear here, with their model and estimated cost. Opening this lab does not start a paid generation. Finished customer media still lives in <a href="/library">Library</a>.</div>}
       {compare.length >= 2 && <button type="button" onClick={() => setCompareOnly(true)}>Compare selected</button>}
-      <div className={`${styles.results} ${compareOnly && compare.length === 3 ? styles.threeResults : ""}`}>{(lab?.jobs || []).filter(job => !compareOnly || compare.length < 2 || compare.includes(job.id)).map(job => <article key={job.id} className={styles.sample}><div className={styles.sampleHead}><strong>{job.kind === "audio" ? "AI voice" : job.kind === "image" ? (job.model === "holding" ? "Product presenter photo" : lab?.models.find(item => item.id === job.model)?.name || job.model) : job.model === "veo" ? (job.veoMode === "scene" ? "Veo 3.1 Fast · cinematic product scene" : "Veo 3.1 Fast · product references") : job.model === "kling" ? "Kling Avatar Standard" : "InfiniteTalk Fast"}</strong><span>{statuses[job.status] || job.status}</span></div>{job.url ? job.kind === "image" ? <img src={job.url} alt={job.prompt} /> : job.kind === "audio" ? <audio aria-label="AI voice sample" src={job.url} controls preload="none"/> : <video src={job.url} controls preload="metadata"/> : <div className={styles.placeholder}>{job.status === "uncertain" ? "Check the provider account before generating again." : job.status === "failed" ? "This sample could not be completed." : "Your sample is being prepared."}</div>}{job.kind === "video" && job.url && <><ExactProductVideo src={job.url} productSrc={job.productLayout === "beside" && job.productAssetId ? `/api/ai-lab/input-image?assetId=${encodeURIComponent(job.productAssetId)}` : undefined}/><VideoLogoEditor src={job.url}/></>}<p>{job.prompt}</p><small>{job.usageCostUsd != null ? `Cost from reported usage ${money(job.usageCostUsd)}` : `Estimated ${money(job.estimateUsd)}`} · {new Date(job.createdAt).toLocaleString()}</small>{job.photoSettings && <p className={styles.hint}>{job.photoSettings.quality === "high" ? "High" : "Medium"} quality · {job.photoSettings.size.replace("x", " × ")}{job.elapsedMs != null ? ` · ${(job.elapsedMs / 1000).toFixed(1)} seconds to generate` : ""}</p>}{job.error && <p className={styles.hint}>{job.error}</p>}<div className={styles.sampleActions}>{job.url && <><a href={job.url + "&download=1"}>Download</a>{job.kind === "image" && job.imageAssetId && <button type="button" disabled={busy || active} onClick={()=>{setModel(current=>current === "kling" ? "kling" : "infinitetalk");setPresenterSource(null);setImage({id:job.imageAssetId!,name:job.model === "holding" ? "Prepared product presenter" : "Saved presenter photo",needsReview:job.model === "holding"});setProductReviewed(false);invalidate();setMessage("Presenter photo selected. Review it above before creating the video.");}}>Use as presenter photo</button>}{job.kind === "video" && job.campaignId && job.contentItemId && <><button type="button" disabled={busy} onClick={() => useForPost(job)}>Use for campaign post</button><a href={`/studio/reels?campaignId=${encodeURIComponent(job.campaignId)}&contentItemId=${encodeURIComponent(job.contentItemId)}`}>Open reel editor</a></>}{job.kind === "audio" && job.audioAssetId && <button type="button" disabled={busy} onClick={() => { chooseModel(model === "kling" ? "kling" : "infinitetalk"); setVoiceJobId(""); setVoiceMode("text"); setScript(job.prompt); if (job.voiceId) setVoiceId(job.voiceId); setVoiceAccent(job.voiceAccent ?? "original"); setAccentSpeaker(job.accentSpeaker || ""); setVoiceEmotion(job.voiceEmotion ?? "neutral"); setVoiceSpeed(job.voiceSpeed ?? 1); setAudio({id: job.audioAssetId!, name: "Saved AI voice"}); invalidate(); setMessage("Saved voice selected. Add a presenter photo and get the video cost estimate."); }}>Use this voice for video</button>}<label><input type="checkbox" checked={compare.includes(job.id)} disabled={!compare.includes(job.id) && compare.length >= 3} onChange={e => setCompare(current => e.target.checked ? [...current, job.id].slice(-3) : current.filter(id => id !== job.id))}/>Compare</label></>}{["running", "saving"].includes(job.status) && <button disabled={busy} onClick={() => check(job)}>Check progress</button>}</div></article>)}</div>{compare.length > 0 && <button type="button" onClick={() => {setCompare([]);setCompareOnly(false);}}>Show all samples</button>}
+      <div className={`${styles.results} ${compareOnly && compare.length === 3 ? styles.threeResults : ""}`}>{(lab?.jobs || []).filter(job => !compareOnly || compare.length < 2 || compare.includes(job.id)).map(job => <article key={job.id} className={styles.sample}><div className={styles.sampleHead}><strong>{job.kind === "audio" ? "AI voice" : job.kind === "image" ? (job.model === "holding" ? "Product presenter photo" : lab?.models.find(item => item.id === job.model)?.name || job.model) : job.model === "veo" ? (job.veoMode === "scene" ? "Veo 3.1 Fast · cinematic product scene" : "Veo 3.1 Fast · product references") : job.model === "kling" ? "Kling Avatar Standard" : "InfiniteTalk Fast"}</strong><span>{statuses[job.status] || job.status}</span></div>{job.url ? job.kind === "image" ? <img src={job.url} alt={job.prompt} /> : job.kind === "audio" ? <audio aria-label="AI voice sample" src={job.url} controls preload="none"/> : <video src={job.url} controls preload="metadata"/> : <div className={styles.placeholder}>{job.status === "uncertain" ? "Check the provider account before generating again." : job.status === "failed" ? "This sample could not be completed." : "Your sample is being prepared."}</div>}{job.kind === "video" && job.url && <><ExactProductVideo src={job.url} productSrc={job.productLayout === "beside" && job.productAssetId ? `/api/ai-lab/input-image?assetId=${encodeURIComponent(job.productAssetId)}` : undefined}/><VideoLogoEditor src={job.url}/></>}<p>{job.prompt}</p><small>{job.usageCostUsd != null ? `Cost from reported usage ${money(job.usageCostUsd)}` : `Estimated ${money(job.estimateUsd)}`} · {new Date(job.createdAt).toLocaleString()}</small>{job.photoSettings && <p className={styles.hint}>{job.photoSettings.quality === "high" ? "High" : "Medium"} quality · {job.photoSettings.size.replace("x", " × ")}{job.elapsedMs != null ? ` · ${(job.elapsedMs / 1000).toFixed(1)} seconds to generate` : ""}</p>}{job.error && <p className={styles.hint}>{job.error}</p>}<div className={styles.sampleActions}>{job.url && <><a href={job.url + "&download=1"}>Download</a>{canUseSavedPresenter(job) && job.kind === "image" && job.imageAssetId && <button type="button" disabled={busy || active} onClick={()=>{setModel(current=>current === "kling" ? "kling" : "infinitetalk");chooseSavedPresenter({id:job.imageAssetId!,name:job.model === "holding" ? "Prepared product presenter" : "Saved presenter photo",needsReview:job.model === "holding",presenterId:job.presenterId});setMessage("Presenter photo selected. Review it above before creating the video.");}}>Use as presenter photo</button>}{job.kind === "video" && job.campaignId && job.contentItemId && <><button type="button" disabled={busy} onClick={() => useForPost(job)}>Use for campaign post</button><a href={`/studio/reels?campaignId=${encodeURIComponent(job.campaignId)}&contentItemId=${encodeURIComponent(job.contentItemId)}`}>Open reel editor</a></>}{job.kind === "audio" && job.audioAssetId && <button type="button" disabled={busy} onClick={() => { chooseModel(model === "kling" ? "kling" : "infinitetalk"); setVoiceJobId(""); setVoiceMode("text"); setScript(job.prompt); if (job.voiceId) setVoiceId(job.voiceId); setVoiceAccent(job.voiceAccent ?? "original"); setAccentSpeaker(job.accentSpeaker || ""); setVoiceEmotion(job.voiceEmotion ?? "neutral"); setVoiceSpeed(job.voiceSpeed ?? 1); setAudio({id: job.audioAssetId!, name: "Saved AI voice"}); invalidate(); setMessage("Saved voice selected. Add a presenter photo and get the video cost estimate."); }}>Use this voice for video</button>}<label><input type="checkbox" checked={compare.includes(job.id)} disabled={!compare.includes(job.id) && compare.length >= 3} onChange={e => setCompare(current => e.target.checked ? [...current, job.id].slice(-3) : current.filter(id => id !== job.id))}/>Compare</label></>}{["running", "saving"].includes(job.status) && <button disabled={busy} onClick={() => check(job)}>Check progress</button>}</div></article>)}</div>{compare.length > 0 && <button type="button" onClick={() => {setCompare([]);setCompareOnly(false);}}>Show all samples</button>}
     </section>
   </div>;
 }

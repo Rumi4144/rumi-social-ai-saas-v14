@@ -2,7 +2,7 @@ import type { Job } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { createPresenterVideo, getVideoTask, validRunwayOutput, RunwayError } from "@/lib/video/runway";
 import { failVideo, type VideoPayload } from "@/lib/video/jobs";
-export type PresenterPayload=VideoPayload & {mode:"presenter";stage:"portrait"|"presenter";productImage:string;productInfo:string;portraitTaskId?:string;characterImage?:string};
+export type PresenterPayload=VideoPayload & {mode:"presenter";stage:"portrait"|"presenter";productImage:string;productInfo:string;portraitTaskId?:string;presenterId?:string;characterImage?:string};
 export async function startPresenter(job:Job, characterImage:string){
  const p=job.payload as unknown as PresenterPayload;let taskId:string|undefined;
  try{

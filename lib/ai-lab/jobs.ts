@@ -10,7 +10,7 @@ import { labModels, type LabInput } from "./catalog";
 import { labPoll, type LabTask } from "./providers";
 import { assertMp4Video, mp4Duration } from "@/lib/video/mp4";
 
-export type LabPayload = LabInput & { estimateUsd: number } & Partial<LabTask>;
+export type LabPayload = LabInput & { estimateUsd: number; presenterId?: string; presenterIds?: string[]; customPresenter?: boolean } & Partial<LabTask>;
 export function labJobId(org: string, requestId: string) {
   return `lab-${createHash("sha256").update(JSON.stringify([org, requestId])).digest("hex").slice(0,40)}`;
 }
@@ -22,6 +22,7 @@ export function labSummary(job: Job) {
     veoMode: payload.model === "veo" ? payload.veoMode ?? "presenter" : undefined,
     productLayout: payload.productLayout, productAssetId: payload.productLayout === "beside" ? payload.productAssetId : undefined,
     voiceId: payload.voiceId, voiceAccent: payload.voiceAccent ?? "original", accentSpeaker: payload.accentSpeaker || null, voiceEmotion: payload.voiceEmotion ?? "neutral", voiceSpeed: payload.voiceSpeed ?? 1,
+    presenterId: payload.presenterId,
     imageAssetId: payload.model === "holding" && job.status === "succeeded" ? job.id : null,
     audioAssetId: payload.model === "speech" && job.status === "succeeded" ? job.id : null,
     campaignId: detached ? undefined : payload.campaignId, contentItemId: detached ? undefined : payload.contentItemId,
@@ -55,7 +56,7 @@ export async function labRefresh(job: Job) {
       } });
       if (payload.model === "holding") await prisma.mediaAsset.upsert({ where: { id: job.id }, update: {}, create: {
         id: job.id, organizationId: job.organizationId, kind: "ai_lab_input", provider: "wavespeed", status: "ready", url: result.url,
-        metadata: { kind: "image", contentType, source: "generated_holding", filename: "Prepared product presenter" },
+        metadata: { kind: "image", contentType, source: "generated_holding", ...(payload.presenterId ? {presenterId:payload.presenterId} : {}), ...(payload.presenterIds?.length ? {presenterIds:payload.presenterIds} : {}), ...(payload.customPresenter ? {customPresenter:true} : {}), filename: "Prepared product presenter" },
       } });
       let attachmentError: string | null = null;
       if (!audio && payload.model !== "holding" && payload.campaignId && payload.contentItemId) {

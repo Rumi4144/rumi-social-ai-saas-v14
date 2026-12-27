@@ -8,6 +8,7 @@ import { labUploadTicket } from "@/lib/ai-lab/providers";
 import { fetchPublicBytes } from "@/lib/reels/public-fetch";
 import { pageBelongsToBrand } from "@/lib/reels/product-photos";
 import sharp from "sharp";
+import { identifyLabPresenterUpload } from "@/lib/ai-lab/presenters";
 const types = ["image/jpeg", "image/png", "image/webp", "audio/mpeg", "audio/wav", "audio/x-wav", "audio/mp4", "audio/webm", "audio/ogg"] as const;
 const schema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("prepare"), organizationId: z.string(), filename: z.string().min(1).max(150).regex(/^[\w .()-]+$/), size: z.number().int().min(1).max(10_000_000), contentType: z.enum(types) }),
@@ -36,9 +37,10 @@ export async function POST(req: Request) {
         contentType = ({ jpeg: "image/jpeg", png: "image/png", webp: "image/webp" } as Record<string,string>)[info.format || ""];
         if (!contentType || !photo.contentType.startsWith(contentType) || !info.width || !info.height || (info.pages || 1) > 1) throw new Error("Unsupported image");
       } catch { return NextResponse.json({ error: "Use the direct link to a JPEG, PNG or WebP photo under 10 MB." }, { status: 422 }); }
+      const presenterId = await identifyLabPresenterUpload(ctx.organizationId, photo.bytes);
       const filename = (new URL(p.url).pathname.split("/").pop() || "product-photo").replace(/[^\w .()-]/g, "_").slice(-150);
       const ticket = await labUploadTicket(filename, photo.bytes.length, contentType);
-      const asset = await prisma.mediaAsset.create({ data: { organizationId: ctx.organizationId, kind: "ai_lab_input", provider: "wavespeed", status: "uploading", url: ticket.download_url, metadata: { filename, kind: "image", size: photo.bytes.length, contentType, sourceUrl: p.url } } });
+      const asset = await prisma.mediaAsset.create({ data: { organizationId: ctx.organizationId, kind: "ai_lab_input", provider: "wavespeed", status: "uploading", url: ticket.download_url, metadata: { filename, kind: "image", size: photo.bytes.length, contentType, sourceUrl: p.url, ...(presenterId ? {presenterId} : {}) } } });
       const sent = await fetch(ticket.upload.url, { method: "PUT", headers: ticket.upload.headers, body: new Uint8Array(photo.bytes), redirect: "error", signal: AbortSignal.timeout(30000) });
       if (!sent.ok) throw new Error("Photo transfer failed");
       const uploaded = await fetchPublicBytes(ticket.download_url, 10_000_000);
@@ -58,7 +60,8 @@ export async function POST(req: Request) {
     const meta = asset.metadata as { size: number; contentType: string; kind: string };
     const uploaded = await fetchPublicBytes(asset.url, 10_000_000);
     if (uploaded.bytes.length !== meta.size || !uploaded.contentType.startsWith(meta.kind + "/")) return NextResponse.json({ error: "The uploaded file could not be verified." }, { status: 422 });
-    await prisma.mediaAsset.update({ where: { id: asset.id }, data: { status: "ready" } });
+    const presenterId = meta.kind === "image" ? await identifyLabPresenterUpload(ctx.organizationId, uploaded.bytes) : undefined;
+    await prisma.mediaAsset.update({ where: { id: asset.id }, data: { status: "ready", metadata: { ...meta, ...(presenterId ? {presenterId} : {}) } } });
     return NextResponse.json({ assetId: asset.id });
   } catch (error) { return apiError(error, "Could not upload this sample input. Try again later."); }
 }
