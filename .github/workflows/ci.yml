@@ -36,6 +36,7 @@ jobs:
       - run: npm run typecheck
       - run: npm run build
       - run: node scripts/verify-publishing-traces.cjs
+      - run: node scripts/verify-presenter-traces.cjs
   reels-browser:
     runs-on: ubuntu-latest
     steps:
@@ -75,6 +76,7 @@ jobs:
       - run: node tests/extras-browser.cjs
         env:
           EXTRAS_QA_DIR: qa-weekly/extras
+      - run: node tests/presenter-catalog-browser.cjs
       - run: node tests/weekly-customer-browser.cjs
       - run: node tests/weekly-picture-browser.cjs
         env:

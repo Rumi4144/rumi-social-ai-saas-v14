@@ -10,6 +10,8 @@ outputFileTracingIncludes:{
   "/api/cron/publish":["./node_modules/@ffmpeg-installer/linux-x64/ffmpeg"],
   "/api/cron/weekly":["./public/weekly-scenes/*.jpg"],
   "/*":[
+    "./private/presenters/*.svg",
+    "./public/presenters/extra-*.png",
     "./public/fonts/*.ttf",
     "./public/fonts/*.woff",
     "./public/design-formats/*.woff2"

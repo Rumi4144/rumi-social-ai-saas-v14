@@ -1,6 +1,7 @@
 import type { ContentItem, Job } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { labQuote, labSubmit, LabProviderError, type LabMedia } from "@/lib/ai-lab/providers";
+import { uploadPresenterImage } from "@/lib/ai-lab/presenter-media";
 import { LabPriceLimitError } from "@/lib/ai-lab/catalog";
 import { labRefresh, type LabPayload } from "@/lib/ai-lab/jobs";
 import { DEFAULT_PRESENTER_DIRECTION } from "@/lib/presenter/speech-text";
@@ -12,23 +13,69 @@ import { runwayConfigured, validImage } from "@/lib/video/runway";
 import type { ExtraManifest } from "./types";
 import { WeeklyError } from "@/lib/weekly/service";
 
+type PresenterStagePayload = LabPayload & { presenterMedia?: LabMedia; presenterMediaVersion?: string };
+function providerImageUrl(value:string|null|undefined){
+  if(!value)return false;
+  try{const url=new URL(value);return url.protocol==="https:"&&!url.username&&!url.password&&!url.port;}catch{return false;}
+}
+async function uploadedPresenterImage(parent:Job,p:ExtraManifest,legacyImage:string){
+  // Legacy paid requests continue to use their existing public Alex/Morgan URL.
+  if(!p.characterImage)return {image:legacyImage,version:undefined};
+  const id=`${parent.id}-presenter-image`,kind="extra_presenter_input";
+  const existing=await prisma.mediaAsset.findFirst({where:{id,organizationId:parent.organizationId,kind}});
+  if(existing){
+    if(existing.status!=="ready"||!providerImageUrl(existing.url))throw new Error("Saved presenter upload is unavailable");
+    const uploadedAt=(existing.metadata as {uploadedAt?:string}|null)?.uploadedAt || existing.createdAt.toISOString();
+    if(Date.now()-Date.parse(uploadedAt)<5*86400000)return {image:existing.url!,version:uploadedAt};
+    // A claimed/paid video stage owns its exact reference. Queued stages may
+    // refresh their transfer but must reprice and persist it before claiming.
+    const video=await prisma.job.findFirst({where:{id:`${parent.id}-video`,organizationId:parent.organizationId,type:"EXTRA_PRESENTER_STAGE"}});
+    if(video&&video.status!=="queued")return {image:existing.url!,version:uploadedAt};
+  }
+  // Uploads do not purchase generation. If upload/persistence is interrupted,
+  // retry only this transfer; no video quote or paid video task has started.
+  const url=await uploadPresenterImage(p.characterImage);
+  if(!providerImageUrl(url))throw new Error("Presenter upload address unavailable");
+  const metadata={kind:"image",contentType:"image/jpeg",source:"extra_presenter",parentId:parent.id,uploadedAt:new Date().toISOString(),...(p.presenterId?{presenterId:p.presenterId}:{})};
+  const saved=await prisma.mediaAsset.upsert({where:{id},update:existing?{url,metadata}:{},create:{id,organizationId:parent.organizationId,campaignId:p.campaignId,kind,provider:"wavespeed",status:"ready",url,metadata}});
+  if(saved.organizationId!==parent.organizationId||saved.kind!==kind||saved.status!=="ready"||!providerImageUrl(saved.url))throw new Error("Saved presenter upload is unavailable");
+  return {image:saved.url!,version:(saved.metadata as {uploadedAt?:string}|null)?.uploadedAt || saved.createdAt.toISOString()};
+}
+
 // Every paid stage is claimed durably before submission. A timeout never creates
 // a fresh task: retain the claim for Admin reconciliation instead of repurchasing.
-async function stage(parent: Job, name: "speech" | "video", input: LabPayload, media?: LabMedia) {
+async function stage(parent: Job, name: "speech" | "video", input: LabPayload, media?: LabMedia, mediaVersion?:string) {
   const id=`${parent.id}-${name}`;
   let job=await prisma.job.findFirst({where:{id,organizationId:parent.organizationId,type:"EXTRA_PRESENTER_STAGE"}});
   if(!job){
     // Quotes are read-only. Reject over-budget work before any paid submission.
     const price=await labQuote(input,media);
     if(price>(name==="speech"?0.1:1))throw new WeeklyError("This script exceeds the presenter allowance. No further generation was started.",409);
-    await prisma.job.upsert({where:{id},update:{},create:{id,organizationId:parent.organizationId,type:"EXTRA_PRESENTER_STAGE",status:"queued",payload:{...input,estimateUsd:price,parentId:parent.id} as any}});
+    await prisma.job.upsert({where:{id},update:{},create:{id,organizationId:parent.organizationId,type:"EXTRA_PRESENTER_STAGE",status:"queued",payload:{...input,estimateUsd:price,parentId:parent.id,...(media?{presenterMedia:media}:{}),...(mediaVersion?{presenterMediaVersion:mediaVersion}:{})} as any}});
     job=await prisma.job.findUniqueOrThrow({where:{id}});
   }
+  if(job.status==="queued"&&name==="video"&&media&&mediaVersion){
+    const saved=job.payload as unknown as PresenterStagePayload;
+    if(saved.presenterMediaVersion!==mediaVersion||saved.presenterMedia?.image!==media.image){
+      // Repricing and transfer persistence are read-only/non-generation work.
+      // A failed quote or save leaves this stage queued for safe recovery.
+      let price:number;
+      try{price=await labQuote(saved,media);}catch(error){
+        if(error instanceof LabPriceLimitError)throw new Error("The refreshed video quote needs a closer look.");
+        throw error;
+      }
+      if(price>1)throw new Error("The refreshed video quote needs a closer look.");
+      const changed=await prisma.job.updateMany({where:{id,organizationId:parent.organizationId,status:"queued"},data:{payload:{...saved,estimateUsd:price,presenterMedia:media,presenterMediaVersion:mediaVersion} as any}});
+      if(!changed.count)return prisma.job.findUniqueOrThrow({where:{id}});
+      job=await prisma.job.findUniqueOrThrow({where:{id}});
+    }
+  }
   if(job.status==="queued"){
-    const claimed=await prisma.job.updateMany({where:{id,organizationId:parent.organizationId,status:"queued"},data:{status:"starting"}});
+    const expectedVersion=(job.payload as unknown as PresenterStagePayload).presenterMediaVersion;
+    const claimed=await prisma.job.updateMany({where:{id,organizationId:parent.organizationId,status:"queued",...(expectedVersion?{payload:{path:["presenterMediaVersion"],equals:expectedVersion}}:{})},data:{status:"starting"}});
     if(!claimed.count)return prisma.job.findUniqueOrThrow({where:{id}});
     try{
-      const task=await labSubmit(job.payload as unknown as LabPayload,media);
+      const task=await labSubmit(job.payload as unknown as LabPayload,(job.payload as unknown as PresenterStagePayload).presenterMedia || media);
       // Separate the provider response from persistence. If saving fails, the
       // original starting claim remains and is never submitted a second time.
       try { job=await prisma.job.update({where:{id},data:{status:"running",progress:10,payload:{...(job.payload as object),...task} as any}}); }
@@ -111,7 +158,8 @@ export async function advancePresenter(organizationId:string,id:string){
       // The host is controlled by deployment configuration, never a customer URL.
       const base=new URL(process.env.NEXT_PUBLIC_APP_URL || "https://rumisocialai.com");
       if(base.protocol!=="https:" || base.username || base.password)throw new Error("Presenter image host unavailable");
-      current=await stage(parent,"video",{model:"infinitetalk",prompt:DEFAULT_PRESENTER_DIRECTION,campaignId:p.campaignId,contentItemId:item.id,estimateUsd:1},{image:new URL(choice.image,base).href,audio:audio.url});
+      const reference=await uploadedPresenterImage(parent,p,new URL(choice.image,base).href);
+      current=await stage(parent,"video",{model:"infinitetalk",prompt:DEFAULT_PRESENTER_DIRECTION,campaignId:p.campaignId,contentItemId:item.id,estimateUsd:1},{image:reference.image,audio:audio.url},reference.version);
     }
   }catch(error){
     if(error instanceof WeeklyError || error instanceof LabPriceLimitError){await refund(parent,"This script exceeds the presenter allowance.");return;}

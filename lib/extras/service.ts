@@ -1,3 +1,4 @@
+import { resolvePresenterSelection, assertPresenterAccess, assertCustomPresenterAccess } from "@/lib/presenter/catalog";
 import { accessRecordId, readAccess, creationPackageSpec } from "@/lib/billing/admin-access";
 import { createHash } from "node:crypto";
 import { prisma } from "@/lib/prisma";
@@ -17,7 +18,8 @@ export function extraFingerprint(input: ExtraRequest) {
   const legacy=[input.brandId,input.kind,input.brief.trim(),input.productId||"",input.productImage||"",input.productName||"",input.multiShot===true,input.kind==="presenter"?input.presenter||"alex":""];
   const customPresenter=input.characterImage||"";
   const delivery=input.delivery||"natural";
-  const fingerprintInput=customPresenter||delivery!=="natural"?[...legacy,customPresenter,delivery]:legacy;
+  const previousInput=customPresenter||delivery!=="natural"?[...legacy,customPresenter,delivery]:legacy;
+  const fingerprintInput=input.presenterId?[...previousInput,input.presenterId]:previousInput;
   return createHash("sha256").update(JSON.stringify(fingerprintInput)).digest("hex");
 }
 export function extrasConfigured() {
@@ -59,10 +61,13 @@ export async function prepareExtra(ctx: Context,input: ExtraRequest) {
   if(input.productId && !product)throw new WeeklyError("Choose a saved product from this business.",400);
   if(input.kind==="presenter"&&input.multiShot&&!product&&!input.productImage)throw new WeeklyError("Choose a saved product photo or upload one.",400);
   if(input.productImage&&!validImage(input.productImage))throw new WeeklyError("Use a valid HTTPS product image or prepared JPEG photo.",400);
-  if(input.characterImage&&(!input.multiShot||!validImage(input.characterImage)))throw new WeeklyError("Choose a valid presenter from the gallery.",400);
+  if(input.characterImage&&(input.kind!=="presenter"||!validImage(input.characterImage)))throw new WeeklyError("Choose a valid presenter from the gallery.",400);
   if(input.kind==="presenter"&&input.multiShot&&!input.productId&&(!input.productImage||!input.productName?.trim()))throw new WeeklyError("Upload a product photo and enter the product name.",400);
   const photos=product ? (await brandSources(ctx.organizationId,brand)).filter(p=>p.sourceUrl===product.sourceUrl && p.productName===product.name) : [];
   if(input.kind==="reel" && product && !photoGroups(photos).some(g=>g.length>=3))throw new WeeklyError("This product needs three saved photos for a reel. Choose a business scene, or ask your workspace owner to import its gallery.",409);
+  // Decode and compare uploads before taking the credit-row lock; repeat tier authorization inside it.
+  const presenterSub=input.kind==="presenter" ? await prisma.subscription.findUnique({where:{organizationId:ctx.organizationId},select:{plan:true,status:true}}) : null;
+  const selected=input.kind==="presenter" ? await resolvePresenterSelection({organizationId:ctx.organizationId,plan:presenterSub?.plan,status:presenterSub?.status,presenterId:input.presenterId || (!input.characterImage ? input.presenter || "alex" : undefined),characterImage:input.characterImage}) : {};
   return prisma.$transaction(async tx=>{
     await tx.$queryRaw`SELECT id FROM "Subscription" WHERE "organizationId" = ${ctx.organizationId} FOR UPDATE`;
     const existing=await tx.job.findFirst({where:{id,organizationId:ctx.organizationId,type:"EXTRA_CREATION"}});
@@ -72,6 +77,8 @@ export async function prepareExtra(ctx: Context,input: ExtraRequest) {
     const spec=creationPackageSpec(sub,access);
     if(!spec.canGenerate)throw new WeeklyError(spec.blockReason || "An active plan or trial is needed to create extras.",402);
     // Require the complete advertised cost, including the later reel export.
+    if(selected.presenterId)assertPresenterAccess({organizationId:ctx.organizationId,plan:sub?.plan,status:sub?.status},selected.presenterId);
+    else if(input.kind==="presenter"&&selected.characterImage)assertCustomPresenterAccess({organizationId:ctx.organizationId,plan:sub?.plan,status:sub?.status});
     if(!sub || sub.credits<credits)throw new WeeklyError(`You need ${credits} available Rumi credits for this creation.`,402);
     const history=await tx.job.findMany({where:{organizationId:ctx.organizationId,type:{in:["WEEKLY_PACK","EXTRA_CREATION"]}},orderBy:{createdAt:"asc"},select:{payload:true}});
     const layouts=history.flatMap(row=>{const p=manifestOf(row.payload);return p?.brandId===brand.id ? p.slots.map(s=>s.layout):[];});
@@ -79,7 +86,7 @@ export async function prepareExtra(ctx: Context,input: ExtraRequest) {
     const campaign=await tx.campaign.create({data:{brandId:brand.id,title:`Extra ${input.multiShot?"Multi-shot demo":option.label} · ${today}`,goal:"awareness",status:input.kind==="presenter"&&!input.multiShot?"ready":"generating"}});
     const slot:WeeklySlot={key:`${id}-slot`,day:1,date:today,kind:input.kind==="ad"?"image":input.kind==="reel"?"motion_reel":"ai_video",topic:input.brief.trim(),layout:nextWeeklyLayout(id,layouts,[],[]),...(input.kind==="reel"?{reelPhotoSource:product?"website" as const:"ai" as const}:{}),...(product?{sourceUrl:product.sourceUrl!,sourceImageUrl:product.imageUrl!,productName:product.name} :input.productImage?{productName:input.productName!.trim()}:{})};
     const prep=input.kind==="presenter"?credits:extraOptions.ad.credits;
-    const manifest:ExtraManifest={version:1,extraKind:input.kind,fingerprint,brief:input.brief.trim(),...(input.productId?{productId:input.productId}:{}),...(input.kind==="presenter"?{presenter:input.presenter || "alex",...(input.multiShot?{multiShot:true,productImage:product?.imageUrl || input.productImage,productName:product?.name || input.productName!.trim(),...(input.characterImage?{characterImage:input.characterImage}:{}),delivery:input.delivery||"natural"}:{providerBudgetUsd:1.1})}:{}),brandId:brand.id,campaignId:campaign.id,generationJobId,weekStart:today,weekEnd:today,weekNumber:1,cycle:1,requestId:input.requestId,mix:{images:input.kind==="ad"?1:0,motionReels:input.kind==="reel"?1:0,aiVideos:0},slots:[slot],oneTime:false,preparationCredits:prep,completionCredits:Math.max(0,credits-prep),packCredits:credits};
+    const manifest:ExtraManifest={version:1,extraKind:input.kind,fingerprint,brief:input.brief.trim(),...(input.productId?{productId:input.productId}:{}),...(input.kind==="presenter"?{presenter:selected.presenterId === "morgan" ? "morgan" : selected.presenterId ? "alex" : input.presenter || "alex",...selected,...(input.multiShot?{multiShot:true,productImage:product?.imageUrl || input.productImage,productName:product?.name || input.productName!.trim(),delivery:input.delivery||"natural"}:{providerBudgetUsd:1.1})}:{}),brandId:brand.id,campaignId:campaign.id,generationJobId,weekStart:today,weekEnd:today,weekNumber:1,cycle:1,requestId:input.requestId,mix:{images:input.kind==="ad"?1:0,motionReels:input.kind==="reel"?1:0,aiVideos:0},slots:[slot],oneTime:false,preparationCredits:prep,completionCredits:Math.max(0,credits-prep),packCredits:credits};
     const connections=await tx.socialConnection.findMany({where:{organizationId:ctx.organizationId,status:"connected"},select:{provider:true}}),platforms=[...new Set(connections.map(c=>c.provider))];
     const parent=await tx.job.create({data:{id,organizationId:ctx.organizationId,type:"EXTRA_CREATION",status:"queued",payload:manifest as any}});
     if(input.kind==="presenter"){

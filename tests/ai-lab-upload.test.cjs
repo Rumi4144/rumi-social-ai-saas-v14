@@ -3,6 +3,7 @@ function fixture(){
  const bytes=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aUO0AAAAASUVORK5CYII=','base64');
  const state={admin:true,org:'own',recent:0,previous:null,source:bytes,download:bytes,contentType:'image/png',fetches:[],puts:[],tickets:0,assets:[],ready:[]};
  const deps={
+ '@/lib/ai-lab/presenters':require('./helpers/presenter-access.cjs').presenters,
  'next/server':{NextResponse:{json:(body,o)=>({body,status:o?.status||200})}},zod:require('zod'),sharp:require('sharp'),
  '@/lib/auth/context':{tenantContext:async()=>({organizationId:state.org,isSuperAdmin:state.admin})},
  '@/lib/ai-lab/catalog':{labCanRun:(_r,a)=>a},'@/lib/http/errors':{apiError:e=>({status:e.message==='FORBIDDEN'?403:500})},

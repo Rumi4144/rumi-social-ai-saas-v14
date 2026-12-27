@@ -130,7 +130,7 @@ test('completing requests verifies customer and source ownership, audits once, a
 });
 
 test('request completion rejects ordinary users before transactions and rejects cross-site submissions', async () => {
-  const apiError = load('lib/http/errors.ts', { 'next/server': replies }).apiError;
+  const apiError = load('lib/http/errors.ts', { 'next/server': replies, '@/lib/presenter/errors': require('./helpers/presenter-access.cjs').catalog }).apiError;
   for (const error of ['FORBIDDEN', 'UNAUTHENTICATED']) {
     const route = load('app/api/admin/requests/[id]/complete/route.ts', { 'next/server': replies, '@/lib/admin/context': { superAdminContext: async () => { throw new Error(error); } }, '@/lib/prisma': { prisma: {} }, '@/lib/http/errors': { apiError } });
     assert.equal((await route.POST({}, { params: Promise.resolve({ id: 'request' }) })).status, error === 'FORBIDDEN' ? 403 : 401);

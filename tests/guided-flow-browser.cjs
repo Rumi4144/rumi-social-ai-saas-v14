@@ -27,10 +27,8 @@ async function body(req) { const chunks = []; for await (const chunk of req)
             res.setHeader('Content-Type', url.pathname.endsWith('css') ? 'text/css' : 'text/javascript');
             return res.end(fs.readFileSync(path.join(out, url.pathname.slice(1))));
         }
-        if (url.pathname.startsWith('/presenters/')) {
-            res.setHeader('Content-Type', 'image/svg+xml');
-            return res.end(fs.readFileSync(path.join(repo, 'public', url.pathname)));
-        }
+        if (url.pathname === '/api/presenters/catalog') { res.setHeader('Content-Type','application/json'); return res.end(JSON.stringify({publicLimit:2,publicCount:2,uploadsAllowed:true,presenters:[{id:'alex',name:'Alex',imageUrl:'/api/presenters/images/alex',private:false},{id:'morgan',name:'Morgan',imageUrl:'/api/presenters/images/morgan',private:false}]})); }
+        if (url.pathname.startsWith('/api/presenters/images/')) { res.setHeader('Content-Type','image/svg+xml'); return res.end('<svg xmlns="http://www.w3.org/2000/svg" width="640" height="800"><rect width="640" height="800" fill="#cdb4a0"/></svg>'); }
         if (url.pathname === '/api/campaigns/brief-suggestions')
             return json(res, { organizationId: tenant, draftScope: 'user:' + tenant + ':brand', brandName: tenant === 'mind' ? 'Master Mind' : 'Other business', website: 'https://example.com', suggestions: [] });
         if (url.pathname === '/api/reels/library') {
@@ -266,7 +264,8 @@ async function body(req) { const chunks = []; for await (const chunk of req)
     await page.getByRole('heading', { name: 'Presenter draft', exact: true }).waitFor();
     assert.equal(videos.length, 2);
     assert.equal(videos[0].requestId, videos[1].requestId);
-    assert.equal(videos[1].characterImage, presenter);
+    assert.equal(videos[1].presenterId, "morgan");
+    assert.equal(videos[1].characterImage, undefined);
     assert.equal(videos[1].productImage, normalizedProduct);
     assert.equal(videos[1].script, 'My final spoken words stay saved with the selected cedar guitar and Morgan.');
     assert.equal(videos[1].duration, 15);

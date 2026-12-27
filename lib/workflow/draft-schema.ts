@@ -16,7 +16,7 @@ export const campaignDraftSchema = z.object({
 export const presenterDraftSchema = z.object({
   newPresenter:z.boolean(),step:z.number().int().min(0).max(3),campaignId:z.string(),itemId:z.string(),productId:z.string(),productImage:z.string().max(2000000),
   name:z.string().max(180),details:z.string().max(8000),characterImage:z.string().max(2000000),
-  selectedPortrait:z.number().int().min(0).max(24).nullable(),look:z.enum(["neutral","woman","man"]),
+  presenterId:z.string().max(100).optional().default(""),selectedPortrait:z.number().int().min(0).max(24).nullable(),look:z.enum(["neutral","woman","man"]),
   delivery:z.enum(["natural","spanish","relaxed","british","australian","french","persian","cowboy","newyork"]),
   script:z.string().max(500),duration:z.union([z.literal(5),z.literal(10),z.literal(15)]),multiShot:z.boolean().default(true),requestId:z.string(),requestKey:z.string()
 });

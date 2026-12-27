@@ -62,6 +62,7 @@ export default async function Billing() {
           <h2>Trial</h2>
           <div className="price">Free</div>
           <p>{TRIAL_PACKAGE.monthlyCredits} one-time credits</p>
+          <p>{TRIAL_PACKAGE.presenterOptions} presenter choices</p>
           <p>One seven-day pack: 6 image posts + 1 photo-motion reel, or 7 images.</p>
           <p>Review, download and post individually. No automatic subscription.</p>
           <p>{costForWeeklyMix(TRIAL_PACKAGE.mix)} credits for the complete suggested pack.</p>
@@ -89,6 +90,8 @@ export default async function Billing() {
               <p>
                 {pack.brands} {pack.brands === 1 ? "brand" : "brands"} · {pack.socialAccounts} connected accounts
               </p>
+              <p>{pack.presenterOptions} presenter choices</p>
+              {pack.presenterUploads && <p>Upload your own presenter photo</p>}
               <p>{costForWeeklyMix(pack.mix)} credits for the suggested complete weekly pack.</p>
               <BillingAction plan={key} portal={hasSubscription} disabled={!allowed || (!hasSubscription && !configured)}>
                 {hasSubscription ? "Manage subscription" : configured ? `Choose ${pack.label}` : "Not available yet"}

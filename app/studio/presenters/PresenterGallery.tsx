@@ -1,32 +1,82 @@
 "use client";
-import {useState} from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import styles from "./gallery.module.css";
 
-export const PRESENTER_NAMES = ["Alex", "Morgan", "Jamie", "Taylor", "Jordan", "Casey", "Avery", "Riley", "Cameron", "Quinn", "Skyler", "Reese", "Rowan", "Parker", "Sage", "Drew", "Charlie", "Finley", "Emerson", "Blair", "Dakota", "Robin", "Hayden", "Remy"] as const;
+export type CatalogPresenter = { id: string; name: string; imageUrl: string; private: boolean };
+export type PresenterCatalog = { publicLimit: number; publicCount: number; presenters: CatalogPresenter[]; uploadsAllowed: boolean };
+export type PresenterCatalogState = { catalog: PresenterCatalog | null; loading: boolean; error: string; reload: () => Promise<void> };
 
-export default function PresenterGallery({disabled,selected,onChoose}:{disabled?:boolean;selected:number|null;onChoose:(file:File,index:number)=>Promise<boolean|void>}) {
-  const [loading,setLoading]=useState(false),[error,setError]=useState("");
-  async function choose(index:number) {
-    if (disabled || loading) return;
-    setLoading(true);setError("");
-    try {
-      const image=new Image();image.src=index===24?"/presenters/flamenco-presenter.svg":"/presenters/presenter-contact-sheet.svg";await image.decode();
-      const canvas=document.createElement("canvas");canvas.width=768;canvas.height=index===24?1152:672;
-      const context=canvas.getContext("2d");if(!context)throw new Error("Could not load this presenter photo.");
-      if(index===24)context.drawImage(image,0,0,image.naturalWidth,image.naturalHeight,0,0,canvas.width,canvas.height);
-      else {const width=image.naturalWidth/6,height=image.naturalHeight/4;context.drawImage(image,(index%6)*width+3,Math.floor(index/6)*height+2,width-6,height*.86,0,0,canvas.width,canvas.height);}
-      const blob=await new Promise<Blob>((resolve,reject)=>canvas.toBlob(result=>result?resolve(result):reject(new Error("Could not prepare this presenter photo.")),"image/jpeg",.9));
-      await onChoose(new File([blob],`${index===24?"Lucia":PRESENTER_NAMES[index]}-presenter.jpg`,{type:"image/jpeg"}),index);
-    } catch {setError("Could not load this presenter. Please try again or upload a photo.");}
-    finally {setLoading(false);}
+function readCatalog(value: unknown): PresenterCatalog {
+  const data = value as Partial<PresenterCatalog> | null;
+  if (!data || !Number.isInteger(data.publicLimit) || !Number.isInteger(data.publicCount) ||
+      data.publicLimit! < 0 || data.publicLimit! > 24 || data.publicCount! < 0 || data.publicCount! > data.publicLimit! ||
+      !Array.isArray(data.presenters) || typeof data.uploadsAllowed !== "boolean") throw new Error("Could not load your plan's presenters.");
+  const ids = new Set<string>();
+  for (const presenter of data.presenters) {
+    if (!presenter || typeof presenter.id !== "string" || !/^[a-z][a-z0-9_-]{0,63}$/.test(presenter.id) ||
+        typeof presenter.name !== "string" || !presenter.name.trim() || presenter.name.length > 100 ||
+        typeof presenter.private !== "boolean" || presenter.imageUrl !== `/api/presenters/images/${presenter.id}` || ids.has(presenter.id)) {
+      throw new Error("Could not load your plan's presenters.");
+    }
+    ids.add(presenter.id);
   }
-  return <fieldset className={styles.gallery} disabled={disabled||loading}>
+  if (data.presenters.filter(presenter => !presenter.private).length !== data.publicCount) throw new Error("Could not load your plan's presenters.");
+  return data as PresenterCatalog;
+}
+
+// Catalogs are never shared across workspaces or retained after an authorization failure.
+export function usePresenterCatalog(scope: string | undefined): PresenterCatalogState {
+  const [state, setState] = useState<{ scope?: string; catalog: PresenterCatalog | null; loading: boolean; error: string }>({ catalog: null, loading: !!scope, error: "" });
+  const currentScope = useRef(scope); currentScope.current = scope;
+  const version = useRef(0), controller = useRef<AbortController | null>(null);
+  const reload = useCallback(async () => {
+    if (currentScope.current !== scope) return;
+    const current = ++version.current;
+    controller.current?.abort();
+    if (!scope) { setState({ scope, catalog: null, loading: false, error: "" }); return; }
+    const active = new AbortController(); controller.current = active;
+    setState(previous => ({ scope, catalog: previous.scope === scope ? previous.catalog : null, loading: true, error: "" }));
+    try {
+      const response = await fetch("/api/presenters/catalog", { cache: "no-store", signal: active.signal });
+      const value = await response.json();
+      if (!response.ok) throw new Error(typeof value.error === "string" ? value.error : "Could not load your plan's presenters.");
+      const catalog = readCatalog(value);
+      if (current === version.current && !active.signal.aborted) setState({ scope, catalog, loading: false, error: "" });
+    } catch (error) {
+      if (current === version.current && !active.signal.aborted) setState({ scope, catalog: null, loading: false, error: error instanceof Error ? error.message : "Could not load your plan's presenters." });
+    }
+  }, [scope]);
+  useEffect(() => {
+    void reload();
+    const refresh = () => { if (!document.hidden) void reload(); };
+    window.addEventListener("focus", refresh); document.addEventListener("visibilitychange", refresh);
+    const timer = scope ? setInterval(refresh, 30_000) : undefined;
+    return () => { ++version.current; controller.current?.abort(); clearInterval(timer); window.removeEventListener("focus", refresh); document.removeEventListener("visibilitychange", refresh); };
+  }, [reload, scope]);
+  return { catalog: state.scope === scope && !state.loading ? state.catalog : null, loading: state.scope !== scope ? !!scope : state.loading, error: state.scope === scope ? state.error : "", reload };
+}
+
+export default function PresenterGallery({ state, disabled, selected, onChoose, onUnavailable }: {
+  state: PresenterCatalogState; disabled?: boolean; selected: string | null;
+  onChoose: (presenter: CatalogPresenter) => void; onUnavailable?: (id: string) => void;
+}) {
+  const [failed, setFailed] = useState<string[]>([]);
+  const signature = state.catalog?.presenters.map(presenter => `${presenter.id}:${presenter.imageUrl}`).join("|") || "";
+  useEffect(() => { setFailed([]); }, [signature]);
+  const retry = () => { setFailed([]); void state.reload(); };
+  return <fieldset className={styles.gallery} disabled={disabled || state.loading}>
     <legend>Choose an included presenter</legend>
-    <p>25 fictional presenters, including Lucia. Selecting a presenter does not start a paid image or video generation. You can also upload your own photo below.</p>
-    <div className={styles.portraits}>
-      {PRESENTER_NAMES.map((name,index)=><button key={name} type="button" aria-label={`Select ${name}`} aria-pressed={selected===index} onClick={()=>choose(index)}><svg aria-hidden="true" viewBox={`${(index%6)*256+3} ${Math.floor(index/6)*256+2} 250 220`}><image href="/presenters/presenter-contact-sheet.svg" width="1536" height="1024"/></svg><span>{name}</span></button>)}
-      <button type="button" aria-label="Select Lucia, flamenco guitarist" aria-pressed={selected===24} onClick={()=>choose(24)}><img alt="Fictional flamenco guitarist Lucia" src="/presenters/flamenco-presenter.svg"/><span>Lucia · Flamenco</span></button>
-    </div>
-    {loading&&<p role="status">Preparing your presenter photo…</p>}{error&&<p role="alert">{error}</p>}
+    {state.loading && <p role="status">Loading presenters for your plan…</p>}
+    {state.error && <p role="alert">{state.error} <button type="button" onClick={retry}>Retry presenter list</button></p>}
+    {state.catalog && <>
+      <p>{state.catalog.publicCount} included presenter {state.catalog.publicCount === 1 ? "option" : "options"} in your plan. Selecting a presenter does not start generation. {state.catalog.publicLimit < 24 && <a href="/billing">View plans for more options</a>}</p>
+      <div className={styles.portraits}>
+        {state.catalog.presenters.map(presenter => <button key={presenter.id} type="button" aria-label={`Select ${presenter.name}`} aria-pressed={selected === presenter.id} disabled={failed.includes(presenter.id)} onClick={() => onChoose(presenter)}>
+          <img alt="" src={presenter.imageUrl} loading="lazy" decoding="async" onError={() => { setFailed(previous => previous.includes(presenter.id) ? previous : [...previous, presenter.id]); onUnavailable?.(presenter.id); }}/>
+          <span>{presenter.name}</span>{presenter.private && <small>Company only</small>}
+        </button>)}
+      </div>
+      {!!failed.length && <p role="status">Some presenter photos could not load. <button type="button" onClick={retry}>Retry presenter photos</button></p>}
+    </>}
   </fieldset>;
 }
