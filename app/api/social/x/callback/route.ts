@@ -1,3 +1,5 @@
+import { rejectTrialBusinessAfterRollback } from "@/lib/billing/trial-business";
+import { TrialBusinessError } from "@/lib/billing/trial-policy-errors";
 import { cookies } from "next/headers";
 import { socialAccountForSave, WorkspacePlanLimitError } from "@/lib/billing/workspace-limits";
 import { NextResponse } from "next/server";
@@ -15,6 +17,7 @@ export async function GET(req: Request) {
     response.headers.set("Referrer-Policy", "no-referrer");
     return response;
   };
+  let trialOrganizationId: string | undefined;
   let grant: XGrant | undefined, credentials: XCredentials | null = null, sessionId: string | undefined;
   try {
     const url = new URL(req.url);
@@ -31,6 +34,7 @@ export async function GET(req: Request) {
     const account = await xAccount(grant.accessToken);
     const id = xId("account", `${ctx.organizationId}:${account.id}`);
     const data = { accountName: account.username, externalId: account.id, status: "connected", encryptedToken: encryptSecret(JSON.stringify(grant)) };
+    trialOrganizationId = ctx.organizationId;
     await prisma.$transaction(async tx => {
       const existing = await socialAccountForSave(tx, ctx.organizationId, "x", account.id, ctx.isSuperAdmin);
       const claim = await tx.job.deleteMany({ where: { id: session.id, organizationId: ctx.organizationId, type: X_OAUTH_TYPE, status: "exchanging" } });
@@ -42,8 +46,9 @@ export async function GET(req: Request) {
     }, { isolationLevel: "ReadCommitted" });
     return finish("status=connected");
   } catch (error) {
+    if(error instanceof TrialBusinessError && trialOrganizationId)await rejectTrialBusinessAfterRollback(trialOrganizationId).catch(()=>console.error("TRIAL_BUSINESS_REJECTION_PENDING"));
     if (grant && credentials) await revokeXGrant(grant, credentials);
-    const reason = error instanceof WorkspacePlanLimitError ? "plan_limit" : error instanceof XConnectionError ? error.reason : error instanceof Error && error.message === "X_SESSION" ? "session" : "connection";
+    const reason = error instanceof TrialBusinessError ? "trial_used" : error instanceof WorkspacePlanLimitError ? "plan_limit" : error instanceof XConnectionError ? error.reason : error instanceof Error && error.message === "X_SESSION" ? "session" : "connection";
     return finish(`reason=${reason}`);
   } finally {
     if (sessionId) await prisma.job.deleteMany({ where: { id: sessionId, type: X_OAUTH_TYPE } }).catch(() => {});

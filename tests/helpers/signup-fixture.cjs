@@ -8,9 +8,10 @@ function fixture(options = {}) {
   let tail = Promise.resolve();
   const sent = [], limits = new Map();
   const env = { RESEND_API_KEY: 'mock-key', RESEND_FROM_EMAIL: 'Rumi <verify@rumisocialai.com>', NEXT_PUBLIC_APP_URL: 'https://rumisocialai.com', ...options.env };
-  let failDelivery = options.failDelivery, failTransaction = options.failTransaction, failLimits = options.failLimits;
+  let failDelivery = options.failDelivery, failTransaction = options.failTransaction, failLimits = options.failLimits, failTrialMarker = options.failTrialMarker, failVerificationCompletion = options.failVerificationCompletion;
   const matches = (value, where) => Object.entries(where).every(([key, condition]) => {
     if (condition && typeof condition === 'object' && !(condition instanceof Date)) {
+      if (key === 'payload' && Array.isArray(condition.path)) return condition.path.reduce((value, segment) => value?.[segment], value.payload) === condition.equals;
       if ('in' in condition) return condition.in.includes(value[key]);
       if ('lte' in condition) return value[key] <= condition.lte;
       if ('gt' in condition) return value[key] > condition.gt;
@@ -21,10 +22,12 @@ function fixture(options = {}) {
     job: {
       findMany: async query => [...current().jobs.values()].filter(job => matches(job, query.where)).slice(0, query.take || 100),
       findUnique: async query => current().jobs.get(query.where.id) || null,
-      create: async query => { const job = { ...query.data, createdAt: new Date(), updatedAt: new Date() }; current().jobs.set(job.id, job); return job; },
+      findFirst: async query => [...current().jobs.values()].filter(job => matches(job, query.where))[0] || null,
+      upsert: async query => { const existing = current().jobs.get(query.where.id); if (existing) { Object.assign(existing, query.update); return existing; } if (query.create.type === "TRIAL_ACCESS" && failTrialMarker) throw Error("trial marker failure"); const job = { ...query.create, createdAt: new Date(), updatedAt: new Date() }; current().jobs.set(job.id, job); return job; },
+      create: async query => { if (current().jobs.has(query.data.id)) { const error = Error('duplicate job'); error.code = 'P2002'; throw error; } const job = { ...query.data, createdAt: new Date(), updatedAt: new Date() }; current().jobs.set(job.id, job); return job; },
       updateMany: async query => { let count = 0; for (const job of current().jobs.values()) if (matches(job, query.where)) { Object.assign(job, query.data); count++; } return { count }; },
       deleteMany: async query => { let count = 0; for (const job of current().jobs.values()) if (matches(job, query.where)) { current().jobs.delete(job.id); count++; } return { count }; },
-      update: async query => { const job = current().jobs.get(query.where.id); if (!job) throw Error('missing'); Object.assign(job, query.data); return job; },
+      update: async query => { const job = current().jobs.get(query.where.id); if (!job) throw Error('missing'); if (job.type === 'VERIFY_SIGNUP' && query.data.status === 'completed' && failVerificationCompletion) throw Error('verification completion failure'); Object.assign(job, query.data); return job; },
     },
     user: {
       findUnique: async query => current().users.get(query.where.email) || null,
@@ -60,13 +63,13 @@ function fixture(options = {}) {
         compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true, jsx: ts.JsxEmit.ReactJSX },
       }).outputText, { module, exports: module.exports, process: { env }, Buffer, URL, Date, Error, AbortSignal, console,
         fetch: async (_url, init) => { sent.push(JSON.parse(init.body)); if (failDelivery === 'throw') throw Error('delivery down'); return { ok: !failDelivery }; },
-        require: name => name in mocks ? mocks[name] : name.startsWith('@/') ? compile(name.slice(2) + '.ts') : require(name),
+        require: name => name in mocks ? mocks[name] : name.startsWith('@/') || name.startsWith('.') ? compile((name.startsWith('@/') ? name.slice(2) : path.relative(root, path.resolve(path.dirname(filename), name))) + '.ts') : require(name),
       }, { filename });
       return module.exports;
     }
     return compile(file);
   }
-  return { load, sent, limits, env, state: () => state, failDelivery: value => { failDelivery = value; }, failTransaction: value => { failTransaction = value; },
+  return { load, sent, limits, env, state: () => state, failDelivery: value => { failDelivery = value; }, failTransaction: value => { failTransaction = value; }, failTrialMarker: value => { failTrialMarker = value; }, failVerificationCompletion: value => { failVerificationCompletion = value; },
     token: (index = sent.length - 1) => sent[index].text.match(/token=([a-f0-9]{64})/)[1],
     pendingId: token => 'verify_signup_' + createHash('sha256').update(token).digest('hex'), PASSWORD_HASH,
   };

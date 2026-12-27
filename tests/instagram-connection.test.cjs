@@ -25,7 +25,7 @@ function fixture() {
     $executeRaw: async () => {},
   };
   prisma.$transaction = async run => run(prisma);
-  const mocks = {
+  const mocks = { ...require('./helpers/legacy-trial.cjs'),
     '@/lib/prisma': { prisma }, '@/lib/auth/context': { tenantContext: async () => { if (ctx.signedOut) throw Error('UNAUTHENTICATED'); return ctx; } },
     'next/server': { NextResponse: { json: Response.json, redirect: (url, status = 307) => new Response(null, { status, headers: { Location: String(url) } }) } },
     'next/link': { __esModule: true, default: props => require('react').createElement('a', props) },

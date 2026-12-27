@@ -4,11 +4,11 @@ function fixture(){
  let history=0;const prompts=[],directions=[];
  class ImageRejectedError extends Error{}
  let reject=false;
- const deps={
- '@/lib/publishing/delivery-policy':require('./helpers/weekly-load.cjs').load('lib/publishing/delivery-policy.ts'),
+ const deps={...require('./helpers/legacy-trial.cjs'),
+ '@/lib/publishing/delivery-policy':require('./helpers/legacy-access-load.cjs').load('lib/publishing/delivery-policy.ts'),
  '@/lib/ai/campaign-planner':{planSevenDayCampaign:async()=>({days:[]})},
- '@/lib/weekly/preparation':require('./helpers/weekly-load.cjs').load('lib/weekly/preparation.ts'),
- '@/lib/weekly/plan':require('./helpers/weekly-load.cjs').load('lib/weekly/plan.ts'),
+ '@/lib/weekly/preparation':require('./helpers/legacy-access-load.cjs').load('lib/weekly/preparation.ts'),
+ '@/lib/weekly/plan':require('./helpers/legacy-access-load.cjs').load('lib/weekly/plan.ts'),
  'next/server':{NextResponse:{json:(body,options)=>({body,status:options?.status||200})}},
  '@/lib/prisma':{prisma:{job:{findFirst:async()=>job,updateMany:async q=>{if(job.status!==q.where.status)return {count:0};Object.assign(job,q.data);return{count:1};},update:async q=>{Object.assign(job,q.data);return job;}},contentItem:{findUnique:async()=>({id:'post',type:'post',campaign:{brand:{id:'brand',name:'Master Mind'}}})}}},
  '@/lib/ai/image-provider':{ImageRejectedError,imageConfiguration:()=>({provider:'bfl'}),generateImage:async input=>{prompts.push(input);if(reject)throw new ImageRejectedError();throw Error('Polling connection interrupted');}},

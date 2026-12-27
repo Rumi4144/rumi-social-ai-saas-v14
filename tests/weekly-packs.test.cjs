@@ -373,3 +373,10 @@ test('only admins can retry the first rejected weekly schema without saved copy'
     assert.ok(adminWeeklyRetryReason({ ...job, ...change }));
   }
 });
+
+test('managed card trial cannot bypass daily guide with a weekly bulk pack across any business',async()=>{
+ const f=fixture(),start=new Date();f.state.subscription.stripeSubscriptionId='sub_trial';const id='trial-access-'+require('node:crypto').createHash('sha256').update('own').digest('hex').slice(0,40);
+ f.state.jobs.push({id,organizationId:'own',type:'TRIAL_ACCESS',status:'active',payload:{version:2,days:5,userId:'user',state:'active',startsAt:start.toISOString(),expiresAt:new Date(start.getTime()+5*86400000).toISOString(),subscriptionId:'sub_trial',plan:'starter',claims:[]}});
+ for(const brandId of ['brand','second'])await assert.rejects(f.service.prepareWeekly(f.context,f.request({brandId})),/trial guide/);
+ assert.equal(f.state.campaigns.length,0);assert.equal(f.state.ledger.length,0);assert.equal(f.state.subscription.credits,100);const view=await f.service.weeklyView(f.context);assert.equal(view.prepare.allowed,false);assert.equal(view.trial.managed,true);
+});

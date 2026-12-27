@@ -15,7 +15,7 @@ export const metadata = {
     template: "%s · Rumi Social AI",
   },
   description:
-    "Prepare a week of on-brand social posts and reels from your business. Review, approve, then download, schedule, or publish. Start with 100 credits.",
+    "Prepare a week of on-brand social posts and reels from your business. Review, approve, then download, schedule, or publish. Try five days with 100 credits. Card required; the selected monthly plan starts after five days unless cancelled.",
   alternates: { canonical: "https://rumisocialai.com" },
   themeColor: "#126b5e",
   appleWebApp: { title: "Rumi Social AI", statusBarStyle: "default" as const },

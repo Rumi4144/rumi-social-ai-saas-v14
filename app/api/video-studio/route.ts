@@ -4,6 +4,7 @@ import { z } from "zod";
 import { tenantContext } from "@/lib/auth/context";
 import { prisma } from "@/lib/prisma";
 import { apiError } from "@/lib/http/errors";
+import { assertTrialGenerationAccess } from "@/lib/billing/trial";
 import {
   accessRecordId,
   creationPackageSpec,
@@ -189,6 +190,7 @@ export async function POST(req: Request) {
       return error("Shorten the narration to 3,900 characters.");
     const id = "studio-" + organizationId + "-" + p.requestId;
     const charged = await prisma.$transaction(async (tx) => {
+      await assertTrialGenerationAccess(organizationId, tx);
       await tx.$queryRaw`SELECT id FROM "Subscription" WHERE "organizationId" = ${organizationId} FOR UPDATE`;
       const sub = await tx.subscription.findUnique({
         where: { organizationId },

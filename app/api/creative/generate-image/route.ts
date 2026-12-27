@@ -1,9 +1,12 @@
 import { NextResponse } from "next/server";
+import { createHash } from "node:crypto";
 import { z } from "zod";
 import {generateImage, ImagePendingError} from "@/lib/ai/image-provider";
 export const maxDuration=180;
 import { prisma } from "@/lib/prisma";
 import { tenantContext } from "@/lib/auth/context";
+import { assertTrialGenerationAccess, TrialAccessError } from "@/lib/billing/trial";
+import { apiError } from "@/lib/http/errors";
 import { occasionVisualConcept, savedPostOccasion } from "@/lib/ai/occasion";
 import { buildVisualDirection } from "@/lib/ai/visual-director";
 import { buildVisualConcept } from "@/lib/ai/visual-plan";
@@ -64,7 +67,13 @@ export async function POST(req: Request) {
     const concept = occasion ? occasionVisualConcept(occasion) : buildVisualConcept({ businessContext, variationIndex, recentConcepts });
     const prompt = buildVisualDirection({ brand, businessContext, occasion, campaignGoal: contentItem.campaign.goal, headline: contentItem.headline, contentType: contentItem.type, platform: contentItem.platform, visualDirection: p.data.prompt, visualConcept: concept, recentConcepts, variationIndex });
 
-    const generated = await generateImage({organizationId:ctx.organizationId,requestId:`manual:${p.data.contentItemId}:${p.data.requestId}`,prompt,requestDescription:p.data.prompt,format:p.data.format});
+    const requestId = `manual:${p.data.contentItemId}:${p.data.requestId}`;
+    const providerId = `image-provider-${createHash("sha256").update(JSON.stringify([ctx.organizationId, requestId])).digest("hex").slice(0, 40)}`;
+    const existingProviderTask = await prisma.job.findFirst({ where: { id: providerId, organizationId: ctx.organizationId, type: "IMAGE_PROVIDER_TASK" }, select: { id: true } });
+    // A saved provider task can only be polled/reused by generateImage; its
+    // fingerprint prevents an old request from buying a different image.
+    await assertTrialGenerationAccess(ctx.organizationId, prisma, new Date(), existingProviderTask ? {parentId: existingProviderTask.id, jobId:existingProviderTask.id} : undefined);
+    const generated = await generateImage({organizationId:ctx.organizationId,requestId,prompt,requestDescription:p.data.prompt,format:p.data.format});
     const {selectReviewedPhoto} = await import('@/lib/ai/reviewed-photo');
     const reviewed = await selectReviewedPhoto({
       organizationId: ctx.organizationId,
@@ -96,6 +105,7 @@ export async function POST(req: Request) {
       review: reviewed.review,
     });
   } catch (e) {
+    if (e instanceof TrialAccessError) return apiError(e);
     if(e instanceof ImagePendingError)return NextResponse.json({error:e.message,pending:true},{status:202});
     const message =
       e instanceof Error ? e.message : "IMAGE_GENERATION_FAILED";

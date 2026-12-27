@@ -4,6 +4,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { tenantContext } from "@/lib/auth/context";
 import { apiError } from "@/lib/http/errors";
+import { assertTrialGenerationAccess } from "@/lib/billing/trial";
 
 export const maxDuration = 60;
 const input = z.object({ organizationId: z.string(), campaignId: z.string().min(1), contentItemId: z.string().min(1), seconds: z.union([z.literal(5), z.literal(10), z.literal(15), z.literal(30)]).default(15), productName:z.string().trim().min(1).max(180).optional(), productDetails:z.string().max(8000).optional() });
@@ -18,6 +19,7 @@ export async function POST(req: Request) {
     if (p.organizationId !== ctx.organizationId) return NextResponse.json({ error: "Your workspace changed. Refresh this page first." }, { status: 409 });
     const item = await prisma.contentItem.findFirst({ where: { id: p.contentItemId, campaignId: p.campaignId, campaign: { brand: { organizationId: ctx.organizationId } } }, include: { campaign: { include: { brand: true } } } });
     if (!item) return NextResponse.json({ error: "Campaign post not found in this workspace." }, { status: 404 });
+    await assertTrialGenerationAccess(ctx.organizationId);
     if (!process.env.OPENAI_API_KEY) return NextResponse.json({ error: "Connect the OpenAI API key to create scripts. You can still type your own." }, { status: 503 });
     const brand = item.campaign.brand;
     const client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY, maxRetries: 0, timeout: 45000 });

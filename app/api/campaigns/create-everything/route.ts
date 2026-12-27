@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { spendCredits } from "@/lib/services/credits";
 import { tenantContext } from "@/lib/auth/context";
+import { assertTrialGenerationAccess, TrialAccessError } from "@/lib/billing/trial";
+import { apiError } from "@/lib/http/errors";
 import { z } from "zod";
 import { verifyPhotoEvidence } from "@/lib/campaign/photo-matching";
 import { buildContentPlan, buildQuantityContentPlan, applyCampaignTopics } from "@/lib/campaign/content-plan";
@@ -89,6 +91,7 @@ export async function POST(req: Request) {
     }
 
     if(ctx.role === "viewer") return NextResponse.json({error:"Your role cannot create campaigns."},{status:403});
+    await assertTrialGenerationAccess(ctx.organizationId);
     const usingSaved = ["saved","upload"].includes(p.data.photoSource);
     if(usingSaved){
       if(!p.data.campaignPhotoIds.length)return NextResponse.json({error:"Select at least one photo for this campaign."},{status:400});
@@ -171,6 +174,7 @@ export async function POST(req: Request) {
       { status: 202 },
     );
   } catch (e) {
+    if (e instanceof TrialAccessError) return apiError(e);
     const m = e instanceof Error ? e.message : "Unable to queue campaign";
 
     return NextResponse.json(

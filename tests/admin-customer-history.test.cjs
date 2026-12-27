@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs'), path = require('node:path'), vm = require('node:vm'), ts = require('typescript');
 const root = path.resolve(__dirname, '..');
 function load(file, mocks = {}, allowStub = false) {
+ mocks={...require('./helpers/legacy-trial.cjs'),...mocks};
   const module = { exports: {} };
   const code = ts.transpileModule(fs.readFileSync(path.join(root, file), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true } }).outputText;
   vm.runInNewContext(code, { module, exports: module.exports, Error, URL, Buffer, Request, Response, console, process: { env: {} }, require: name => name in mocks ? mocks[name] : allowStub && name.startsWith('@/') ? {} : require(name) });

@@ -2,6 +2,7 @@ import type Stripe from "stripe";
 import { prisma } from "@/lib/prisma";
 import { planFromPrice } from "@/lib/billing/packages";
 import type { BillingAction } from "./events";
+import { TRIAL_PROGRAM } from "./trial";
 import type { BillingReview } from "./review";
 
 export const idOf = (value: string | { id: string } | null | undefined) => typeof value === "string" ? value : value?.id;
@@ -26,6 +27,9 @@ export async function subscriptionAction(stripe: Stripe, subscriptionId: string)
   const prices = remote.items.data.map(item => item.price.id);
   const plan = prices.length === 1 && remote.items.data[0].quantity === 1 ? planFromPrice(prices[0]) : null;
   const action: BillingAction = { organizationId: local.organizationId, customerId, subscriptionId: remote.id, status: remote.status, ...(plan ? { plan } : {}) };
+  const trialStart=remote.trial_start,trialEnd=remote.trial_end,program=remote.metadata.trial_program;
+  if(program)action.trialProgram=program;
+  if(typeof trialStart==="number"&&typeof trialEnd==="number"&&Number.isFinite(trialStart)&&Number.isFinite(trialEnd)&&trialStart>0&&trialEnd>trialStart)action.trialWindow={startsAt:new Date(trialStart*1000).toISOString(),expiresAt:new Date(trialEnd*1000).toISOString(),...(program?{program}:{})};
   if (!plan && !["canceled", "incomplete_expired"].includes(remote.status)) {
     // A changed/unconfigured Stripe price must not inherit the old paid limits.
     // Keep this event retryable so corrected price configuration can recover it.
@@ -39,17 +43,28 @@ export async function subscriptionAction(stripe: Stripe, subscriptionId: string)
 export async function invoiceAction(stripe: Stripe, invoiceId: string, paid: boolean): Promise<BillingAction | null> {
   // The webhook destination may use a newer API shape than the pinned SDK.
   const invoice = await stripe.invoices.retrieve(invoiceId);
-  const subscriptionId = idOf(invoice.subscription);
+  const subscriptionId = idOf(invoice.subscription)||idOf((invoice as unknown as {parent?:{subscription_details?:{subscription?:string|{id:string}}}}).parent?.subscription_details?.subscription);
   if (!subscriptionId) return null;
   const action = await subscriptionAction(stripe, subscriptionId);
   if (idOf(invoice.customer) !== action.customerId) throw new Error("Invoice billing customer mismatch");
   if (!paid) {
     action.reviews = [...(action.reviews || []), { kind: "payment_failed", invoiceId, subscriptionId }];
   } else if (!action.retryable && ["subscription_create", "subscription_cycle"].includes(invoice.billing_reason || "")) {
-    const recurringLine = invoice.lines.data.find(line => line.type === "subscription" && !line.proration);
-    const plan = recurringLine?.price?.id ? planFromPrice(recurringLine.price.id) : null;
-    if (!plan || !invoice.id) throw new Error("Configure this subscription price before granting credits");
-    action.grant = { source: "subscription", reference: `invoice:${invoice.id}`, plan };
+    type RecurringLine={type?:string;proration?:boolean;price?:{id:string}|null;period?:{start:number;end:number};parent?:{subscription_item_details?:{proration?:boolean}};pricing?:{price_details?:{price?:string}}};
+    const lines=(invoice.lines.data as unknown as RecurringLine[]).filter(line=>(line.type==="subscription"||!!line.parent?.subscription_item_details)&&!(line.proration??line.parent?.subscription_item_details?.proration));
+    const trialStart=action.trialWindow?Date.parse(action.trialWindow.startsAt)/1000:undefined,trialEnd=action.trialWindow?Date.parse(action.trialWindow.expiresAt)/1000:undefined;
+    // The invoice's original period is authoritative. Never classify a late
+    // zero-dollar trial invoice from the subscription's current active status.
+    const programmeStart=action.trialProgram===TRIAL_PROGRAM&&!!action.trialWindow&&invoice.billing_reason==="subscription_create";
+    const initialDuringTrial=invoice.billing_reason==="subscription_create"&&trialStart!==undefined&&trialEnd!==undefined&&typeof invoice.created==="number"&&invoice.created>=trialStart&&invoice.created<trialEnd;
+    const paidLines=lines.filter(line=>!(programmeStart||initialDuringTrial||trialStart!==undefined&&trialEnd!==undefined&&line.period&&line.period.start>=trialStart&&line.period.start<trialEnd));
+    if(lines.length&&!paidLines.length){action.trialInvoice=true;return action;}
+    if(programmeStart||initialDuringTrial){action.trialInvoice=true;return action;}
+    const recurringLine=paidLines[0],priceId=recurringLine?.price?.id||recurringLine?.pricing?.price_details?.price;
+    const plan=priceId?planFromPrice(priceId):null;
+    if(!plan||!invoice.id)throw new Error("Configure this subscription price before granting credits");
+    action.grant={source:"subscription",reference:`invoice:${invoice.id}`,plan};
+    action.paidInvoiceId=invoice.id;
   }
   return action;
 }

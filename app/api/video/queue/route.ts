@@ -3,6 +3,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { tenantContext } from "@/lib/auth/context";
 import { apiError } from "@/lib/http/errors";
+import { assertTrialGenerationAccess } from "@/lib/billing/trial";
 import { createVideoTask, runwayConfigured, runwayModel, validImage, RunwayError } from "@/lib/video/runway";
 import { videoMotionPrompt } from "@/lib/video/clips";
 import { failVideo, refreshVideo, videoSummary } from "@/lib/video/jobs";
@@ -25,6 +26,7 @@ export async function POST(req: Request) {
     const p = parsed.data;
     const existing = await prisma.job.findFirst({ where: { id: p.requestId, organizationId: ctx.organizationId, type: "RUNWAY_VIDEO" } });
     if (existing) return reply({ job: videoSummary(existing) });
+    await assertTrialGenerationAccess(ctx.organizationId);
     if (!runwayConfigured()) return reply({ error: "Runway video setup is not complete yet. Contact support, or create a reel from Create extra." }, 503);
     let imageUrl = p.imageUrl || "";
     if (p.assetId) {
@@ -42,6 +44,7 @@ export async function POST(req: Request) {
     const cost = p.duration === 10 ? 80 : 40;
     const payload = { prompt: p.contentItemId ? videoMotionPrompt(p.prompt) : p.prompt, duration: p.duration, ratio: p.ratio, model: runwayModel(), cost, ...(p.campaignId ? { campaignId: p.campaignId } : {}), ...(p.assetId ? { assetId: p.assetId } : {}), ...(p.contentItemId ? { contentItemId: p.contentItemId } : {}) };
     const job = await prisma.$transaction(async tx => {
+      await assertTrialGenerationAccess(ctx.organizationId, tx);
       const created = await tx.job.create({ data: { id: p.requestId, organizationId: ctx.organizationId, type: "RUNWAY_VIDEO", status: "starting", payload } });
       const spent = await tx.subscription.updateMany({ where: { organizationId: ctx.organizationId, credits: { gte: cost } }, data: { credits: { decrement: cost } } });
       if (!spent.count) throw new Error("INSUFFICIENT_CREDITS");
@@ -82,6 +85,8 @@ export async function GET(req: Request) {
     if (id) {
       const job = await prisma.job.findFirst({ where: { id, organizationId: ctx.organizationId, type: "RUNWAY_VIDEO" } });
       if (!job) return reply({ error: "Video not found." }, 404);
+      if (["succeeded", "failed", "canceled"].includes(job.status)) return reply({ job: videoSummary(job) });
+      await assertTrialGenerationAccess(ctx.organizationId,prisma,new Date(),{parentId:job.id,jobId:job.id});
       return reply({ job: videoSummary(await refreshVideo(job)) });
     }
     const [jobs, images, sub] = await Promise.all([

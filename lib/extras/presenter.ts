@@ -1,3 +1,4 @@
+import { assertTrialParentRecoveryAccess } from "@/lib/billing/trial";
 import type { ContentItem, Job } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { labQuote, labSubmit, LabProviderError, type LabMedia } from "@/lib/ai-lab/providers";
@@ -141,6 +142,7 @@ export async function advancePresenter(organizationId:string,id:string){
   if(!parent)throw new WeeklyError("Creation not found in this workspace.",404);
   const p=parent.payload as unknown as ExtraManifest;
   if(p.extraKind!=="presenter" || ["failed","succeeded"].includes(parent.status))return;
+  await assertTrialParentRecoveryAccess(organizationId,id);
   const mapping=(parent.result as {items?:Array<{contentItemId:string}>}|null)?.items?.[0];
   const item=mapping && await prisma.contentItem.findFirst({where:{id:mapping.contentItemId,campaignId:p.campaignId,campaign:{brand:{organizationId}}}});
   if(!item)throw new WeeklyError("The presenter’s draft could not be found.",409);

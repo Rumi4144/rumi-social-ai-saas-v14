@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const ts = require('../node_modules/typescript');
 function load(path, deps) {
+ deps={...require('./helpers/legacy-trial.cjs'),...deps};
   const code = ts.transpileModule(fs.readFileSync(__dirname+'/../'+path,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
   const module={exports:{}};
   vm.runInNewContext(code,{module,exports:module.exports,require:n=>deps[n],fetch:(...a)=>global.fetch(...a),Request,Response,URL,Date,JSON,Math,Number,AbortSignal,TransformStream,ReadableStream,Headers,process,console:{log(){},warn(){}}});

@@ -24,6 +24,8 @@ import type { Job } from "@prisma/client";
 import { weeklyScenePhotos } from "@/lib/weekly/scene-photos";
 import { reviewedScenePhoto, type ScenePhotoPlan } from "@/lib/reels/reviewed-scene-photo";
 import { importWeeklyLogo } from "@/lib/weekly/website-logo";
+import { assertTrialGenerationAccess } from "@/lib/billing/trial";
+import { apiError } from "@/lib/http/errors";
 
 
 function calendarDraftPlan(plan: Array<{day:number;date:string}>|undefined,days:number): Map<number,Date> {
@@ -143,6 +145,10 @@ export async function POST(req: Request) {
   if (!job) {
     return NextResponse.json({ status: "idle" });
   }
+
+  const recovery = job.payload as { extraCreationId?: string; weeklyPackId?: string };
+  try { await assertTrialGenerationAccess(organizationId, prisma, new Date(), { parentId: recovery.extraCreationId || recovery.weeklyPackId, jobId: job.id }); }
+  catch (error) { return apiError(error, "This generation is not authorized. Its saved work is preserved."); }
 
   const weekly = weeklyJobTypes.includes(job.type) && typeof (job.payload as { weeklyPackId?: unknown })?.weeklyPackId === "string";
   if (weekly) {
@@ -619,7 +625,7 @@ export async function POST(req: Request) {
           const scenes = weeklyScenePhotos({ campaignId: campaign.id, contentItemId: item.id, brand: campaign.brand, goal: campaign.goal || "", headline: item.headline || "", caption: item.caption || "", direction: x.visualDirection || weeklySlot!.topic });
           for (const scene of scenes) await tx.job.create({ data: {
             id: `${item.id}-weekly-scene-${scene.sceneNumber}`, organizationId: job.organizationId, type: "GENERATE_IMAGE",
-            payload: { campaignId: campaign.id, contentItemId: item.id, weeklyPackId: p.weeklyPackId, weeklySlotKey: weeklySlot!.key, scenePhotoPlan: scene },
+            payload: { campaignId: campaign.id, contentItemId: item.id, extraCreationId: p.extraCreationId, weeklyPackId: p.weeklyPackId, weeklySlotKey: weeklySlot!.key, scenePhotoPlan: scene },
           } });
           imageJobsCreated += scenes.length;
           creativeLayoutIndex++;
@@ -642,6 +648,7 @@ export async function POST(req: Request) {
               payload: {
                 campaignId: campaign.id,
                 contentItemId: item.id,
+                extraCreationId: p.extraCreationId,
                 ...(weeklySlot ? { designStyle: weeklySlot.layout, weeklyPackId: p.weeklyPackId, weeklySlotKey: weeklySlot.key } : {}),
                 businessContext,
                 ...(artDayPlan ? {
@@ -744,6 +751,7 @@ IMPORTANT: Generate ONLY the underlying photography/artwork. The final image mus
           payload: {
             campaignId: campaign.id,
             contentItemId: storyItem.id,
+            extraCreationId: p.extraCreationId,
             businessContext,
             visualConcept: concept,
             variationIndex: creativeLayoutIndex,

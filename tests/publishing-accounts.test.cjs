@@ -37,7 +37,7 @@ function fixture(options = {}) {
   };
   prisma.$transaction = async fn => fn(prisma);
   const react = require('react');
-  const mocks = {
+  const mocks = {...require('./helpers/legacy-trial.cjs'),
     '@/lib/prisma': { prisma }, '@/lib/auth/context': { tenantContext: async () => ctx },
     'next/server': { NextResponse: { json: Response.json } },
     '@/lib/x/publishing': { prepareXPost: async () => ({ fingerprint: 'snapshot' }), XPublishError: Error },

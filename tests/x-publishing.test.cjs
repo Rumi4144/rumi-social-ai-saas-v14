@@ -44,7 +44,7 @@ function fixture(){
   throw Error('Unexpected URL '+url);
  };
  let publisher;
- const mocks={
+ const mocks={...require('./helpers/legacy-trial.cjs'),
   '@/lib/prisma':{prisma:db},'@/lib/auth/context':{tenantContext:async()=>({...ctx})},
   '@/lib/x/media':{xHash:s=>require('node:crypto').createHash('sha256').update(s).digest('hex'),xMediaReference:url=>url?{assetId:'media',kind:url.includes('/video/')?'video':'photo'}:null,xMediaBytes:async(org,id)=>{assert.equal(org,'org');assert.equal(id,'post');return{bytes:mediaBytes,contentType:'video/mp4'};}},
   '@/lib/publishing/providers':{publishToProvider:async input=>{assert.equal(input.platform,'x');return publisher.publishX(input);}},

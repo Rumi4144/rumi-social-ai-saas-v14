@@ -90,7 +90,7 @@ export default function Signup() {
           <>
             <h1>Check your email to continue.</h1>
             <p>
-              We sent a verification link{f.email ? ` to ${f.email}` : ""}. Open it to unlock your free week, then sign in.
+              We sent a verification link{f.email ? ` to ${f.email}` : ""}. Open it to finish signup, then sign in and choose your trial plan.
             </p>
             <p className="status" role="status" aria-live="polite">
               {msg}
@@ -98,7 +98,7 @@ export default function Signup() {
             <ol className="signup-next">
               <li>Open the verification email</li>
               <li>Confirm your email</li>
-              <li>Sign in to prepare your first week</li>
+              <li>Sign in, choose a monthly plan and confirm your card</li>
             </ol>
             <Link className="button" href="/login">
               Go to sign in
@@ -118,11 +118,12 @@ export default function Signup() {
           </>
         ) : (
           <form onSubmit={go}>
-            <h1>Start your free week of posts.</h1>
+            <h1>Start your five-day trial.</h1>
             <p>
-              Verify your email to unlock 100 trial credits. No card required—and you approve every post before anything goes live.
+              Verify your email, then sign in and choose a monthly plan to activate your trial with a card. You receive 100 one-time credits with one guided creation each day for five days. You approve every post before anything goes live.
             </p>
 
+            <p>No subscription charge during the first five days. Your selected plan then starts automatically unless you cancel before the trial ends. Plans are $19, $39, $79 or $199 per month in USD before applicable tax; you review the selected price before confirming your card.</p>
             {FIELDS.map(([key, label, type, autoComplete, maxLength]) => (
               <label key={key} htmlFor={`signup-${key}`}>
                 {label}

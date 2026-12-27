@@ -1,3 +1,5 @@
+import { rejectTrialBusinessAfterRollback } from "@/lib/billing/trial-business";
+import { TrialBusinessError } from "@/lib/billing/trial-policy-errors";
 import { NextResponse } from "next/server";
 import { socialAccountForSave, WorkspacePlanLimitError } from "@/lib/billing/workspace-limits";
 import { prisma } from "@/lib/prisma";
@@ -8,6 +10,7 @@ import { canManageInstagram, instagramConfig, INSTAGRAM_OAUTH_TYPE } from "@/lib
 export async function GET(req: Request) {
   let reason = "session";
   let attemptId: string | undefined;
+  let trialOrganizationId: string | undefined;
   const redirect = (query: string) => {
     const response = NextResponse.redirect(new URL(`/settings?${query}`, process.env.NEXT_PUBLIC_APP_URL || req.url));
     response.headers.set("Cache-Control", "no-store");
@@ -67,6 +70,7 @@ export async function GET(req: Request) {
     reason = "encryption_key_missing";
     const encryptedToken = encryptSecret(String(grant.access_token));
     reason = "session";
+    trialOrganizationId = state.organizationId;
     await prisma.$transaction(async tx => {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${state.organizationId}))`;
       // A disconnect while the provider was responding must win over this callback.
@@ -80,7 +84,9 @@ export async function GET(req: Request) {
     });
     return redirect("instagram=connected");
   } catch (error) {
+    if(error instanceof TrialBusinessError && trialOrganizationId)await rejectTrialBusinessAfterRollback(trialOrganizationId).catch(()=>console.error("TRIAL_BUSINESS_REJECTION_PENDING"));
     if (error instanceof WorkspacePlanLimitError) reason = "plan_limit";
+    if (error instanceof TrialBusinessError) reason = "trial_used";
     // Provider payloads can contain credentials; expose only our safe reason codes.
     if (attemptId) await prisma.job.updateMany({ where: { id: attemptId, status: "processing" }, data: { status: "failed", payload: {}, error: reason } }).catch(() => {});
     return redirect(`instagram=error&reason=${reason}`);

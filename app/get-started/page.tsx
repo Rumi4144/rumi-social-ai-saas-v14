@@ -7,7 +7,7 @@ import { tenantContext } from "@/lib/auth/context";
 export const metadata = {
   title: "Get started",
   description:
-    "See what you unlock with Rumi Social AI—100 trial credits, approve-before-publish, no card required—then continue to signup.",
+    "Explore a five-day card-required trial with 100 credits and daily creation unlocks. Your selected monthly plan starts after the trial unless cancelled.",
 };
 
 export default async function GetStartedPage() {
@@ -36,9 +36,10 @@ export default async function GetStartedPage() {
         </Link>
         <div className="eyebrow">GET STARTED</div>
         <h1>Here&apos;s what you unlock.</h1>
-        <p>Start free when you&apos;re ready—no card required.</p>
+        <p>Verify your email, choose a monthly plan and confirm your card. No subscription charge for five days; your selected plan then starts automatically unless cancelled.</p>
         <ol className="signup-next">
-          <li>100 trial credits for one prepared week of posts</li>
+          <li>100 one-time credits with one creation per trial day for five days</li>
+          <li>Two image posts, a photo-motion reel, a five-second AI video and a talking presenter unlock across five days</li>
           <li>You approve every post before anything goes live</li>
           <li>Download, schedule, or publish when you&apos;re ready</li>
           <li>Keep finished photos and videos in your Library</li>

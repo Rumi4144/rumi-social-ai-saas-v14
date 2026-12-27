@@ -1,3 +1,4 @@
+import { assertTrialParentRecoveryAccess, readManagedTrialAccess } from "../billing/trial";
 import { createHash } from "node:crypto";
 import type { Prisma } from "@prisma/client";
 import { WEEKLY_CREDIT_COST } from "../billing/packages";
@@ -70,8 +71,11 @@ export async function weeklyReelAction(tx: Prisma.TransactionClient, organizatio
     if (active || ["scheduled", "published"].includes(item.status)) throw new ReelCompletionError("This post is already scheduled or published.");
     const id = `weekly_reel_${createHash("sha256").update(`${organizationId}:${item.id}:${input.requestId}`).digest("hex").slice(0, 40)}`;
     if (await tx.job.findUnique({ where: { id } })) return restartResponse();
+    const trial=await readManagedTrialAccess(organizationId,tx);
+    if(pack)await assertTrialParentRecoveryAccess(organizationId,pack.id,tx);
+    const reservedTrialWork=trial.managed&&!trial.paid;
     const credits = WEEKLY_CREDIT_COST.motionReelCompletion;
-    const charged = await tx.subscription.updateMany({ where: { organizationId, credits: { gte: credits }, status: { in: ["active", "trialing"] } }, data: { credits: { decrement: credits } } });
+    const charged = await tx.subscription.updateMany({ where: { organizationId, credits: { gte: credits }, ...(!reservedTrialWork?{status:{in:["active","trialing"]}}:{}) }, data: { credits: { decrement: credits } } });
     if (charged.count !== 1) throw new ReelCompletionError("An active plan and four available credits are needed to finish this reel.", 402);
     const sub = await tx.subscription.findUniqueOrThrow({ where: { organizationId } });
     const payload: Reservation = { contentItemId: item.id, campaignId: item.campaignId, pathname: `reels/${organizationId}/${item.id}/${input.requestId}.mp4`, credits, requestId: input.requestId, revision: reelPostRevision(item) };

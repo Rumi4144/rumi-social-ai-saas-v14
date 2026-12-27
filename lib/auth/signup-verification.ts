@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { INDUSTRIES } from "@/lib/industries";
 import { rateLimit } from "@/lib/security/rate-limit";
 import { resetSender } from "@/lib/auth/password-reset";
+import { createPendingTrialInTransaction } from "@/lib/billing/trial";
 
 const TYPE = "VERIFY_SIGNUP";
 // Job.organizationId is not a foreign key. Never attach pending signup data to a real tenant.
@@ -83,11 +84,12 @@ export async function requestSignup(input: z.infer<typeof publicSignupSchema>, r
   try {
     const response = await fetch("https://api.resend.com/emails", {
       method: "POST", headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY!.trim()}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ from: resetSender(), to: [parsed.email], subject: "Unlock your free week of posts",
+      body: JSON.stringify({ from: resetSender(), to: [parsed.email], subject: "Verify your email for your five-day Rumi trial",
         text: [
           "Welcome to Rumi Social AI.",
           "",
-          "Confirm your email to unlock your free week of posts—100 trial credits, no card required.",
+          "Confirm your email, then choose a monthly plan and add a payment card to start your five-day trial with 100 credits and one creation per trial day.",
+          "No subscription charge during the trial. Your selected monthly plan starts automatically after five days unless you cancel in Billing before the trial ends. The price is shown before you add your card.",
           "",
           `Open this link: ${url}`,
           "",
@@ -133,7 +135,8 @@ export async function verifySignup(token: string, request?: Request) {
         const organization = await tx.organization.create({ data: { name: value.organization, slug: `${slug}-${randomBytes(8).toString("hex")}` } });
         await tx.brand.create({ data: { organizationId: organization.id, name: value.organization, industry: value.industry } });
         await tx.membership.create({ data: { userId: createdUser.id, organizationId: organization.id, role: "owner" } });
-        await tx.subscription.create({ data: { organizationId: organization.id, plan: "starter", status: "trialing", credits: 100 } });
+        await tx.subscription.create({ data: { organizationId: organization.id, plan: "trial", status: "trial_pending", credits: 0 } });
+        await createPendingTrialInTransaction(tx, { organizationId: organization.id, userId: createdUser.id });
       }
       // Remove password hashes and signup details after completion. Other requests for this email expire normally.
       await tx.job.update({ where: { id: pending.id }, data: { status: "completed", progress: 100, payload: {}, result: { verified: true } } });

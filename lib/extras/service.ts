@@ -1,3 +1,4 @@
+import { readManagedTrialAccess, reserveTrialSlotInTransaction, trialRecordId, assertTrialGenerationAccess, TrialAccessError } from "@/lib/billing/trial";
 import { resolvePresenterSelection, assertPresenterAccess, assertCustomPresenterAccess } from "@/lib/presenter/catalog";
 import { accessRecordId, readAccess, creationPackageSpec } from "@/lib/billing/admin-access";
 import { createHash } from "node:crypto";
@@ -44,14 +45,19 @@ export async function extrasView(ctx: Context): Promise<ExtrasResponse> {
   ]);
   const access=readAccess((await prisma.job.findFirst({where:{id:accessRecordId(ctx.organizationId),organizationId:ctx.organizationId,type:"ADMIN_CREATION_ACCESS"}}))?.payload);
   const spec=creationPackageSpec(sub,access);
-  const reason=ctx.role === "viewer" ? "Your access is read-only." : !spec.canGenerate ? spec.blockReason : !brands.length ? "Finish setting up your business first." : null;
-  return {organizationId:ctx.organizationId,canManage:ctx.role!=="viewer",availableCredits:sub?.credits || 0,canCreate:!reason,reason,multiShotConfigured:runwayConfigured(),configured:extrasConfigured(),brands:await Promise.all(brands.map(async b=>{const groups=photoGroups(await brandSources(ctx.organizationId,b));return{id:b.id,name:b.name,products:b.products.filter(p=>p.imageUrl && p.sourceUrl).map(p=>({id:p.id,name:p.name,imageUrl:p.imageUrl!,reelAvailable:groups.some(g=>g[0].sourceUrl===p.sourceUrl && g.length>=3)}))};})),extras:await Promise.all(records.map(r=>extraSummary(ctx,r.id)))};
+  const trial=await readManagedTrialAccess(ctx.organizationId);
+  const trialReason=trial.managed&&!trial.paid&&(trial.status!=="active"||trial.dailyLimitUsed)?"Open your trial guide to see the next daily unlock.":null;
+  const reason=trialReason || (ctx.role === "viewer" ? "Your access is read-only." : !spec.canGenerate ? spec.blockReason : !brands.length ? "Finish setting up your business first." : null);
+  const {record:_trialRecord,...trialState}=trial;
+  return {trial:trialState,organizationId:ctx.organizationId,canManage:ctx.role!=="viewer",availableCredits:sub?.credits || 0,canCreate:!reason,reason,multiShotConfigured:runwayConfigured(),configured:extrasConfigured(),brands:await Promise.all(brands.map(async b=>{const groups=photoGroups(await brandSources(ctx.organizationId,b));return{id:b.id,name:b.name,products:b.products.filter(p=>p.imageUrl && p.sourceUrl).map(p=>({id:p.id,name:p.name,imageUrl:p.imageUrl!,reelAvailable:groups.some(g=>g[0].sourceUrl===p.sourceUrl && g.length>=3)}))};})),extras:await Promise.all(records.map(r=>extraSummary(ctx,r.id)))};
 }
 export async function prepareExtra(ctx: Context,input: ExtraRequest) {
   if(ctx.role==="viewer")throw new WeeklyError("Your access is read-only.",403);
   const id=extraId(ctx.organizationId,input.requestId), fingerprint=extraFingerprint(input), option=extraOptions[input.kind], credits=input.kind==="presenter"&&input.multiShot?MULTISHOT_PRESENTER_CREDITS:option.credits;
   const previous=await prisma.job.findFirst({where:{id,organizationId:ctx.organizationId,type:"EXTRA_CREATION"}});
   if(previous){if((previous.payload as unknown as ExtraManifest).fingerprint!==fingerprint)throw new WeeklyError("This request already belongs to another creation. Start a new creation instead.",409);return{id,reused:true};}
+  const trial=await readManagedTrialAccess(ctx.organizationId);
+  if(trial.managed&&!trial.paid){if(trial.status!=="active")await assertTrialGenerationAccess(ctx.organizationId);if(input.multiShot||input.characterImage)throw new TrialAccessError("Your trial includes a basic catalog presenter, not custom photos or premium demos.");}
   if(input.expectedCredits!==credits)throw new WeeklyError("The cost changed. Review the current credit total.",409);
   if(input.kind==="presenter"&&input.multiShot&&!runwayConfigured())throw new WeeklyError("Multi-shot video generation is not connected yet. No credits were charged.",503);
   if(!extrasConfigured()[input.kind]&&!(input.kind==="presenter"&&input.multiShot&&runwayConfigured()))throw new WeeklyError("This option is not available yet. No credits were charged.",503);
@@ -72,6 +78,8 @@ export async function prepareExtra(ctx: Context,input: ExtraRequest) {
     await tx.$queryRaw`SELECT id FROM "Subscription" WHERE "organizationId" = ${ctx.organizationId} FOR UPDATE`;
     const existing=await tx.job.findFirst({where:{id,organizationId:ctx.organizationId,type:"EXTRA_CREATION"}});
     if(existing){if((existing.payload as unknown as ExtraManifest).fingerprint!==fingerprint)throw new WeeklyError("This request already belongs to another creation.",409);return{id,reused:true};}
+    const trialReservation=await reserveTrialSlotInTransaction(tx,{organizationId:ctx.organizationId,kind:input.kind==="ad"?"image":input.kind,requestId:input.requestId,jobId:id});
+    if(trialReservation.managed&&(input.multiShot||input.characterImage))throw new TrialAccessError("Use the basic catalog presenter in your trial guide.");
     const sub=await tx.subscription.findUnique({where:{organizationId:ctx.organizationId}});
     const access=readAccess((await tx.job.findFirst({where:{id:accessRecordId(ctx.organizationId),organizationId:ctx.organizationId,type:"ADMIN_CREATION_ACCESS"}}))?.payload);
     const spec=creationPackageSpec(sub,access);
@@ -86,7 +94,7 @@ export async function prepareExtra(ctx: Context,input: ExtraRequest) {
     const campaign=await tx.campaign.create({data:{brandId:brand.id,title:`Extra ${input.multiShot?"Multi-shot demo":option.label} · ${today}`,goal:"awareness",status:input.kind==="presenter"&&!input.multiShot?"ready":"generating"}});
     const slot:WeeklySlot={key:`${id}-slot`,day:1,date:today,kind:input.kind==="ad"?"image":input.kind==="reel"?"motion_reel":"ai_video",topic:input.brief.trim(),layout:nextWeeklyLayout(id,layouts,[],[]),...(input.kind==="reel"?{reelPhotoSource:product?"website" as const:"ai" as const}:{}),...(product?{sourceUrl:product.sourceUrl!,sourceImageUrl:product.imageUrl!,productName:product.name} :input.productImage?{productName:input.productName!.trim()}:{})};
     const prep=input.kind==="presenter"?credits:extraOptions.ad.credits;
-    const manifest:ExtraManifest={version:1,extraKind:input.kind,fingerprint,brief:input.brief.trim(),...(input.productId?{productId:input.productId}:{}),...(input.kind==="presenter"?{presenter:selected.presenterId === "morgan" ? "morgan" : selected.presenterId ? "alex" : input.presenter || "alex",...selected,...(input.multiShot?{multiShot:true,productImage:product?.imageUrl || input.productImage,productName:product?.name || input.productName!.trim(),delivery:input.delivery||"natural"}:{providerBudgetUsd:1.1})}:{}),brandId:brand.id,campaignId:campaign.id,generationJobId,weekStart:today,weekEnd:today,weekNumber:1,cycle:1,requestId:input.requestId,mix:{images:input.kind==="ad"?1:0,motionReels:input.kind==="reel"?1:0,aiVideos:0},slots:[slot],oneTime:false,preparationCredits:prep,completionCredits:Math.max(0,credits-prep),packCredits:credits};
+    const manifest:ExtraManifest={version:1,...(trialReservation.managed?{trialSlotKey:trialReservation.slotKey,trialAccessId:trialRecordId(ctx.organizationId)}:{}),extraKind:input.kind,fingerprint,brief:input.brief.trim(),...(input.productId?{productId:input.productId}:{}),...(input.kind==="presenter"?{presenter:selected.presenterId === "morgan" ? "morgan" : selected.presenterId ? "alex" : input.presenter || "alex",...selected,...(input.multiShot?{multiShot:true,productImage:product?.imageUrl || input.productImage,productName:product?.name || input.productName!.trim(),delivery:input.delivery||"natural"}:{providerBudgetUsd:1.1})}:{}),brandId:brand.id,campaignId:campaign.id,generationJobId,weekStart:today,weekEnd:today,weekNumber:1,cycle:1,requestId:input.requestId,mix:{images:input.kind==="ad"?1:0,motionReels:input.kind==="reel"?1:0,aiVideos:0},slots:[slot],oneTime:false,preparationCredits:prep,completionCredits:Math.max(0,credits-prep),packCredits:credits};
     const connections=await tx.socialConnection.findMany({where:{organizationId:ctx.organizationId,status:"connected"},select:{provider:true}}),platforms=[...new Set(connections.map(c=>c.provider))];
     const parent=await tx.job.create({data:{id,organizationId:ctx.organizationId,type:"EXTRA_CREATION",status:"queued",payload:manifest as any}});
     if(input.kind==="presenter"){

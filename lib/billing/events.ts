@@ -1,3 +1,4 @@
+import { markTrialConvertedInTransaction } from "./trial";
 import type { Prisma } from "@prisma/client";
 import { grantCreditsInTransaction } from "./grants";
 import { PACKAGE_CATALOG, type PaidPackageKey } from "./packages";
@@ -7,6 +8,7 @@ export type BillingAction = {
   organizationId: string; customerId?: string; subscriptionId?: string;
   plan?: PaidPackageKey; status?: string;
   reviews?: BillingReview[]; retryable?: boolean;
+  trialWindow?: {startsAt:string;expiresAt:string;program?:string}; trialProgram?:string; trialInvoice?:boolean; paidInvoiceId?:string;
   grant?: { source: "subscription"; reference: string; plan: PaidPackageKey } | { source: "topup"; reference: string; pack: keyof typeof TOPUPS };
 };
 export async function applyBillingEvent(tx: Prisma.TransactionClient, event: { id: string; type: string; livemode?: boolean }, action: BillingAction | null) {
@@ -27,6 +29,7 @@ export async function applyBillingEvent(tx: Prisma.TransactionClient, event: { i
     if (action.grant) {
       const g = action.grant, amount = g.source === "subscription" ? PACKAGE_CATALOG[g.plan].monthlyCredits : TOPUPS[g.pack].credits;
       await grantCreditsInTransaction(tx, action.organizationId, amount, g.reference, g.source);
+      if(g.source==="subscription"&&action.paidInvoiceId&&action.subscriptionId&&!staleEndedSubscription)await markTrialConvertedInTransaction(tx,{organizationId:action.organizationId,subscriptionId:action.subscriptionId,invoiceId:action.paidInvoiceId,allowReplacement:true});
     }
     for (const review of action.reviews || []) {
       const id = `billing-review:${event.id}:${review.kind}`;

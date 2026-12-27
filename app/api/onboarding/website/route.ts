@@ -3,6 +3,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { tenantContext } from "@/lib/auth/context";
 import { apiError } from "@/lib/http/errors";
+import { assertTrialGenerationAccess } from "@/lib/billing/trial";
 import { rateLimit } from "@/lib/security/rate-limit";
 import { readWebsiteSetup } from "@/lib/onboarding/website";
 
@@ -16,6 +17,7 @@ export async function POST(request: Request) {
     if (request.headers.get("origin") !== new URL(request.url).origin) return NextResponse.json({ error: "Request origin is not allowed." }, { status: 403 });
     const parsed = schema.safeParse(await request.json().catch(() => null));
     if (!parsed.success) return NextResponse.json({ error: "Enter your business name and website." }, { status: 400 });
+    await assertTrialGenerationAccess(ctx.organizationId);
     const allowed = await rateLimit(`onboarding-website:${ctx.organizationId}`, 5, 60 * 60 * 1000);
     if (!allowed.ok) return NextResponse.json({ error: "This business has reached its website-read limit for this hour. You can continue with the details already entered." }, { status: 429 });
     let setup;

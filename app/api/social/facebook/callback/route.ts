@@ -1,3 +1,5 @@
+import { rejectTrialBusinessAfterRollback } from "@/lib/billing/trial-business";
+import { TrialBusinessError } from "@/lib/billing/trial-policy-errors";
 import { NextResponse } from "next/server";
 import { WorkspacePlanLimitError } from "@/lib/billing/workspace-limits";
 import { prisma } from "@/lib/prisma";
@@ -8,6 +10,7 @@ import { canManageFacebook, facebookConfig, FACEBOOK_OAUTH_TYPE, FACEBOOK_SELECT
 export async function GET(req: Request) {
   let reason = "session";
   let attemptId: string | undefined;
+  let trialOrganizationId: string | undefined;
   const redirect = (path: string) => {
     const response = NextResponse.redirect(new URL(path, process.env.NEXT_PUBLIC_APP_URL || req.url));
     response.headers.set("Cache-Control", "no-store");
@@ -29,6 +32,7 @@ export async function GET(req: Request) {
     ]);
     if (!user || (!user.isSuperAdmin && (!membership || !canManageFacebook(membership.role) || membership.organization.status === "suspended"))) throw new Error("FORBIDDEN");
     reason = "session";
+    trialOrganizationId = state.organizationId;
     const claim = await prisma.job.updateMany({ where: { id, organizationId: state.organizationId, type: FACEBOOK_OAUTH_TYPE, status: "pending" }, data: { status: "processing" } });
     if (claim.count !== 1) throw new Error("SESSION_EXPIRED");
     attemptId = id;
@@ -94,7 +98,9 @@ export async function GET(req: Request) {
     });
     return redirect(selectionId ? `/settings/facebook/select?job=${encodeURIComponent(selectionId)}` : "/settings?facebook=connected");
   } catch (error) {
+    if(error instanceof TrialBusinessError && trialOrganizationId)await rejectTrialBusinessAfterRollback(trialOrganizationId).catch(()=>console.error("TRIAL_BUSINESS_REJECTION_PENDING"));
     if (error instanceof WorkspacePlanLimitError) reason = "plan_limit";
+    if (error instanceof TrialBusinessError) reason = "trial_used";
     // Provider payloads may contain tokens; return safe reason codes only.
     if (attemptId) await prisma.job.updateMany({ where: { id: attemptId, status: "processing" }, data: { status: "failed", payload: {}, error: reason } }).catch(() => {});
     return redirect(`/settings?facebook=error&reason=${reason}`);

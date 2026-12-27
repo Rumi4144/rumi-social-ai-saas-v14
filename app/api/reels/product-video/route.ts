@@ -5,6 +5,7 @@ import { z } from "zod";
 import { tenantContext } from "@/lib/auth/context";
 import { prisma } from "@/lib/prisma";
 import { apiError } from "@/lib/http/errors";
+import { assertTrialGenerationAccess } from "@/lib/billing/trial";
 import { runwayConfigured, runwayModel } from "@/lib/video/runway";
 import { pageBelongsToBrand, photoKey } from "@/lib/reels/product-photos";
 import { reelPhotoMatchesProduct, reelProductSubject } from "@/lib/reels/product-identity";
@@ -33,6 +34,7 @@ export async function POST(req: Request) {
       if (plan.campaignId !== p.campaignId || plan.contentItemId !== p.contentItemId) return reply({ error: "This reel belongs to another post." }, 409);
       if (p.action === "plan") return reply({ job: await productReelView(existing) });
     } else if (p.action === "start") return reply({ error: "Prepare this product reel before generating." }, 404);
+    await assertTrialGenerationAccess(ctx.organizationId,prisma,new Date(),existing && existing.status!=="draft"?{parentId:existing.id,jobId:existing.id}:undefined);
     const post = await prisma.contentItem.findFirst({ where: { id: p.contentItemId, campaignId: p.campaignId, campaign: { brand: { organizationId: ctx.organizationId } } }, include: { campaign: { include: { brand: { include: { products: true } } } } } });
     if (!post) return reply({ error: "Post not found in this workspace." }, 404);
     const brand = post.campaign.brand;
@@ -59,6 +61,7 @@ export async function POST(req: Request) {
     // A single transaction claims the plan, reserves the exact displayed cost,
     // and records all scene IDs. Retrying never creates a second paid batch.
     await prisma.$transaction(async tx => {
+      if (existing!.status === "draft") await assertTrialGenerationAccess(ctx.organizationId, tx);
       const claim = await tx.job.updateMany({ where: { id: existing!.id, organizationId: ctx.organizationId, status: "draft" }, data: { status: "running" } });
       if (!claim.count) return;
       const spent = await tx.subscription.updateMany({ where: { organizationId: ctx.organizationId, credits: { gte: PRODUCT_REEL_COST }, status: { in: ["active", "trialing"] } }, data: { credits: { decrement: PRODUCT_REEL_COST } } });

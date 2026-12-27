@@ -4,7 +4,7 @@ import { auth } from "@/auth";
 export const metadata = {
   title: "Start free",
   description:
-    "Verify your email to unlock 100 trial credits. No card required—and you approve every post before anything goes live.",
+    "Verify your email, choose a monthly plan and confirm your card to start five days with 100 trial credits. Your selected plan then starts unless cancelled.",
 };
 
 export default async function SignupLayout({ children }: { children: React.ReactNode }) {

@@ -4,6 +4,7 @@ import {tenantContext} from "@/lib/auth/context";
 import {prisma} from "@/lib/prisma";
 import {websiteBrandProfile,normalizedWebsite} from "@/lib/website/brand-profile";
 import {apiError} from "@/lib/http/errors";
+import {assertTrialGenerationAccess} from "@/lib/billing/trial";
 export const maxDuration=90;
 export async function POST(req:Request){try{
  const ctx=await tenantContext();
@@ -13,6 +14,7 @@ export async function POST(req:Request){try{
  let website:string;try{website=normalizedWebsite(parsed.data.websiteUrl);}catch{return NextResponse.json({error:"Enter a valid HTTPS business website address."},{status:400});}
  const brand=await prisma.brand.findFirst({where:{organizationId:ctx.organizationId},orderBy:{createdAt:"desc"},select:{name:true}});
  if(!brand)return NextResponse.json({error:"Save your brand name first."},{status:404});
+ await assertTrialGenerationAccess(ctx.organizationId);
  if(!process.env.OPENAI_API_KEY)return NextResponse.json({error:"Website learning needs the AI connection configured first."},{status:503});
  const draft=await websiteBrandProfile(website,brand.name);
  return NextResponse.json(draft,{headers:{"Cache-Control":"private, no-store"}});

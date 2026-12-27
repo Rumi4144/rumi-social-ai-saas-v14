@@ -1,3 +1,5 @@
+import { reserveTrialSchedulingInTransaction, TrialSchedulingError } from "@/lib/billing/trial-scheduling";
+import { apiError } from "@/lib/http/errors";
 import { publicCaption } from "@/lib/publishing/delivery-policy";
 import { TikTokOptions } from "@/lib/tiktok/options";
 import { prepareXPost, XPublishError, type XPost } from "@/lib/x/publishing";
@@ -115,6 +117,7 @@ export async function POST(req: Request) {
       const job = await prisma.$transaction(async tx => {
       const reserved = await tx.publishJob.findFirst({ where: { organizationId: ctx.organizationId, contentItemId: item.id, socialConnectionId: connection.id, status: { in: reservedDeliveryStatuses } } });
       if (reserved) return null;
+      await reserveTrialSchedulingInTransaction(tx,{organizationId:ctx.organizationId,contentItemId:item.id});
       const job = await tx.publishJob.upsert({
         where: {
           idempotencyKey: key,
@@ -165,6 +168,7 @@ export async function POST(req: Request) {
       { status: 201 },
     );
   } catch (error) {
+    if(error instanceof TrialSchedulingError)return apiError(error);
     if (["P2034", "P2002"].includes((error as {code?:string})?.code || "")) return NextResponse.json({error: "Delivery changed. Refresh the queue before trying again."}, {status:409});
     console.error("SCHEDULE_PUBLISH_ERROR", error);
 

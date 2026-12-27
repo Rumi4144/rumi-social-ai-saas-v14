@@ -1,6 +1,7 @@
 const { test } = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path'), vm = require('node:vm'), ts = require('typescript');
 const root = path.resolve(__dirname, '..');
 function load(file, mocks = {}) {
+ mocks={...require('./helpers/legacy-trial.cjs'),...mocks};
   const module = { exports: {} };
   const js = ts.transpileModule(fs.readFileSync(path.join(root, file), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true } }).outputText;
   vm.runInNewContext(js, { module, exports: module.exports, Error, URL, Buffer, console, process: { env: {} }, require: name => name in mocks ? mocks[name] : require(name) });

@@ -1,7 +1,7 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),ts=require('typescript');
 function fixture({role='owner',found=true,key='test',output='Explore our guitar collection. Visit rumiguitars.com to find your next instrument.',fail=false}={}){
  const calls=[];
- const deps={
+ const deps={...require('./helpers/legacy-trial.cjs'),
   'next/server':{NextResponse:{json:(body,options)=>({body,status:options?.status||200})}},
   '@/lib/auth/context':{tenantContext:async()=>({isSuperAdmin:['owner','admin','superadmin'].includes(role),organizationId:'org',role})},
   '@/lib/ai-lab/catalog':{labCanRun:r=>['owner','admin','superadmin'].includes(r)},

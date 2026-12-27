@@ -1,3 +1,5 @@
+import { rejectTrialBusinessAfterRollback } from "@/lib/billing/trial-business";
+import { TrialBusinessError } from "@/lib/billing/trial-policy-errors";
 import { saveProviderAccount } from "@/lib/social/save-account";
 import { WorkspacePlanLimitError } from "@/lib/billing/workspace-limits";
 import { refreshExpiry } from "@/lib/tiktok/token-refresh";
@@ -10,6 +12,7 @@ import { encryptSecret } from "@/lib/security/crypto";
 import { verifyTikTokOAuthState } from "@/lib/social/oauth-state";
 
 export async function GET(req: Request) {
+  let trialOrganizationId: string | undefined;
   const appUrl =
     process.env.NEXT_PUBLIC_APP_URL ||
     "https://rumi-social-ai-saas-v14.vercel.app";
@@ -156,18 +159,20 @@ export async function GET(req: Request) {
 
     const encryptedToken = encryptSecret(tokenBundle);
 
+    trialOrganizationId = state.organizationId;
     await saveProviderAccount(state.organizationId, "tiktok", openId, tikTokUser.display_name || "TikTok", encryptedToken, !!oauthUser?.isSuperAdmin);
 
     const response=NextResponse.redirect(`${appUrl}/settings?tiktok=connected`);
     response.cookies.set("tiktok_oauth","",{path:"/api/social/tiktok",maxAge:0});
     return response;
   } catch (error) {
+    if(error instanceof TrialBusinessError && trialOrganizationId)await rejectTrialBusinessAfterRollback(trialOrganizationId).catch(()=>console.error("TRIAL_BUSINESS_REJECTION_PENDING"));
     console.error("TikTok OAuth callback failed", error);
 
     const message =
       error instanceof Error ? error.message : "UNKNOWN_ERROR";
 
-    const reason = error instanceof WorkspacePlanLimitError ? "plan_limit" : message.startsWith("TIKTOK_TOKEN_EXCHANGE_FAILED")
+    const reason = error instanceof TrialBusinessError ? "trial_used" : error instanceof WorkspacePlanLimitError ? "plan_limit" : message.startsWith("TIKTOK_TOKEN_EXCHANGE_FAILED")
       ? "token_exchange"
       : message.startsWith("TIKTOK_USER_INFO_FAILED")
       ? "user_info"

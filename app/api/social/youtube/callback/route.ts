@@ -1,3 +1,5 @@
+import { rejectTrialBusinessAfterRollback } from "@/lib/billing/trial-business";
+import { TrialBusinessError } from "@/lib/billing/trial-policy-errors";
 import { saveProviderAccount } from "@/lib/social/save-account";
 import { WorkspacePlanLimitError } from "@/lib/billing/workspace-limits";
 import { NextResponse } from "next/server";
@@ -6,6 +8,7 @@ import { encryptSecret } from "@/lib/security/crypto";
 import { verifyYouTubeOAuthState } from "@/lib/social/oauth-state";
 
 export async function GET(req: Request) {
+  let trialOrganizationId: string | undefined;
   const appUrl =
     process.env.NEXT_PUBLIC_APP_URL ||
     "https://rumi-social-ai-saas-v14.vercel.app";
@@ -125,18 +128,20 @@ export async function GET(req: Request) {
 
     const encryptedToken = encryptSecret(tokenBundle);
 
+    trialOrganizationId = state.organizationId;
     await saveProviderAccount(state.organizationId, "youtube", String(channel.id), channel.snippet?.title || "YouTube", encryptedToken, !!oauthUser?.isSuperAdmin);
 
     return NextResponse.redirect(
       `${appUrl}/settings?youtube=connected`
     );
   } catch (error) {
+    if(error instanceof TrialBusinessError && trialOrganizationId)await rejectTrialBusinessAfterRollback(trialOrganizationId).catch(()=>console.error("TRIAL_BUSINESS_REJECTION_PENDING"));
     console.error("YouTube OAuth callback failed", error);
 
     const message =
       error instanceof Error ? error.message : "UNKNOWN_ERROR";
 
-    const reason = error instanceof WorkspacePlanLimitError ? "plan_limit" : message.startsWith("YOUTUBE_TOKEN_EXCHANGE_FAILED")
+    const reason = error instanceof TrialBusinessError ? "trial_used" : error instanceof WorkspacePlanLimitError ? "plan_limit" : message.startsWith("YOUTUBE_TOKEN_EXCHANGE_FAILED")
       ? "token_exchange"
       : message.startsWith("YOUTUBE_CHANNEL_FAILED")
       ? "channel"
