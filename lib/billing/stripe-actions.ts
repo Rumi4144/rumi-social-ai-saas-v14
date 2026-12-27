@@ -1,13 +1,34 @@
 import type Stripe from "stripe";
 import { prisma } from "@/lib/prisma";
-import { planFromPrice } from "@/lib/billing/packages";
+import { PACKAGE_CATALOG, PACKAGE_KEYS, planFromPrice, type PaidPackageKey } from "@/lib/billing/packages";
 import type { BillingAction } from "./events";
 import { TRIAL_PROGRAM } from "./trial";
 import type { BillingReview } from "./review";
+import { stripeObjectMatchesBillingMode } from "./mode";
+import { TRIAL_CHECKOUT_TYPE, TRIAL_TERMS_VERSION, trialCheckoutId } from "./trial-eligibility";
 
 export const idOf = (value: string | { id: string } | null | undefined) => typeof value === "string" ? value : value?.id;
 
-export async function subscriptionAction(stripe: Stripe, subscriptionId: string): Promise<BillingAction> {
+/** Existing trial contracts survive a configured price-ID rotation. This is only
+ * a fallback for the exact server-recorded checkout attempt, never a general
+ * mapping from customer-controlled metadata or an arbitrary historical price. */
+async function historicalTrialPlan(remote: Stripe.Subscription, local: { organizationId: string; stripeCustomerId: string | null; stripeSubscriptionId: string | null }): Promise<PaidPackageKey | null> {
+  if (remote.metadata.trial_program !== TRIAL_PROGRAM || remote.metadata.organizationId !== local.organizationId || local.stripeSubscriptionId && local.stripeSubscriptionId !== remote.id) return null;
+  const row = await prisma.job.findFirst({ where: { id: trialCheckoutId(local.organizationId), organizationId: local.organizationId, type: TRIAL_CHECKOUT_TYPE } });
+  if (!row || row.id !== trialCheckoutId(local.organizationId) || row.organizationId !== local.organizationId || row.type !== TRIAL_CHECKOUT_TYPE) return null;
+  const receipt = row.payload as { version?: number; plan?: string; customerId?: string; ownerUserId?: string; acceptedBy?: string; acceptedAt?: string; attemptId?: string; termsVersion?: string; livemode?: boolean; acceptedMonthlyAmountCents?: number; params?: Stripe.Checkout.SessionCreateParams } | null;
+  if (!receipt || receipt.version !== 1 || !PACKAGE_KEYS.includes(receipt.plan as PaidPackageKey) || typeof receipt.ownerUserId !== "string" || !receipt.ownerUserId || typeof receipt.acceptedBy !== "string" || !receipt.acceptedBy || typeof receipt.acceptedAt !== "string" || !Number.isFinite(Date.parse(receipt.acceptedAt)) || typeof receipt.attemptId !== "string" || !/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(receipt.attemptId) || receipt.termsVersion !== TRIAL_TERMS_VERSION || typeof receipt.livemode !== "boolean") return null;
+  const plan = receipt.plan as PaidPackageKey, params = receipt.params;
+  const metadataMatches = (metadata: Stripe.MetadataParam | null | undefined) => metadata?.trial_program === TRIAL_PROGRAM && metadata.organizationId === local.organizationId && metadata.plan === plan && metadata.trial_user === receipt.ownerUserId && metadata.trial_attempt === receipt.attemptId && metadata.trial_terms === TRIAL_TERMS_VERSION;
+  if (!params || params.mode !== "subscription" || params.customer !== receipt.customerId || receipt.customerId !== local.stripeCustomerId || idOf(remote.customer) !== receipt.customerId || params.client_reference_id !== local.organizationId || !metadataMatches(params.metadata) || !metadataMatches(params.subscription_data?.metadata) || !metadataMatches(remote.metadata) || params.subscription_data?.trial_period_days !== 5 || params.payment_method_collection !== "always" || params.line_items?.length !== 1 || params.line_items[0].quantity !== 1) return null;
+  const priceId = params.line_items[0].price, items = remote.items;
+  if (typeof priceId !== "string" || !priceId || items.has_more || items.data.length !== 1 || items.data[0].quantity !== 1 || receipt.livemode !== remote.livemode || !stripeObjectMatchesBillingMode(remote.livemode) || !Number.isInteger(remote.trial_start) || remote.trial_start! <= 0 || !Number.isInteger(remote.trial_end) || remote.trial_end! - remote.trial_start! !== 5 * 86400) return null;
+  const price = items.data[0].price, amount = receipt.acceptedMonthlyAmountCents ?? PACKAGE_CATALOG[plan].priceUsd * 100;
+  if (!Number.isSafeInteger(amount) || amount <= 0 || price.id !== priceId || price.livemode !== receipt.livemode || price.type !== "recurring" || price.billing_scheme !== "per_unit" || price.transform_quantity || price.custom_unit_amount || price.currency !== "usd" || price.unit_amount !== amount || price.recurring?.usage_type !== "licensed" || price.recurring.interval !== "month" || price.recurring.interval_count !== 1) return null;
+  return plan;
+}
+
+async function subscriptionDetails(stripe: Stripe, subscriptionId: string) {
   // Always retrieve current state; a late failure must not revoke a recovered plan.
   const remote = await stripe.subscriptions.retrieve(subscriptionId);
   const customerId = idOf(remote.customer);
@@ -25,7 +46,9 @@ export async function subscriptionAction(stripe: Stripe, subscriptionId: string)
   if (!local && remote.metadata.organizationId) local = await prisma.subscription.findUnique({ where: { organizationId: remote.metadata.organizationId } });
   if (!local || local.stripeCustomerId !== customerId) throw new Error("Unknown billing workspace");
   const prices = remote.items.data.map(item => item.price.id);
-  const plan = prices.length === 1 && remote.items.data[0].quantity === 1 ? planFromPrice(prices[0]) : null;
+  const configuredPlan = prices.length === 1 && remote.items.data[0].quantity === 1 ? planFromPrice(prices[0]) : null;
+  const historicalPlan = !configuredPlan ? await historicalTrialPlan(remote, local) : null;
+  const plan = configuredPlan || historicalPlan;
   const action: BillingAction = { organizationId: local.organizationId, customerId, subscriptionId: remote.id, status: remote.status, ...(plan ? { plan } : {}) };
   const trialStart=remote.trial_start,trialEnd=remote.trial_end,program=remote.metadata.trial_program;
   if(program)action.trialProgram=program;
@@ -37,7 +60,11 @@ export async function subscriptionAction(stripe: Stripe, subscriptionId: string)
     action.retryable = true;
     action.reviews = [{ kind: "unsupported_subscription", subscriptionId: remote.id, priceIds: prices, quantities: remote.items.data.map(item => item.quantity ?? 0), stripeStatus: remote.status }];
   }
-  return action;
+  return { action, remote, historicalPlan };
+}
+
+export async function subscriptionAction(stripe: Stripe, subscriptionId: string): Promise<BillingAction> {
+  return (await subscriptionDetails(stripe, subscriptionId)).action;
 }
 
 export async function invoiceAction(stripe: Stripe, invoiceId: string, paid: boolean): Promise<BillingAction | null> {
@@ -45,12 +72,12 @@ export async function invoiceAction(stripe: Stripe, invoiceId: string, paid: boo
   const invoice = await stripe.invoices.retrieve(invoiceId);
   const subscriptionId = idOf(invoice.subscription)||idOf((invoice as unknown as {parent?:{subscription_details?:{subscription?:string|{id:string}}}}).parent?.subscription_details?.subscription);
   if (!subscriptionId) return null;
-  const action = await subscriptionAction(stripe, subscriptionId);
+  const { action, remote, historicalPlan } = await subscriptionDetails(stripe, subscriptionId);
   if (idOf(invoice.customer) !== action.customerId) throw new Error("Invoice billing customer mismatch");
   if (!paid) {
     action.reviews = [...(action.reviews || []), { kind: "payment_failed", invoiceId, subscriptionId }];
   } else if (!action.retryable && ["subscription_create", "subscription_cycle"].includes(invoice.billing_reason || "")) {
-    type RecurringLine={type?:string;proration?:boolean;price?:{id:string}|null;period?:{start:number;end:number};parent?:{subscription_item_details?:{proration?:boolean}};pricing?:{price_details?:{price?:string}}};
+    type RecurringLine={type?:string;proration?:boolean;quantity?:number|null;price?:{id:string}|null;period?:{start:number;end:number};parent?:{subscription_item_details?:{proration?:boolean}};pricing?:{price_details?:{price?:string}}};
     const lines=(invoice.lines.data as unknown as RecurringLine[]).filter(line=>(line.type==="subscription"||!!line.parent?.subscription_item_details)&&!(line.proration??line.parent?.subscription_item_details?.proration));
     const trialStart=action.trialWindow?Date.parse(action.trialWindow.startsAt)/1000:undefined,trialEnd=action.trialWindow?Date.parse(action.trialWindow.expiresAt)/1000:undefined;
     // The invoice's original period is authoritative. Never classify a late
@@ -61,7 +88,8 @@ export async function invoiceAction(stripe: Stripe, invoiceId: string, paid: boo
     if(lines.length&&!paidLines.length){action.trialInvoice=true;return action;}
     if(programmeStart||initialDuringTrial){action.trialInvoice=true;return action;}
     const recurringLine=paidLines[0],priceId=recurringLine?.price?.id||recurringLine?.pricing?.price_details?.price;
-    const plan=priceId?planFromPrice(priceId):null;
+    if(historicalPlan&&(invoice.lines.has_more||!paidLines.length||paidLines.some(line=>(line.price?.id||line.pricing?.price_details?.price)!==remote.items.data[0].price.id||line.quantity!==1)))throw new Error("Invoice does not match the accepted trial subscription price");
+    const plan=priceId?(planFromPrice(priceId)||(historicalPlan&&priceId===remote.items.data[0].price.id?historicalPlan:null)):null;
     if(!plan||!invoice.id)throw new Error("Configure this subscription price before granting credits");
     action.grant={source:"subscription",reference:`invoice:${invoice.id}`,plan};
     action.paidInvoiceId=invoice.id;

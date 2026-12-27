@@ -40,7 +40,7 @@ export async function POST(req: Request) {
     }
     if(event.type==="customer.subscription.trial_will_end"){
       const reminder=await sendManagedTrialReminder(stripe,(event.data.object as Stripe.Subscription).id);
-      if(reminder.pending)return NextResponse.json({received:true,processed:false,pending:true},{status:500});
+      if("pending" in reminder&&reminder.pending)return NextResponse.json({received:true,processed:false,pending:true},{status:500});
       const result=await prisma.$transaction(tx=>applyBillingEvent(tx,event,null));
       return NextResponse.json({received:true,...result});
     }

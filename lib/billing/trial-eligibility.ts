@@ -57,7 +57,9 @@ export async function claimTrialIdentityInTransaction(tx: Prisma.TransactionClie
   for (const kind of ["user", "email", "card"] as const) {
     const id = `trial-identity:${kind}:${identityHash(identities[kind]).slice(0,40)}`;
     const created = { version: 1, kind, organizationId: input.organizationId, userId: input.userId, subscriptionId: input.subscriptionId, claimedAt: (input.now || new Date()).toISOString() };
-    await tx.job.upsert({ where: { id }, update: {}, create: { id, organizationId: TRIAL_BILLING_ORGANIZATION, type: TRIAL_IDENTITY_TYPE, status: "claimed", payload: created } });
+    // A nonempty update lets Prisma use PostgreSQL ON CONFLICT. Empty updates
+    // can become a read/create race before the ownership lock is acquired.
+    await tx.job.upsert({ where: { id }, update: { status: "claimed" }, create: { id, organizationId: TRIAL_BILLING_ORGANIZATION, type: TRIAL_IDENTITY_TYPE, status: "claimed", payload: created } });
     await tx.$queryRaw`SELECT id FROM "Job" WHERE id = ${id} FOR UPDATE`;
     const row = await tx.job.findUniqueOrThrow({ where: { id } });
     const p = row.payload as { organizationId?: string; userId?: string; subscriptionId?: string };
