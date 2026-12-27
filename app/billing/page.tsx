@@ -57,6 +57,12 @@ export default async function Billing() {
           </p>
         )}
       </section>
+      <p>
+        Paid plans renew monthly until you cancel renewal. Open Manage subscription
+        on this page to cancel; your paid access continues until the end of the
+        current billing period. Cancelling does not automatically refund earlier
+        payments. <Link href="/terms">Read the subscription terms</Link>.
+      </p>
       <div className="plans">
         <section className="card">
           <h2>Trial</h2>
