@@ -15,6 +15,7 @@ import { brandSources } from "@/lib/weekly/service";
 import { fetchPublicBytes } from "@/lib/reels/public-fetch";
 import { pageBelongsToBrand } from "@/lib/reels/product-photos";
 import { groups } from "@/lib/education/timing";
+import { spokenScript } from "@/lib/education/pronunciation";
 export const maxDuration = 90;
 const error = (message: string, status = 400) =>
   NextResponse.json({ error: message }, { status });
@@ -27,6 +28,7 @@ const schema = z.object({
   expectedCredits: z.number().int(),
   voice: z.enum(["alloy", "nova", "onyx", "shimmer", "echo", "fable"]),
   accent: z.enum(["Natural", "American", "British", "Australian", "Spanish"]),
+  pronunciation: z.string().max(1200).optional().default(""),
 });
 async function scope(id: string | null) {
   const ctx = await tenantContext();
@@ -140,6 +142,16 @@ export async function POST(req: Request) {
       return error("Check the source text and video settings.");
     const p = parsed.data,
       { brand, organizationId } = await scope(p.brandId);
+    let narration = p.text;
+    if (p.action === "voice") {
+      try {
+        narration = spokenScript(p.text, p.pronunciation);
+      } catch (e) {
+        return error(e instanceof Error ? e.message : "Check the pronunciation guide.");
+      }
+      if (narration.length > 3900)
+        return error("Shorten the spoken narration to 3,900 characters.");
+    }
     if (p.action === "article") {
       if (!pageBelongsToBrand(p.text, brand.websiteUrl || "", brand.products))
         return error(
@@ -241,7 +253,7 @@ export async function POST(req: Request) {
         const voice = await client.audio.speech.create({
           model: "gpt-4o-mini-tts",
           voice: p.voice,
-          input: p.text,
+          input: narration,
           instructions:
             "Clear educational narration. " +
             p.accent +
