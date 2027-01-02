@@ -117,6 +117,73 @@
 .full {
   grid-column: 1/-1;
 }
+.steps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 22px 0 12px;
+}
+.steps button {
+  text-align: left;
+  min-height: 56px;
+}
+.steps button[aria-current="step"] {
+  background: #095953;
+  color: white;
+  border-color: #095953;
+}
+.editor:focus {
+  outline: none;
+}
+.editor section[hidden] {
+  display: none;
+}
+.photos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 12px;
+  margin: 16px 0;
+}
+.photos label {
+  margin: 0;
+  padding: 10px;
+  border: 2px solid #dce6e5;
+  border-radius: 12px;
+  cursor: pointer;
+}
+.photos .selectedPhoto {
+  border-color: #095953;
+  background: #eff8f4;
+}
+.photos img {
+  height: 170px;
+  margin: 0 0 8px;
+}
+.reviewCheck {
+  padding: 16px;
+  background: #eff8f4;
+  border-radius: 10px;
+  line-height: 1.5;
+}
+.summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.summary div {
+  background: #f4f8f7;
+  border-radius: 12px;
+  padding: 16px;
+}
+.summary dt {
+  color: #466069;
+  font-size: 14px;
+}
+.summary dd {
+  margin: 7px 0 0;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
 .page video,
 .page audio,
 .page img,
@@ -143,6 +210,9 @@
   font-weight: 700;
 }
 @media (max-width: 830px) {
+  .steps, .summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
   .editor {
     grid-template-columns: minmax(0, 1fr);
   }
