@@ -172,6 +172,8 @@ function Editor({ brand, active, onWork }: { brand: Brand; active: boolean; onWo
     if (next > 0 && !sourceReady) { N("Add a title, script and at least one product photo."); return; }
     if (next > 1 && !reviewReady) { N("Choose a presenter if needed, then review the presenter and audio together."); return; }
     if (next > 2 && !shots.length) { N("Plan and review your scenes first."); return; }
+    if (next !== step)
+      editorRoot.current?.querySelectorAll<HTMLMediaElement>("audio,video").forEach((media) => media.pause());
     setStep(next); N("");
     requestAnimationFrame(() => stage.current?.focus());
   };
