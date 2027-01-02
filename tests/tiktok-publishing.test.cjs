@@ -94,7 +94,7 @@ for(const route of ['now','schedule'])test(`TikTok ${route} refuses missing cons
  let writes=0,prepared=0;
  const prisma={contentItem:{findFirst:async()=>({id:'post',status:'approved',mediaUrl:'/api/video/media/clip',type:'reel_post'})},socialConnection:{findMany:async()=>[],findFirst:async q=>q.where.provider&&q.where.provider!=='tiktok'?null:connection},publishJob:{findFirst:async()=>null,create:async()=>{writes++;}},$transaction:async()=>{writes++;}};
  const api=load(`app/api/publishing/${route}/route.ts`,{'next/server':json,'@/lib/prisma':{prisma},'@/lib/auth/context':{tenantContext:async()=>({organizationId:'own',role:'owner'})},'@/lib/tiktok/prepare':{prepareTikTokSettings:async(org,item,conn,raw)=>{prepared++;assert.equal(org,'own');assert.equal(conn.id,'connection');throw Error('Review TikTok privacy and consent.');}},'@/lib/publishing/facebook-video':{campaignVideoId:()=> 'clip'},'@/lib/publishing/google-business':{},'@/lib/publishing/providers':{}});
- const response=await api.POST({json:async()=>({contentItemId:'post',socialConnectionId:'connection',socialConnectionIds:['connection'],scheduledFor:'2027-01-01T12:00:00Z'})});assert.equal(response.status,400);assert.equal(writes,0);assert.equal(prepared,1);
+ const response=await api.POST({json:async()=>({contentItemId:'post',socialConnectionId:'connection',socialConnectionIds:['connection'],scheduledFor:new Date(Date.now()+86400000).toISOString()})});assert.equal(response.status,400);assert.equal(writes,0);assert.equal(prepared,1);
 });
 
 test('TikTok scheduling stores the reviewed caption, privacy and exact asset with the queued job',async()=>{
@@ -102,7 +102,7 @@ test('TikTok scheduling stores the reviewed caption, privacy and exact asset wit
  const prisma={contentItem:{findFirst:async()=>({id:'post',status:'approved',mediaUrl:'/api/video/media/clip',type:'reel_post'}),update:async()=>({})},socialConnection:{findMany:async()=>[],findFirst:async q=>q.where.provider&&q.where.provider!=='tiktok'?null:connection},publishJob:{findFirst:async()=>null},$transaction:async fn=>fn({publishJob:{findFirst:async()=>null,upsert:async()=>{jobCount++;return {id:'publish'};}},job:{upsert:async q=>{saved=q.create;return q.create;}}})};
  const frozen={options,assetId:'clip',accountId:'creator'};
  const api=load('app/api/publishing/schedule/route.ts',{'next/server':json,'@/lib/prisma':{prisma},'@/lib/auth/context':{tenantContext:async()=>({organizationId:'own',role:'owner'})},'@/lib/tiktok/prepare':{prepareTikTokSettings:async()=> frozen},'@/lib/publishing/facebook-video':{campaignVideoId:()=> 'clip'},'@/lib/publishing/google-business':{}});
- const response=await api.POST({json:async()=>({contentItemId:'post',socialConnectionIds:['connection'],scheduledFor:'2027-01-01T12:00:00Z',tiktok:options})});
+ const response=await api.POST({json:async()=>({contentItemId:'post',socialConnectionIds:['connection'],scheduledFor:new Date(Date.now()+86400000).toISOString(),tiktok:options})});
  assert.equal(response.status,201);assert.equal(jobCount,1);assert.equal(saved.id,'tiktok_settings_publish');assert.equal(saved.organizationId,'own');assert.equal(saved.payload.assetId,'clip');assert.equal(saved.payload.options.title,options.title);assert.equal(saved.payload.options.privacy,'SELF_ONLY');
 });
 
